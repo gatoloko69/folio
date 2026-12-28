@@ -47,7 +47,7 @@ export async function load(f) {
 }
 export async function recipe(r, files) {
   if (!files) {
-    const t = S.cur && S.cur.kind !== 'cmp' ? S.cur : null
+    const t = S.cur && !['cmp', 'mod'].includes(S.cur.kind) ? S.cur : null
     if (t && !r.steps.merge) { const v = await ask(r.name, '¿A qué archivos se la aplico?', [{ label: 'Elegir archivos', value: 'f' }, { label: 'Al que tengo abierto', value: 't', cls: 'pri' }]); if (!v) return; if (v === 't') files = [t] }
     if (!files) files = await call('pick', { kind: 'any', multi: true })
   }

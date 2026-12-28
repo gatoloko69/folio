@@ -12,7 +12,7 @@ export function el(tag, props = {}, ...kids) {
 }
 export async function call(ch, ...a) { const r = await window.folio.call(ch, ...a); if (r?.__error) throw Object.assign(new Error(r.__error.message), r.__error); return r }
 export const engine = (m, a = {}) => call('engine', m, a)
-export const S = { tabs: [], cur: null, mode: 'leer', tool: null, zoom: 1, fonts: [], color: '#d92d20', recents: [], sign: null, uses: {}, recipes: [], templates: [], mine: {} }
+export const S = { tabs: [], cur: null, mode: 'leer', tool: null, zoom: 1, fonts: [], color: '#d92d20', recents: [], sign: null, uses: {}, recipes: [], templates: [], mine: {}, mods: [] }
 export const k = () => S.zoom * 96 / 72 // píxeles por punto
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
 export const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('')

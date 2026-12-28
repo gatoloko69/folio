@@ -4,7 +4,7 @@ import { load } from './recipes.js'
 let app; export const bind = a => { app = a }
 const LABEL = { mod: 'Cambia', add: 'Añadido', del: 'Quitado' }
 export function compare(files = []) {
-  const tabs = S.tabs.filter(t => t.kind !== 'cmp' && t.kind !== 'sheet'), pickd = files.map(p => ({ path: p, name: base(p) })); if (!pickd.length && S.cur && tabs.includes(S.cur)) pickd.push(S.cur)
+  const tabs = S.tabs.filter(t => !['cmp', 'sheet', 'mod'].includes(t.kind)), pickd = files.map(p => ({ path: p, name: base(p) })); if (!pickd.length && S.cur && tabs.includes(S.cur)) pickd.push(S.cur)
   const v = [pickd[0] || null, pickd[1] || null], err = el('p', { className: 'err', hidden: true }), box = el('div', { className: 'c2' })
   const draw = () => box.replaceChildren(...['Versión anterior', 'Versión nueva'].map((l, i) => {
     const s = el('select', { 'aria-label': l }, el('option', { value: '', textContent: 'Elige un archivo' }), ...(v[i]?.path && !tabs.includes(v[i]) ? [el('option', { value: 'f', textContent: v[i].name })] : []), ...tabs.map((t, k) => el('option', { value: 't' + k, textContent: t.name + ' (abierto)' })), el('option', { value: 'x', textContent: 'Buscar en el ordenador…' }))

@@ -9,6 +9,7 @@ import * as Rc from './recipes.js'
 import * as Cm from './compare.js'
 import * as Sh from './sheets.js'
 import * as H from './home.js'
+import * as Md from './modulos.js'
 const view = $('#view'), pagesEl = $('#pages')
 const topH = () => $('#chrome').offsetHeight
 const safe = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(fail)
@@ -44,7 +45,7 @@ const unkeep = async t => { await t.keeping; return call('unkeep', t.key) }
 async function openDialog(then, kind) { const f = await call('pick', { kind: typeof kind === 'string' ? kind : 'any', multi: true }); if (!f.length) return; await openFiles(f); if (then && S.cur) then() }
 async function save(as) {
   const t = S.cur; if (!t) return false
-  if (t.kind === 'cmp') return false; if (t.kind === 'sheet') return Sh.save(t, as)
+  if (t.kind === 'cmp') return false; if (t.kind === 'mod') return Md.save(t); if (t.kind === 'sheet') return Sh.save(t, as)
   if (t.kind === 'doc') return saveDoc(t, as)
   await Ed.finish(); document.activeElement?.blur?.(); await fieldWait
   let path = t.path
@@ -140,7 +141,7 @@ async function pageDialog(t) {
 let keepN = 0
 async function keepAll() {
   if (keepN) return; keepN = 1
-  try { for (const t of [...S.tabs]) if (t.kind !== 'cmp' && t.dirty && t.kept !== t.rev) { const rev = t.rev; t.keeping = (async () => { try { if (t.kind === 'sheet') { if (t.ready) await call('keepSheet', { key: t.key, name: t.name, path: t.path, data: docApi(t).save() }) } else if (t.kind === 'doc') await call('keep', { key: t.key, name: t.name, path: t.path, bytes: await docApi(t).bytes() }); else await call('keepPdf', { key: t.key, id: t.id, name: t.name, path: t.path }); t.kept = rev } catch (e) { console.error(e) } })(); await t.keeping } } finally { keepN = 0 }
+  try { for (const t of [...S.tabs]) if (t.kind !== 'cmp' && t.kind !== 'mod' && t.dirty && t.kept !== t.rev) { const rev = t.rev; t.keeping = (async () => { try { if (t.kind === 'sheet') { if (t.ready) await call('keepSheet', { key: t.key, name: t.name, path: t.path, data: docApi(t).save() }) } else if (t.kind === 'doc') await call('keep', { key: t.key, name: t.name, path: t.path, bytes: await docApi(t).bytes() }); else await call('keepPdf', { key: t.key, id: t.id, name: t.name, path: t.path }); t.kept = rev } catch (e) { console.error(e) } })(); await t.keeping } } finally { keepN = 0 }
 }
 setInterval(keepAll, 20000)
 async function closeTab(t) {
@@ -150,7 +151,7 @@ async function closeTab(t) {
     const r = await ask('¿Guardar los cambios?', `«${t.name}» tiene cambios sin guardar.`, [{ label: 'Cancelar', value: 'x' }, { label: 'No guardar', value: 'n' }, { label: 'Guardar', value: 's', cls: 'pri' }])
     if (r === 's') { if (!await save()) return false } else if (r !== 'n') return false
   }
-  const i = S.tabs.indexOf(t); if (i < 0) return true; S.tabs.splice(i, 1); if (t.kind === 'cmp') { t.el.remove(); for (const d of t.docs) engine('close', { id: d.id }) } else { if (office(t)) t.frame.remove(); else engine('close', { id: t.id }); await unkeep(t) }
+  const i = S.tabs.indexOf(t); if (i < 0) return true; S.tabs.splice(i, 1); if (t.kind === 'mod') await Md.close(t); else if (t.kind === 'cmp') { t.el.remove(); for (const d of t.docs) engine('close', { id: d.id }) } else { if (office(t)) t.frame.remove(); else engine('close', { id: t.id }); await unkeep(t) }
   if (S.cur === t) { S.cur = null; const n = S.tabs[i] || S.tabs[i - 1]; n ? show(n) : home() } else drawTabs()
   return true
 }
@@ -185,9 +186,10 @@ const text = (t, i) => { const c = cache(t); if (!c.has(i)) c.set(i, engine('tex
 const leave = () => { const c = S.cur; if (!c) return; if (c.kind === 'cmp') c.keep = c.panes?.map(v => v.scrollTop); else c.scroll = view.scrollTop }
 async function show(t, keep) {
   X.closeMenu(); if (S.cur && S.cur !== t) { await Ed.finish(); leave() }
-  $('#docs').hidden = !office(t); if (t.kind !== 'sheet') Sh.drawPanel(null)
+  $('#mod').hidden = t.kind !== 'mod'; $('#docs').hidden = !office(t); if (t.kind !== 'sheet') Sh.drawPanel(null)
   if (t.kind === 'doc') return showDoc(t)
   if (t.kind === 'cmp') return showCmp(t)
+  if (t.kind === 'mod') return showMod(t)
   if (t.kind === 'sheet') return showSheet(t)
   $('#status').classList.remove('doc')
   Ed.cancel(); closePop(); dropPlacer()
@@ -199,6 +201,10 @@ async function show(t, keep) {
   $('#banner').hidden = !t.info.signed || t.okSigned
   $('#banner').replaceChildren(el('span', { textContent: 'Este PDF lleva una firma digital. Si lo modificas y lo guardas, esa firma dejará de ser válida.' }), el('button', { className: 'btn', textContent: 'Entendido', onclick: () => { t.okSigned = true; $('#banner').hidden = true } }))
   drawModes(); drawTabs(); drawSide(); if (S.mode === 'paginas') drawGrid(); found = null; if (!$('#find').hidden) safe(find)()
+}
+function showMod(t) {
+  Ed.cancel(); closePop(); dropPlacer(); S.cur = t; for (const s of ['#home', '#work', '#ribbon', '#status', '#docs', '#cmp']) $(s).hidden = true
+  $('#modes').hidden = false; Md.show(t); drawTabs()
 }
 function showCmp(t) {
   Ed.cancel(); closePop(); dropPlacer(); S.cur = t; for (const s of ['#home', '#work', '#ribbon', '#status', '#docs']) $(s).hidden = true
@@ -213,7 +219,7 @@ function cmpModes() {
 async function addCompare(t) { await Ed.finish(); S.tabs.push(t); show(t) }
 function home() {
   Ed.cancel(); X.closeMenu(); leave(); S.cur = null; Sh.drawPanel(null)
-  for (const s of ['#docs', '#cmp', '#work', '#modes', '#ribbon', '#status']) $(s).hidden = true
+  for (const s of ['#mod', '#docs', '#cmp', '#work', '#modes', '#ribbon', '#status']) $(s).hidden = true
   $('#home').hidden = false; drawTabs()
   H.draw()
 }
@@ -478,7 +484,7 @@ function closeFind() { $('#find').hidden = true; found = null; document.querySel
 async function find() { const q = $('#fq').value.trim(); if (q.length < 2) { found = null; $('#fc').textContent = ''; document.querySelectorAll('.sl').forEach(e => e.remove()); return } const list = await engine('search', { id: S.cur.id, q }); if (q !== $('#fq').value.trim()) return; found = { list, i: Math.max(0, list.findIndex(h => h.page >= S.cur.page)) }; if (!list.length) $('#fc').textContent = 'Sin resultados'; step(0) }
 function step(d) { if (!found) return; const n = found.list.length; if (n) { found.i = (found.i + d + n) % n; $('#fc').textContent = `${found.i + 1} de ${n}`; const h = found.list[found.i], e = pageEl(h.page), y = e.offsetTop + h.quads[0][1] * k(); if (y < view.scrollTop + topH() + 40 || y > view.scrollTop + view.clientHeight - 60) view.scrollTop = y - topH() - 90 } for (const e of pagesEl.children) if (e.vis) hits(e) }
 function hits(e) { $('.sl', e)?.remove(); if (!found) return; const L = el('div', { className: 'sl' }); found.list.forEach((h, j) => { if (h.page === e.i) for (const q of h.quads) L.append(box([q[0], q[1], q[2], q[5]], j === found.i ? 'now' : '', 'i')) }); e.append(L) }
-async function print() { await Ed.finish(); let t = S.cur; if (!t || t.kind === 'cmp') return; if (office(t)) { const i = await busy('Preparando la impresión', async () => engine('openBytes', { bytes: await docToPdf(t), name: 'x.pdf' })); t = { id: i.id, info: i, name: t.name } } const p = busy('Preparando la impresión', () => call('print', { id: t.id, count: t.info.pages.length, name: t.name })); const r = await p; if (!r.success && !/cancel/i.test(r.why || '')) toast('No se ha podido imprimir. Comprueba la impresora.', { bad: true }) }
+async function print() { await Ed.finish(); let t = S.cur; if (!t || t.kind === 'cmp') return; if (t.kind === 'mod') return Md.print(t); if (office(t)) { const i = await busy('Preparando la impresión', async () => engine('openBytes', { bytes: await docToPdf(t), name: 'x.pdf' })); t = { id: i.id, info: i, name: t.name } } const p = busy('Preparando la impresión', () => call('print', { id: t.id, count: t.info.pages.length, name: t.name })); const r = await p; if (!r.success && !/cancel/i.test(r.why || '')) toast('No se ha podido imprimir. Comprueba la impresora.', { bad: true }) }
 
 /* ================= teclado, soltar archivos, arranque ================= */
 addEventListener('keydown', e => {
@@ -491,6 +497,7 @@ addEventListener('keydown', e => {
   const c = (e.ctrlKey || e.metaKey) && !e.altKey, key = e.key.toLowerCase(), typing = e.target.matches('input,textarea,select') , run = f => { e.preventDefault(); safe(f)() }
   if (c && key === 'o') return run(() => openDialog()); if (c && key === 'n') return run(S.cur?.kind === 'sheet' ? Sh.newSheet : newDoc); if (!S.cur) { if (!typing && !c && !e.altKey && !e.isComposing && !$('#tune') && /^[\p{L}\d]$/u.test(e.key)) run(() => X.palette(e.key)); return }
   if (c && key === 's') return run(() => save(e.shiftKey)); if (c && key === 'p') return run(print); if (c && key === 'f') return run(openFind); if (c && key === 'w') return run(() => closeTab(S.cur))
+  if (S.cur.kind === 'mod') return
   if (S.cur.kind === 'cmp') { if (['arrowdown', 'arrowup'].includes(key)) run(() => Cm.jump(S.cur, S.cur.n + (key === 'arrowdown' ? 1 : -1))); return } if (S.cur.kind === 'sheet') { if (!typing && c && (key === 'z' || key === 'y')) run(() => history(key === 'y' || e.shiftKey ? 'redo' : 'undo')); return } if (S.cur.kind === 'doc') { if (c && ['+', '=', '-', '0'].includes(key)) run(() => zoomTo(z => key === '0' ? 1 : key === '-' ? z / 1.2 : z * 1.2)); return }
   if (c && ['+', '='].includes(key)) return run(() => zoom(S.zoom * 1.2)); if (c && key === '-') return run(() => zoom(S.zoom / 1.2)); if (c && key === '0') return run(() => zoom(1))
   if (typing || Ed.editing()) return
@@ -509,13 +516,13 @@ addEventListener('dragover', e => { if (ext(e)) e.preventDefault() })
 addEventListener('drop', e => { if (!ext(e)) return; e.preventDefault(); depth = 0; $('#dropmsg').hidden = true; const f = [...e.dataTransfer.files].map(x => window.folio.pathOf(x)).filter(Boolean); if (app.dropTo) app.dropTo(f); else safe(X.dropped)(f) })
 $('#homeBtn').onclick = safe(async () => { await Ed.finish(); home() })
 const cdoc = fn => () => fn(S.cur)
-const app = { palette: X.palette, sheetFrom: H.sheetFrom, openData: Sh.openData, sizeFrame, tabs: drawTabs, state: t => { if (t.kind !== 'sheet' || t.ready) docState(t) }, unkeep, key: frameKey, newSheet: Sh.newSheet, sheetTpl: Sh.templates, sheet: { pivot: Sh.pivot, clean: Sh.clean, cross: Sh.cross, compare: Sh.compare, join: Sh.join, split: Sh.split, pdf: Sh.pdf, csv: Sh.csv, panel: Sh.panel }, save, print, find: openFind, history, close: closeTab, show, go, goHome: async () => { await Ed.finish(); home() }, docPdf: cdoc(docPdfFile), docTab: cdoc(docPdfTab), page: cdoc(pageDialog), breakPage: cdoc(breakPage), docToPdf, addDoc, docBytes: () => docApi(S.cur).bytes(), docFocus: () => docApi(S.cur).focus(), addCompare, modes: cmpModes,
+const app = { modulo: Md.open, palette: X.palette, sheetFrom: H.sheetFrom, openData: Sh.openData, sizeFrame, tabs: drawTabs, state: t => { if (t.kind !== 'sheet' || t.ready) docState(t) }, unkeep, key: frameKey, newSheet: Sh.newSheet, sheetTpl: Sh.templates, sheet: { pivot: Sh.pivot, clean: Sh.clean, cross: Sh.cross, compare: Sh.compare, join: Sh.join, split: Sh.split, pdf: Sh.pdf, csv: Sh.csv, panel: Sh.panel }, save, print, find: openFind, history, close: closeTab, show, go, goHome: async () => { await Ed.finish(); home() }, docPdf: cdoc(docPdfFile), docTab: cdoc(docPdfTab), page: cdoc(pageDialog), breakPage: cdoc(breakPage), docToPdf, addDoc, docBytes: () => docApi(S.cur).bytes(), docFocus: () => docApi(S.cur).focus(), addCompare, modes: cmpModes,
   templates: Tp.templates, template: Tp.template, docTemplate: Tp.docTemplate, recipes: Rc.recipes, recipe: Rc.recipe, recipeText: Rc.recipeText, compare: Cm.compare, newDoc, pdfToDoc, addTab, openFiles, openDialog, mode: setMode, tool: setTool, op, reload, sign, finish: () => Ed.finish(), dropTo: null }
 Th.bind({ home: () => { if (!S.cur) home() }, frames: () => { for (const t of S.tabs) if (t.frame) { sizeFrame(t); if (t.ready) { docApi(t).dark(Th.isDark(S.theme)); if (t === S.cur && t.panel === 'charts') Sh.drawPanel(t) } } }, resize: () => dispatchEvent(new Event('resize')), groups: () => [...new Set(T.TOOLS.map(t => t.g))].map(g => ({ g, tools: T.TOOLS.filter(t => t.g === g).map(t => [t.key, t.t]) })) })
-T.bind(app); for (const m of [X, Tp, Rc, Cm, Sh, H]) m.bind(app); Ed.bind({ pageEl, size: sizeOf, groups: i => pageEl(i).data.groups, op, ribbon })
+T.bind(app); for (const m of [X, Tp, Rc, Cm, Sh, H, Md]) m.bind(app); Ed.bind({ pageEl, size: sizeOf, groups: i => pageEl(i).data.groups, op, ribbon })
 window.folio.on('open-files', safe(openFiles)); window.folio.on('ocr', p => app.ocrTell?.(p))
 window.folio.on('closing', safe(async () => { for (const t of [...S.tabs]) if (!await closeTab(t)) return; call('close') }))
 addEventListener('resize', () => { if (S.cur?.info && S.fit !== false && S.mode !== 'paginas' && !Ed.editing() && !placer) { clearTimeout(fit.t); fit.t = setTimeout(() => { if (!S.cur?.info) return; fit(); show(S.cur) }, 200) } })
-const boot = await call('ready'); S.recents = boot.recents; S.sign = boot.sign; S.icon = boot.icon; S.canWin = boot.canWin; S.uses = boot.uses; S.mine = boot.mine; Rc.init(boot.recipes); Th.init(boot.theme); home(); S.fonts = await call('fonts'); if (boot.files.length) await openFiles(boot.files)
+const boot = await call('ready'); S.recents = boot.recents; S.sign = boot.sign; S.icon = boot.icon; S.canWin = boot.canWin; S.uses = boot.uses; S.mine = boot.mine; Rc.init(boot.recipes); Th.init(boot.theme); Md.init(await call('modulos')); home(); S.fonts = await call('fonts'); if (boot.files.length) await openFiles(boot.files)
 for (const k of await call('kept')) { try { if (k.kind === 'sheet') await Sh.openData(JSON.parse(new TextDecoder().decode(k.bytes)), k.name, k.path, true, { key: k.key }); else if (k.kind === 'pdf') await addTab(await engine('openBytes', { bytes: k.bytes, name: 'x.pdf' }), k.name, k.path, true, { key: k.key }); else await addDoc(k.bytes, k.name, k.path, true, { key: k.key }); toast(`Se ha recuperado «${k.name}», que no se llegó a guardar.`, { ms: 9000 }) } catch (e) { fail(e) } }
 window.__S = S

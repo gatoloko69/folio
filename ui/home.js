@@ -2,6 +2,7 @@
 import { $, el, ic, S, call, engine, busy, base, stem, fail, toast } from './core.js'
 import * as T from './tools.js'
 import { menu } from './extra.js'
+import { cards } from './modulos.js'
 let app; export const bind = a => { app = a }
 const again = fn => (...a) => Promise.resolve(fn(...a)).catch(fail)
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
@@ -101,7 +102,7 @@ export function draw() {
       el('div', { className: 'hh' }, el('h2', { textContent: 'Empieza con algo hecho' }), el('button', { className: 'lnk', textContent: 'Gestionar', title: 'Cambiar, borrar o añadir plantillas de Word', onclick: again(() => app.templates()) })), tpl),
     el('div', { className: 'panel tools' },
       el('button', { className: 'ask', html: ic('search') + '<span>Escribe lo que quieres hacer: «firmar», «unir excel», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }),
-      hm.recents ? recBox : '', hm.tools ? toolBox : ''))
+      cards(), hm.recents ? recBox : '', hm.tools ? toolBox : ''))
   if (hm.recents) drawRecents(); if (hm.tools) drawTools(); drawTemplates(tpl)
   ro?.disconnect(); let last = recBox.clientWidth; ro = new ResizeObserver(() => { const w = recBox.clientWidth; if (w && Math.abs(w - last) > 20) { last = w; drawRecents() } }); if (hm.recents) ro.observe(recBox)
 }

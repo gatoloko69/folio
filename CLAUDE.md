@@ -23,7 +23,8 @@ git push -u origin modulo/nombre   # así los demás chats ven que está cogido
 
 - La rama se llama como el módulo: `modulo/musica`, `modulo/excel`, `arreglo/algo-concreto`.
 - Si ya hay una rama abierta del módulo que necesitas, no lo toques: díselo al usuario.
-- Los archivos de cada módulo están en la tabla de `ESTADO.md`. Los marcados como compartidos se pueden tocar, con cambios pequeños y solo para enganchar tu módulo.
+- Cada módulo nuevo vive en `modulos/<nombre>/` y no necesita tocar nada fuera. Para empezar uno, usa la skill `modulo-folio`.
+- Los archivos de Word, Excel, PDF y lo demás que ya existía están en la tabla de `ESTADO.md`. Los marcados como compartidos se pueden tocar, con cambios pequeños y solo para enganchar tu módulo.
 
 **Al acabar**
 
@@ -32,13 +33,21 @@ git fetch origin && git merge origin/main   # trae a tu rama lo que hayan hecho 
 npm test                                    # todo tiene que salir BIEN
 ```
 
-- Actualiza `ESTADO.md` en la misma rama, junta la rama en `main`, súbela y borra la rama.
+- Actualiza el `ESTADO.md` de tu módulo con el detalle, y el general solo si cambia su línea en el mapa. Después junta la rama en `main`, súbela y borra la rama.
 - Si `main` ha cambiado mientras probabas, repite los dos pasos. Nunca subas a la fuerza (`--force`) a `main`.
 - Si al juntar hay un conflicto en un módulo que no es tuyo, conserva lo del otro chat y pregunta al usuario.
 
 ## Qué no se sube nunca
 
 `node_modules`, claves, contraseñas, archivos personales del usuario, ni `.exe`. En las pruebas y plantillas, solo nombres y datos inventados.
+
+## Skills del repositorio
+
+Están en `.claude/skills/`. Si no se cargan solas, lee su `SKILL.md`.
+
+- **`modulo-folio`**: crear o ampliar un módulo.
+- **`causa-primero`**: ante cualquier fallo, antes de arreglarlo.
+- **`comprobar-antes`**: antes de decir que algo está hecho, y antes de juntar.
 
 ## Al programar
 
@@ -51,4 +60,4 @@ npm test                                    # todo tiene que salir BIEN
 
 ## Entregar una versión al usuario
 
-Sube el número en `package.json`, `package-lock.json` y la primera línea de `LEEME.txt`. Se le entrega un `.zip` de la carpeta sin `node_modules`, `test`, `tools` ni `.git`. No le mandes un `.exe`: Windows Defender lo marcó como virus por no estar firmado.
+Sube el número en `package.json`, `package-lock.json` y la primera línea de `LEEME.txt`. Se le entrega un `.zip` de la carpeta con `modulos/` dentro, y sin `node_modules`, `test`, `tools`, `.claude` ni `.git`. No le mandes un `.exe`: Windows Defender lo marcó como virus por no estar firmado.

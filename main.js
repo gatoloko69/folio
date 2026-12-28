@@ -9,7 +9,12 @@ const { scanFonts } = require('./src/fonts.js')
 /* La interfaz se sirve por un esquema propio, limitado a los archivos que necesita */
 protocol.registerSchemesAsPrivileged([{ scheme: 'folio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 const SERVED = ['ui', 'assets', 'node_modules/superdoc/dist-cdn', 'node_modules/@superdoc/docx-engine/dist-cdn'].map(d => path.join(__dirname, d) + path.sep)
+/* Cada carpeta de modulos/ es un módulo. FOLIO_MODULOS añade otra carpeta: la usan las pruebas */
+const MODS = [path.join(__dirname, 'modulos'), process.env.FOLIO_MODULOS].filter(Boolean), MOD_ID = /^[a-z][a-z0-9-]{1,30}$/
+const modDir = id => { const d = MOD_ID.test(id) && MODS.map(m => path.join(m, id)).find(d => fs.existsSync(path.join(d, 'modulo.json'))); if (!d) throw new Error('No existe ese módulo.'); return d }
 const serve = r => {
+  const m = /^\/modulos\/([^/]+)\/(.+\.(?:js|css|json|svg|png|jpg|woff2))$/.exec(decodeURIComponent(new URL(r.url).pathname))
+  if (m) { try { const d = modDir(m[1]), f = path.normalize(path.join(d, m[2])); if (f.startsWith(d + path.sep) && fs.existsSync(f)) return net.fetch(pathToFileURL(f).href) } catch {} return new Response('', { status: 404 }) }
   if (new URL(r.url).pathname === '/user/fondo') return fs.existsSync(U('fondo.jpg')) ? net.fetch(pathToFileURL(U('fondo.jpg')).href) : new Response('', { status: 404 })
   const f = path.normalize(path.join(__dirname, decodeURIComponent(new URL(r.url).pathname)))
   return SERVED.some(d => f.startsWith(d)) ? net.fetch(pathToFileURL(f).href) : new Response('', { status: 404 })
@@ -219,7 +224,34 @@ const tplPath = name => { const n = String(name).replace(/[<>:"/\\|?*\u0000-\u00
 /** Las de ejemplo se copian una sola vez: si las borras, no vuelven */
 function seedTemplates() { if (fs.existsSync(U('plantillas'))) return; fs.mkdirSync(U('plantillas'), { recursive: true }); for (const f of fs.readdirSync(A('plantillas'))) fs.copyFileSync(A('plantillas', f), U('plantillas', f)) }
 const known = new Set() // solo se abren fuera rutas que han pasado por el programa
+/* ---------- módulos ---------- */
+const loaded = new Map()
+function modList() {
+  const out = [], seen = new Set()
+  for (const dir of MODS) { let l = []; try { l = fs.readdirSync(dir) } catch {} for (const id of l.sort()) {
+    if (!MOD_ID.test(id) || seen.has(id) || !fs.existsSync(path.join(dir, id, 'modulo.json'))) continue; seen.add(id)
+    try { const j = f => JSON.parse(fs.readFileSync(path.join(dir, id, f), 'utf8')), m = j('modulo.json'); if (!m.nombre) throw new Error('falta el nombre'); out.push({ ...m, id, css: fs.existsSync(path.join(dir, id, 'estilo.css')), iconos: fs.existsSync(path.join(dir, id, 'iconos.json')) ? j('iconos.json') : {} }) } catch (x) { console.error('Módulo ' + id + ':', x.message) } // uno roto no impide abrir Folio
+  } }
+  return out.sort((a, b) => (a.orden ?? 50) - (b.orden ?? 50))
+}
+/** Lo que recibe la parte de sistema de cada módulo. Guarda sus datos en una carpeta suya */
+function modTools(id) {
+  const dir = path.join(U('modulos'), id)
+  return { id, carpeta: () => { fs.mkdirSync(dir, { recursive: true }); return dir }, datos: app.getPath('userData'), windows: process.platform === 'win32',
+    leer: (n, d = null) => { try { return JSON.parse(fs.readFileSync(path.join(dir, path.basename(n) + '.json'), 'utf8')) } catch { return d } },
+    guardar: (n, v) => { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, path.basename(n) + '.json'); fs.writeFileSync(f + '.tmp', JSON.stringify(v)); fs.renameSync(f + '.tmp', f) },
+    avisar: (evento, datos) => win?.webContents.send('modulo', { id, evento, datos }),
+    elegirCarpeta: async titulo => { const r = await dialog.showOpenDialog(win, { title: titulo, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0] },
+    elegirArchivos: async (titulo, filtros) => { const r = await dialog.showOpenDialog(win, { title: titulo, filters: filtros, properties: ['openFile', 'multiSelections'] }); return r.canceled ? [] : r.filePaths },
+    error: m => Object.assign(new Error(m), { user: true }), electron: require('electron') }
+}
+async function modCall(id, fn, args) {
+  if (!loaded.has(id)) { const f = path.join(modDir(id), 'sistema.mjs'); if (!fs.existsSync(f)) throw new Error('Este módulo no tiene parte de sistema.'); loaded.set(id, (await import(pathToFileURL(f).href)).default(modTools(id))) }
+  const api = await loaded.get(id); if (!Object.hasOwn(api, fn) || typeof api[fn] !== 'function') throw new Error(`El módulo ${id} no sabe hacer «${fn}».`); return api[fn](args)
+}
 const handlers = {
+  modulos: () => modList(),
+  modulo: (e, id, fn, args) => modCall(id, String(fn), args),
   ready: () => { ready = true; const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
   theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t) },
   wall: (e, b) => { if (b[0] !== 0xff || b[1] !== 0xd8 || b.length > 3e7) throw new Error('imagen no válida'); fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U('fondo.jpg'), b) },

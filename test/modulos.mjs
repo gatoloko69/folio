@@ -1,0 +1,22 @@
+// Crea un módulo con el generador, lejos del programa, y comprueba que Folio lo encuentra, lo abre y lo aísla
+import { execFileSync } from 'child_process'
+import fs from 'fs'
+const D='/tmp/modulos';fs.rmSync(D,{recursive:true,force:true});fs.rmSync('/tmp/fdata',{recursive:true,force:true});fs.mkdirSync(D);process.env.FOLIO_MODULOS=D
+execFileSync('node',['tools/nuevo-modulo.mjs','ejemplo','Ejemplo','Módulo inventado'])
+console.log(execFileSync('node',[D+'/ejemplo/prueba.mjs'],{encoding:'utf8'}))
+execFileSync('node',['tools/nuevo-modulo.mjs','segundo','Segundo','Otro']);const j=JSON.parse(fs.readFileSync(D+'/segundo/modulo.json'));j.avisa=true;fs.writeFileSync(D+'/segundo/modulo.json',JSON.stringify(j));fs.writeFileSync(D+'/segundo/sistema.mjs',"export default s=>({aviso:()=>'Hace 40 días',leerNota:()=>'',falla:()=>{throw s.error('Fallo claro')},eco:x=>{s.avisar('eco',x);return s.windows}})")
+fs.mkdirSync(D+'/roto');fs.writeFileSync(D+'/roto/modulo.json','{mal');fs.mkdirSync(D+'/rompe');fs.writeFileSync(D+'/rompe/modulo.json','{"nombre":"Rompe","icono":"x"}');fs.writeFileSync(D+'/rompe/pantalla.js',"export const abrir=()=>{throw new Error('no arranca')}")
+fs.rmSync('/tmp/fdata',{recursive:true,force:true});const {launch}=await import('./abrir.mjs');const {app,w}=await launch();w.setDefaultTimeout(7000);const W=t=>w.waitForTimeout(t)
+const paso=async(n,f)=>{try{console.log('OK  ',n,JSON.stringify(await f())??'')}catch(e){console.log('FALLA',n,e.message.split('\n')[0])}},igual=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(JSON.stringify(a)+' no es '+JSON.stringify(b));return a}
+const llama=(...a)=>w.evaluate(async a=>{const r=await folio.call('modulo',...a);return r?.__error?.message??r},a)
+await paso('el roto no molesta y los demás salen',async()=>igual((await w.locator('.mdk b').allInnerTexts()).sort(),['Ejemplo','Rompe','Segundo']))
+await paso('aviso en la tarjeta',async()=>{await W(500);return igual(await w.locator('.mdk em:visible').allInnerTexts(),['Hace 40 días'])})
+await paso('buscador y acción',async()=>{await w.keyboard.press('Control+k');await w.locator('#cmd input').fill('hola');await w.keyboard.press('Enter');await W(900);return igual([await w.locator('.tab.on').innerText(),await w.locator('.toast').last().innerText()],['Ejemplo','Hola'])})
+await paso('dos módulos, cada uno en su pestaña',async()=>{await w.click('#homeBtn');await w.locator('.mdk',{hasText:'Segundo'}).click();await W(500);igual(await w.locator('.mdc:visible').count(),1);await w.click('#homeBtn');await w.locator('.mdk',{hasText:'Ejemplo'}).click();await W(300);return igual(await w.locator('.tab').count(),2)})
+await paso('cerrar con cambios pregunta',async()=>{await w.locator('.mod-ejemplo input').fill('algo');await w.keyboard.press('Control+w');await W(300);const m=await w.locator('#modal h2').innerText();await w.locator('.btn',{hasText:'No guardar'}).click();await W(400);igual(await w.locator('.tab').count(),1);return m})
+await paso('uno que no arranca avisa y se cierra',async()=>{await w.click('#homeBtn');await w.locator('.mdk',{hasText:'Rompe'}).click();await W(600);igual(await w.locator('.tab').count(),1);return (await w.locator('.toast').last().innerText()).includes('no arranca')||(()=>{throw new Error('sin aviso')})()})
+await paso('sistema: errores, avisos y límites',async()=>{const r=[await llama('segundo','falla'),await llama('segundo','constructor'),await llama('../ui','x'),await llama('segundo','eco',5)];igual(r[0],'Fallo claro');igual(r[2],'No existe ese módulo.');if(!/no sabe hacer/.test(r[1]))throw new Error(r[1]);return r[3]})
+await paso('no se sirve la parte de sistema ni nada de fuera',async()=>igual(await w.evaluate(()=>Promise.all(['ejemplo/sistema.mjs','ejemplo/%2e%2e%2fsegundo/modulo.json','../main.js','ejemplo/estilo.css'].map(p=>fetch('folio://app/modulos/'+p).then(r=>r.status).catch(()=>0)))).then(r=>[r[0],r[2],r[3]]),[404,404,200]))
+await paso('con un módulo abierto lo demás sigue',async()=>{await w.locator('.tab').first().click();await w.keyboard.press('Control+p');await w.keyboard.press('Control+f');await w.keyboard.press('Control+z');await w.keyboard.press('Control+n');await W(3500);return igual(await w.evaluate(()=>[__S.cur.kind,document.querySelector('#mod').hidden]),['doc',true])})
+await w.click('#homeBtn');await W(300);await w.screenshot({path:'/tmp/pruebas/modulos.png'})
+await app.evaluate(({app})=>app.exit(0))
