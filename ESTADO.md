@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.6.0. La base de módulos ya está en `main` y saldrá en la siguiente · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.7.0, con la base de módulos y Renacer · **Actualizado:** 28 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -61,7 +61,6 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - La conversión de `.xls` y `.ods` necesita Excel o LibreOffice instalado y no está probada.
 - Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
 - Si cambias el color del tema con un Excel abierto, la barra de esa hoja conserva el color anterior hasta reabrirla.
-- No hay copia de seguridad de los ajustes de Folio (temas, firma, plantillas y recetas). Haría falta antes de formatear el portátil.
 
 ## Mapa de módulos
 
@@ -70,8 +69,8 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | Orden | Módulo | Carpeta | Estado |
 |---|---|---|---|
 | 1 | Base | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | Hecha |
-| 2 | Renacer | `modulos/renacer/` | Sin empezar. Es el siguiente |
-| 3 | Pulso | `modulos/pulso/` | Sin empezar |
+| 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
+| 3 | Pulso | `modulos/pulso/` | Sin empezar. Es el siguiente |
 | 4 | Imágenes | `modulos/imagenes/` | Sin empezar |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
@@ -82,7 +81,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 Ayuda a formatear el portátil sin perder nada. El dueño suele hacerlo una vez al año.
 
 - **Pedido por el dueño:** copia en un USB, solo de algunas carpetas, y que le recuerde cosas. Tiene que estar antes del próximo formateo, que aún no tiene fecha.
-- **Propuesto:** lista de programas instalados para volver a ponerlos, los ajustes de Folio (temas, firma, plantillas y recetas), comprobar que la copia se puede leer, y una lista que se va tachando después de formatear.
+- **Hecho y pendiente:** en `modulos/renacer/ESTADO.md`.
 - **Cuidado con:** no guarda contraseñas ni certificados, solo recuerda que hay que exportarlos. No formatea ni borra nada.
 
 ### Pulso

@@ -1,0 +1,33 @@
+/* Todo empieza por .mod-renacer, salvo lo que va dentro de una ventana emergente, que empieza por .renacer- */
+.mod-renacer h1{font-size:23px;line-height:1.15;letter-spacing:-.02em;margin:0 0 4px;font-weight:680}.mod-renacer h2{font-size:15px;font-weight:650;margin:0}.mod-renacer h3{font-size:13px;color:var(--soft);font-weight:600;margin:18px 0 4px}
+.mod-renacer .sub{color:var(--soft);margin:0}.mod-renacer .panel{padding:24px;min-width:0}
+.mod-renacer input[type=checkbox],.mod-renacer input[type=radio]{accent-color:var(--act);width:17px;height:17px;margin:0;flex:none}
+.mod-renacer .cop{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start;max-width:1240px;margin:0 auto}
+.mod-renacer .lado{position:sticky;top:0;display:flex;flex-direction:column;gap:8px}.mod-renacer .lado>h2:not(:first-child){margin-top:14px}
+.mod-renacer .fila{display:flex;align-items:center;border-radius:calc(9px*var(--r))}.mod-renacer .fila:hover{background:var(--glass2)}
+.mod-renacer .abre{width:28px;height:30px;display:grid;place-items:center;flex:none;color:var(--soft)}.mod-renacer .abre .ic{width:15px;height:15px;transition:transform .14s ease-out}.mod-renacer .abre[aria-expanded=true] .ic{transform:rotate(90deg)}
+.mod-renacer .fila label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:calc(34px*var(--d));padding-right:10px}.mod-renacer .ico{display:flex;color:var(--act)}
+.mod-renacer .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mod-renacer .fila small{color:var(--soft);font-size:12.5px;white-space:nowrap}
+.mod-renacer .vac{margin:4px 0;color:var(--soft)}.mod-renacer .mas{margin:4px 0 4px 52px}.mod-renacer .otra{margin-top:18px}
+.mod-renacer .tot{font-size:30px;font-weight:680;letter-spacing:-.025em;line-height:1.1;margin:0;font-variant-numeric:tabular-nums}.mod-renacer .tot.cal{opacity:.45}
+.mod-renacer .avi{display:flex;gap:9px;margin:2px 0;padding:9px 11px;border-radius:calc(10px*var(--r));background:var(--tint);line-height:1.35}.mod-renacer .avi.suave{background:var(--fill)}.mod-renacer .avi .ic{margin-top:1px}
+.mod-renacer .dest,.renacer-discos .btn{height:auto;padding:11px 13px;text-align:left;gap:12px}.mod-renacer .dest span,.renacer-discos span{min-width:0}.mod-renacer .dest b,.renacer-discos b{display:block;font-weight:600;overflow-wrap:anywhere}.mod-renacer .dest small,.renacer-discos small{display:block;color:var(--soft);font-weight:400;font-size:12.5px}
+.renacer-discos{display:grid;gap:8px}
+.mod-renacer .opcs{display:grid;gap:2px;margin:6px 0}.mod-renacer .opc{display:flex;gap:10px;padding:7px 4px}.mod-renacer .opc b{display:block;font-weight:580}.mod-renacer .opc small{display:block;color:var(--soft);font-size:12.5px;line-height:1.35}
+.mod-renacer .gran{height:calc(42px*var(--d));justify-content:center;margin-top:6px}
+.mod-renacer .ult{border-top:1px solid var(--line);margin-top:10px;padding-top:12px}.mod-renacer .ult p,.mod-renacer .fin h2{display:flex;gap:9px;align-items:flex-start;margin:0 0 10px}.mod-renacer .ult div{display:flex;gap:8px;flex-wrap:wrap}
+.mod-renacer .pie{color:var(--soft);font-size:12.5px;margin:8px 0 0}
+.mod-renacer .fin{background:var(--tint);border-radius:calc(12px*var(--r));padding:14px;margin-bottom:12px}.mod-renacer .fin p{margin:0 0 6px}.mod-renacer .fin.mal h2 .ic{color:var(--red)}.mod-renacer .fin.bien h2 .ic{color:var(--act)}
+.mod-renacer .fal ul,.renacer-mal ul{list-style:none;margin:8px 0 0;padding:0;max-height:200px;overflow:auto;user-select:text}.mod-renacer .fal li,.renacer-mal li{padding:5px 0}.mod-renacer .fal b,.renacer-mal b{display:block;font-weight:560;overflow-wrap:anywhere}.mod-renacer .fal small,.renacer-mal small{color:var(--soft)}
+.mod-renacer .pro{height:9px;border-radius:9px;background:var(--fill);overflow:hidden;margin:8px 0 2px}.mod-renacer .pro i{display:block;height:100%;background:var(--act);border-radius:9px;transition:width .2s linear}
+.mod-renacer .cif{margin:0;font-variant-numeric:tabular-nums}.mod-renacer .ruta{margin:0;color:var(--soft);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:18px}.mod-renacer .lado>.btn:not(.dest):not(.gran){align-self:flex-start}
+.mod-renacer .lis{max-width:1240px;margin:0 auto}.mod-renacer .lis header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px}.mod-renacer .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px 36px;margin-top:22px}
+.mod-renacer .lis ul{list-style:none;margin:6px 0 0;padding:0}.mod-renacer .lis li{display:flex;align-items:flex-start;border-bottom:1px solid var(--line)}.mod-renacer .lis label{display:flex;gap:12px;flex:1;min-width:0;padding:11px 0}.mod-renacer .lis label input{margin-top:2px}
+.mod-renacer .lis b{display:block;font-weight:580}.mod-renacer .lis small{display:block;color:var(--soft);font-size:12.8px;line-height:1.42;margin-top:2px;max-width:62ch}.mod-renacer .lis em{display:block;font-style:normal;font-weight:560;font-size:12.8px;color:var(--act);margin-top:2px}
+.mod-renacer .ya b{text-decoration:line-through;color:var(--soft)}.mod-renacer .ya small,.mod-renacer .ya em{display:none}
+.mod-renacer .mini{padding:7px;display:flex;color:var(--soft);opacity:0;flex:none}.mod-renacer .mini .ic{width:14px;height:14px}.mod-renacer li:hover .mini,.mod-renacer .fila:hover .mini,.mod-renacer .mini:focus-visible{opacity:1}.mod-renacer .lis .mini{margin-top:6px}.mod-renacer .mini:hover{color:var(--ink);background:var(--fill)}
+.mod-renacer form{display:flex;gap:8px;margin-top:12px}.mod-renacer form input{flex:1;min-width:0;height:calc(36px*var(--d));padding:0 12px}
+.mod-renacer .rec1{max-width:760px;margin:0 auto}.mod-renacer .rec1 article{border-top:1px solid var(--line);padding:16px 0}.mod-renacer .rec1 article b{display:block;font-size:15px;font-weight:620}.mod-renacer .rec1 article small{color:var(--soft)}.mod-renacer .rec1 .sub{margin-bottom:18px}.mod-renacer .rec1>.sub:last-child{margin:18px 0 0}
+.mod-renacer .bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (max-width:1080px){.mod-renacer .cop{grid-template-columns:minmax(0,1fr) 300px}.mod-renacer .panel{padding:18px}.mod-renacer .dos{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.mod-renacer .abre .ic,.mod-renacer .pro i{transition:none}}
