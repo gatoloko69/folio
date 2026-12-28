@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.7.0, con la base de módulos y Renacer · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.8.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -71,7 +71,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 1 | Base | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | Hecha |
 | 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
 | 3 | Pulso | `modulos/pulso/` | Sin empezar. Es el siguiente |
-| 4 | Imágenes | `modulos/imagenes/` | Sin empezar |
+| 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
@@ -94,9 +94,9 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 
 ### Imágenes
 
-- **Pedido por el dueño:** una herramienta para imágenes.
-- **Propuesto:** quitar el fondo, recortar, comprimir, borrar la ubicación y aplicar lo mismo a muchas fotos.
-- **Cuidado con:** sin conexión a internet, quitar fondos irá lento en su equipo. Hay que medirlo antes de prometerlo.
+- **Pedido por el dueño:** un editor al estilo de Photoshop, más limpio y claro, y ediciones rápidas a muchas fotos a la vez. Lo adelantó a Pulso.
+- **Hecho y pendiente:** en `modulos/imagenes/ESTADO.md`.
+- **Cuidado con:** quitar el fondo de cualquier foto sigue sin hacerse. Sin internet irá lento en su equipo: hay que medirlo antes de prometerlo.
 
 ## Cómo añadir un módulo
 

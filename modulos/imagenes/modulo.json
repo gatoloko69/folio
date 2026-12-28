@@ -1,0 +1,13 @@
+{
+  "nombre": "Imágenes",
+  "descripcion": "Retoca una foto o edita muchas a la vez",
+  "icono": "image",
+  "orden": 30,
+  "palabras": "foto fotos imagen photoshop editar retocar capas filtros bimp",
+  "avisa": false,
+  "acciones": [
+    { "clave": "foto", "titulo": "Editar una foto", "descripcion": "Capas, retoque, texto, luz y color.", "palabras": "photoshop retocar recortar filtro pincel capas imagen" },
+    { "clave": "lote", "titulo": "Editar muchas fotos a la vez", "descripcion": "Tamaño, peso, formato, marca de agua y nombre.", "palabras": "bimp lote reducir comprimir convertir renombrar marca agua ubicación webp jpg png" },
+    { "clave": "nueva", "titulo": "Lienzo en blanco", "descripcion": "Para un cartel o un montaje.", "palabras": "nuevo cartel collage montaje dibujar" }
+  ]
+}
