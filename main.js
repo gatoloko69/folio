@@ -53,7 +53,7 @@ function startEngine() {
 }
 const engine = (method, args) => new Promise((ok, no) => { if (!worker) return no(new Error('el motor de PDF no está en marcha. Vuelve a abrir Folio.')); const id = ++rid; waiting.set(id, { ok, no }); worker.postMessage({ rid: id, method, args }) })
 
-const isDoc = f => /\.(pdf|docx?|odt|rtf|txt|xls[xm]?|csv|ods|pptx?|jpe?g|png|gif|bmp|tiff?)$/i.test(f)
+const isDoc = f => /\.(pdf|docx?|odt|rtf|txt|xls[xm]?|csv|ods|pptx?|jpe?g|jfif|png|webp|avif|gif|bmp|tiff?|foliofoto)$/i.test(f)
 const argvFiles = a => a.slice(1).filter(f => !f.startsWith('-') && isDoc(f) && fs.existsSync(f)).map(f => path.resolve(f))
 const sendOpen = files => { if (!files.length) return; ready ? win.webContents.send('open-files', files) : queue.push(...files) }
 
@@ -200,7 +200,7 @@ async function print({ id, count, name }) {
 
 const FILTERS = {
   pdf: [{ name: 'PDF', extensions: ['pdf'] }],
-  any: [{ name: 'Documentos', extensions: ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xlsm', 'xls', 'ods', 'csv', 'pptx', 'ppt', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff'] }],
+  any: [{ name: 'Documentos', extensions: ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xlsm', 'xls', 'ods', 'csv', 'pptx', 'ppt', 'jpg', 'jpeg', 'jfif', 'png', 'webp', 'avif', 'gif', 'bmp', 'tif', 'tiff', 'foliofoto'] }],
   mix: [{ name: 'PDF e imágenes', extensions: ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff'] }],
   sheet: [{ name: 'Hojas de cálculo', extensions: ['xlsx', 'xlsm', 'xls', 'ods', 'csv', 'tsv'] }], csv: [{ name: 'CSV', extensions: ['csv'] }],
   image: [{ name: 'Imágenes', extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp'] }],

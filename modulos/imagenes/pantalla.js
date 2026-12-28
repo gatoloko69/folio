@@ -11,13 +11,22 @@ export async function abrir(f) {
   const puedo = async () => { if (!sucio || !E?.hay()) return true; const v = await f.ask('¿Guardar los cambios?', 'La foto que tienes abierta tiene cambios sin guardar.', [{ label: 'Cancelar', value: 'x' }, { label: 'No guardar', value: 'n' }, { label: 'Guardar', value: 's', cls: 'pri' }]); if (v === 's') return await E.guardar() !== false; if (v === 'n') { E.limpio(); return true } return false }
   const abreFoto = async p => { const e = await editor(); await f.busy('Abriendo la foto', () => e.abrir(p)); await ver('foto') }
   const pideFoto = async () => { const [p, ...mas] = await sistema('elegir', { proyecto: true }); if (!p) return; if (mas.length) { await ver('lote'); return L.mete([p, ...mas].filter(x => !PROY.test(x))) } if (await puedo()) await abreFoto(p) }
+  /** Llega desde el inicio o el buscador. Si quedó una foto a medias, se pregunta antes: al abrir otra se perdería */
+  const abreDirecta = async p => {
+    if (E?.hay() && [E.doc.origen, E.doc.ruta].includes(p)) return ver('foto') // ya está abierta
+    if (!await puedo()) return
+    if (pendiente) { const v = await f.ask('Quedó una foto a medias', 'La última vez Folio se cerró sin guardarla. Si abres otra, se pierde.', [{ label: 'Cancelar', value: 'x' }, { label: 'Descartarla y abrir la nueva', value: 'n' }, { label: 'Recuperarla', value: 's', cls: 'pri' }]); if (v === 's') return recupera(); if (v !== 'n') return; await sistema('olvidar'); pendiente = false }
+    await abreFoto(p)
+  }
+  const recupera = async () => { const e = await editor(); await f.busy('Recuperando', () => e.recuperar()); pendiente = false; await ver('foto') }
+  const haz = async k => { if (!E?.hay()) await pideFoto(); if (!E?.hay()) return; await ver('foto'); await E.ir(k) }
   const enBlanco = async () => { if (!await puedo()) return; const e = await editor(); await e.nueva(); await ver('foto') }
   const pega = async () => { const e = await editor(); await e.pegar(); await ver('foto') }
-  const barra = () => { const hay = vista === 'foto' && E?.hay(); f.barra([{ icono: 'image', texto: 'Una foto', activo: vista === 'foto', pulsar: () => ver('foto') }, { icono: 'images', texto: 'Muchas fotos', activo: vista === 'lote', pulsar: () => ver('lote') }, ...(hay ? [{ icono: 'folder-open', texto: 'Abrir', ayuda: 'Abrir otra foto (Ctrl+O)', pulsar: pideFoto }, { icono: 'copy', texto: 'Copiar', ayuda: 'Copiar la foto acabada (Ctrl+C)', pulsar: () => E.copiar() }, { icono: 'save', texto: 'Guardar', ayuda: 'Ctrl+S', principal: true, pulsar: seguro(async () => { if (await E.guardar() !== false) cambia(false) }) }, { icono: 'image', texto: 'Guardar como…', ayuda: 'Otro formato, otro tamaño o un proyecto con capas', pulsar: () => E.exporta() }] : [])]) }
+  const barra = () => { const hay = vista === 'foto' && E?.hay(); f.barra([{ icono: 'image', texto: 'Una foto', activo: vista === 'foto', pulsar: () => ver('foto') }, { icono: 'images', texto: 'Muchas fotos', activo: vista === 'lote', pulsar: () => ver('lote') }, ...(hay ? [{ icono: 'folder-open', texto: 'Abrir', ayuda: 'Abrir otra foto (Ctrl+O)', pulsar: pideFoto }, { icono: 'copy', texto: 'Copiar', ayuda: 'Copiar la foto acabada (Ctrl+C)', pulsar: () => E.copiar() }, { icono: 'image', texto: 'Guardar como…', ayuda: 'Otro formato, otro tamaño o un proyecto con capas', derecha: true, pulsar: () => E.exporta() }, { icono: 'save', texto: 'Guardar', ayuda: 'Guardar (Ctrl+S)', principal: true, derecha: true, pulsar: seguro(async () => { if (await E.guardar() !== false) cambia(false) }) }] : [])]) }
   function portada() {
     const g = (icono, t, s, fn, c = '') => el('button', { type: 'button', className: c, onclick: seguro(fn) }, el('span', { html: ic(icono) }), el('b', { textContent: t }), el('small', { textContent: s }))
     casa.replaceChildren(el('div', { className: 'panel por' }, el('h1', { textContent: '¿Una foto o muchas?' }), el('p', { className: 'sub', textContent: 'También puedes soltarlas aquí. Todo se hace en tu ordenador, sin internet.' }),
-      pendiente ? el('div', { className: 'avi' }, el('span', { html: ic('history') }), el('span', { textContent: 'Quedó una foto a medias la última vez.' }), el('button', { className: 'btn', textContent: 'Descartar', onclick: seguro(async () => { await sistema('olvidar'); pendiente = false; portada() }) }), el('button', { className: 'btn pri', textContent: 'Recuperar', onclick: seguro(async () => { const e = await editor(); await f.busy('Recuperando', () => e.recuperar()); pendiente = false; await ver('foto') }) })) : null,
+      pendiente ? el('div', { className: 'avi' }, el('span', { html: ic('history') }), el('span', { textContent: 'Quedó una foto a medias la última vez.' }), el('button', { className: 'btn', textContent: 'Descartar', onclick: seguro(async () => { await sistema('olvidar'); pendiente = false; portada() }) }), el('button', { className: 'btn pri', textContent: 'Recuperar', onclick: seguro(recupera) })) : null,
       el('div', { className: 'pta' }, g('image', 'Abrir una foto', 'Retocar, recortar, texto y capas', pideFoto, 'gr'), g('images', 'Muchas fotos', 'Los mismos cambios para todas', () => ver('lote'), 'gr')), el('div', { className: 'ptb' }, g('file-plus-2', 'Lienzo en blanco', '', enBlanco), g('clipboard-paste', 'Pegar una foto copiada', '', pega)),
       d.recientes.length ? el('div', { className: 'ult' }, el('h2', { textContent: 'Recientes' }), ...d.recientes.map(p => el('button', { type: 'button', title: p, onclick: seguro(() => abreFoto(p)) }, el('span', { html: ic(PROY.test(p) ? 'layers' : 'image') }), el('b', { textContent: f.base(p) })))) : null))
   }
@@ -30,7 +39,7 @@ export async function abrir(f) {
   }
   return {
     guardar: async () => E?.hay() ? E.guardar() : false,
-    accion: async k => { if (k?.archivos) return suelta(k.archivos); if (k === 'lote') return ver('lote'); if (k === 'nueva') return enBlanco(); await ver('foto') },
+    accion: async k => { if (k?.archivos) return suelta(k.archivos); if (k?.abrir) return abreDirecta(k.abrir); if (k?.muchas) { await ver('lote'); return L.mete(k.muchas) } if (k === 'lote') return ver('lote'); if (['fondo', 'recortar', 'girar', 'tamano', 'manchas'].includes(k)) return haz(k); if (k === 'nueva') return enBlanco(); await ver('foto') },
     soltar: suelta, volver: () => E?.pinta(), cerrar: async () => { removeEventListener('keydown', tecla, true); L?.cierra(); await E?.cierra() }
   }
 }

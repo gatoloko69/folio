@@ -11,9 +11,10 @@ const kit = t => ({
   al: (evento, fn) => { (t.on ||= {})[evento] = fn }, // recibe lo que la parte de sistema manda con avisar()
   cambios: (si = true) => { t.dirty = si; t.rev++; app.tabs() },
   barra: l => { t.bar = l; if (t === S.cur) bar(t) },
+  reciente: async f => { S.recents = await call('recent', f) }, // sale en «Sigue por donde ibas»
   abrirArchivos: f => app.openFiles(f), inicio: () => app.goHome(), cerrar: () => app.close(t)
 })
-const bar = t => $('#modes').replaceChildren(...(t.bar || []).map(b => el('button', { className: 'rb' + (b.principal ? ' pri' : '') + (b.activo ? ' on' : ''), title: b.ayuda || b.texto, disabled: !!b.apagado, html: ic(b.icono) + `<span class="t">${esc(b.texto)}</span>`, onclick: again(b.pulsar) })))
+const bar = t => $('#modes').replaceChildren(...(t.bar || []).flatMap((b, i, l) => [b.derecha && !l[i - 1]?.derecha ? el('span', { className: 'sep' }) : null, el('button', { className: 'rb' + (b.principal ? ' pri' : '') + (b.activo ? ' on' : ''), title: b.ayuda || b.texto, disabled: !!b.apagado, html: ic(b.icono) + `<span class="t">${esc(b.texto)}</span>`, onclick: again(b.pulsar) })]).filter(Boolean))
 export async function open(id, action) {
   const m = S.mods.find(x => x.id === id); if (!m) throw new Error('No existe ese módulo.')
   let t = S.tabs.find(x => x.kind === 'mod' && x.id === id)
