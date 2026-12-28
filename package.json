@@ -1,0 +1,26 @@
+{
+  "name": "folio",
+  "productName": "Folio",
+  "version": "2.6.0",
+  "description": "Documentos de Word, hojas de cálculo y PDF en el mismo sitio",
+  "main": "main.js",
+  "author": "Uso personal",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/todo.mjs"
+  },
+  "dependencies": {
+    "docx": "9.21.0",
+    "jszip": "3.10.2",
+    "mupdf": "1.28.6",
+    "superdoc": "2.43.1",
+    "tesseract.js": "7.0.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "lucide-static": "^1.96.0",
+    "playwright-core": "^1.66.1"
+  }
+}

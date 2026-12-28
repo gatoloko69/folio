@@ -1,0 +1,13 @@
+import {launch} from './abrir.mjs'
+import fs from 'fs'
+fs.rmSync('/tmp/fdata',{recursive:true,force:true});const {app,w}=await launch();const W=t=>w.waitForTimeout(t);await w.locator('.btn',{hasText:'Documento nuevo'}).click();await W(4500)
+const f=await (await w.locator('#docs iframe').elementHandle()).contentFrame()
+const st=()=>f.evaluate(async()=>{const d=sdx();const l=[...document.querySelectorAll('.ts-para')].at(-1);const sp=l.querySelector('.superdoc-text-run');const c=sp&&getComputedStyle(sp);return (l.innerText.slice(0,40)+' ['+(c?[c.fontSize,c.fontWeight,c.backgroundColor].join(' '):'')+' x'+Math.round(l.getBoundingClientRect().left)+'/'+(sp?Math.round(sp.getBoundingClientRect().left):'')+'] pag'+document.querySelectorAll('.ts-page').length);function sdx(){return FolioDoc.sd()}})
+const t=async(n,k)=>{await w.keyboard.press('Control+End');await w.keyboard.press('Enter');await w.keyboard.type('texto');const a=await st();await w.keyboard.press(k);await W(350);const b=await st();console.log(a!==b?'SI':'NO',n,k,'|',a,'=>',b);await w.keyboard.press('Control+z');await W(150)}
+await w.keyboard.type('inicio')
+for(const [n,k] of [['alt1','Alt+Digit1'],['alt3','Alt+Digit3'],['h1','Control+Alt+Digit1'],['h3','Control+Alt+Digit3'],['centro','Control+Shift+KeyE'],['dcha','Control+Shift+KeyR'],['viñeta','Control+Shift+Digit8'],['num','Control+Shift+Digit7'],['sangria','Control+KeyM'],['pagina','Control+Enter'],['numpag','Control+Alt+Shift+KeyP']])await t(n,k)
+await w.keyboard.press('Control+End');await w.keyboard.type(' resalta');await w.keyboard.press('Control+Shift+ArrowLeft');for(const k of['Control+Shift+KeyH','Control+Shift+KeyX','Control+KeyB','Control+Alt+KeyC']){const a=await st();await w.keyboard.press(k);await W(300);console.log(k,a,'=>',await st())}
+await w.keyboard.press('Control+f');await W(400);console.log('buscar foco',await f.evaluate(()=>document.activeElement.tagName+' '+document.activeElement.className+' '+(document.activeElement.placeholder||'')));await w.screenshot({path:'/tmp/kf.png'});await w.keyboard.press('Escape')
+await w.keyboard.press('Control+End');await w.keyboard.press('Enter');await w.keyboard.type('correo');const a=await st();console.log('altgr',await f.evaluate(()=>{const e=new KeyboardEvent('keydown',{key:'@',code:'Digit2',ctrlKey:true,altKey:true,modifierAltGraph:true,bubbles:true,cancelable:true});document.activeElement.dispatchEvent(e);return e.defaultPrevented}));await W(400);console.log(a,'=>',await st())
+await w.keyboard.press('Control+Tab');await w.keyboard.press('F1');await W(300);console.log('F1 desde doc',await w.locator('.cheat').count());await w.keyboard.press('Escape')
+await app.evaluate(({app})=>app.exit(0))

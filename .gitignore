@@ -1,0 +1,25 @@
+node_modules/
+dist/
+*.zip
+*.exe
+*.log
+.DS_Store
+Thumbs.db
+~$*
+
+# claves y datos personales: nunca se suben
+.env*
+*.pem
+*.key
+*.pfx
+recuperar/
+copias/
+miniaturas/
+window.json
+recents.json
+usos.json
+sign.json
+misdatos.json
+recetas.json
+theme.json
+fondo.jpg

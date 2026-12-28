@@ -1,0 +1,27 @@
+import {launch} from './abrir.mjs'
+import fs from 'fs'
+fs.rmSync('/tmp/fdata',{recursive:true,force:true});fs.mkdirSync('/tmp/fdata')
+fs.rmSync('/tmp/h3',{recursive:true,force:true});fs.cpSync('/tmp/h','/tmp/h3',{recursive:true});for(let i=0;i<5;i++)fs.copyFileSync('/tmp/h/contrato.pdf',`/tmp/h3/copia ${i}.pdf`);fs.writeFileSync('/tmp/h3/roto.docx','no soy un word');fs.writeFileSync('/tmp/h3/viejo.xls','x')
+fs.writeFileSync('/tmp/fdata/recents.json',JSON.stringify(fs.readdirSync('/tmp/h3').map((f,i)=>({path:'/tmp/h3/'+f,at:Date.now()-i*4e7}))))
+let {app,w}=await launch();w.setDefaultTimeout(6000);const W=t=>w.waitForTimeout(t),S=n=>w.screenshot({path:`/tmp/hs/${n}.png`})
+const step=async(n,f)=>{try{const r=await f();console.log('OK  ',n,JSON.stringify(r)??'')}catch(e){console.log('FALLA',n,e.message.split('\n').slice(0,3).join(' '));await S('err-'+n.replace(/\W/g,''));await w.keyboard.press('Escape')}}
+const size=(a,b)=>app.evaluate(({BrowserWindow},[a,b])=>BrowserWindow.getAllWindows()[0].setContentSize(a,b),[a,b]), names=()=>w.locator('.rn b').allInnerTexts(), home=async()=>{await w.click('#homeBtn');await W(500)}
+await size(1534,816);await W(4000);await S('muchos')
+await step('miniaturas',()=>w.evaluate(()=>[...document.querySelectorAll('.pth')].map(b=>b.firstElementChild.className||b.firstElementChild.tagName)))
+await step('ver todos',async()=>{const a=await names();await w.locator('.lnk',{hasText:'Ver los'}).click();await W(3500);const b=await names();await S('todos');await w.locator('.lnk',{hasText:'Ver menos'}).click();return [a.length,b.length,(await names()).length]})
+await step('fijar reciente',async()=>{const n=(await names())[3];await w.locator('.rc').nth(3).hover();await w.locator('.rc').nth(3).locator('.mini').click();await W(200);await S('menu');await w.locator('.menu button').first().click();await W(400);return [n,(await names())[0],await w.locator('.rc.pinned').count()]})
+await step('quitar reciente',async()=>{const n=(await names())[1];await w.locator('.rc').nth(1).hover();await w.locator('.rc').nth(1).locator('.mini').click();await w.locator('.menu button').last().click();await W(400);return [n,(await names()).includes(n),fs.existsSync('/tmp/h3')]})
+await step('fijar herramienta',async()=>{await w.click('#z-excel');const t=w.locator('.tw',{hasText:'Buscar objetivo'});await t.hover();await t.locator('.mini').click();await w.click('#z-tuyas');await W(200);await S('fijada');return [await w.locator('.tw b').first().innerText(),await w.locator('.tw.on').count()]})
+await step('flechas en pestañas',async()=>{await w.focus('#z-tuyas');await w.keyboard.press('ArrowRight');await w.keyboard.press('ArrowRight');return w.evaluate(()=>document.activeElement.id)})
+await step('escribir abre buscador',async()=>{await w.evaluate(()=>document.activeElement.blur());await w.keyboard.type('gastos');await W(500);const r=[await w.locator('#cmd input').inputValue(),await w.locator('#cl b').first().innerText()];await S('buscador');await w.keyboard.press('Enter');await W(4000);return [...r,await w.locator('.tab.on').innerText()]})
+await step('plantilla Excel',async()=>{await home();await w.locator('.tr1',{hasText:'Clientes'}).click();await W(3500);return w.locator('.tab.on').innerText()})
+await step('plantilla Word',async()=>{await home();await w.locator('.tr1',{hasText:'Recibí'}).click();await W(500);const t=await w.locator('.dlg h2').innerText();await w.keyboard.press('Escape');return t})
+await step('puertas',async()=>{await w.locator('.door').first().click();await W(3500);const a=await w.evaluate(()=>__S.cur.kind);await home();await w.locator('.door').nth(1).click();await W(3500);const b=await w.evaluate(()=>__S.cur.kind);await home();return [a,b]})
+await step('abrir reciente',async()=>{await w.locator('.rec',{hasText:'Proyectos'}).click();await W(3500);await home();return [(await names()).slice(0,2),await w.locator('.rn+small').nth(1).innerText()]})
+await step('hueco pide archivo',async()=>{await app.evaluate(({dialog})=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:['/tmp/h3/Presupuesto.docx']})});await w.locator('.dz').click();await W(4500);const k=await w.evaluate(()=>__S.cur.name);await home();return k})
+await step('ajustes ocultan',async()=>{await w.keyboard.press('Control+,');await W(400);await w.locator('#tune button',{hasText:'Inicio'}).first().click();await W(300);await W(1200);await S('ajustes');const r=w.locator('#tune .tr',{hasText:'Archivos recientes'}).locator('input,button').first();await r.click();await W(300);const n=await w.locator('.rc').count();await r.click();await W(400);await w.keyboard.press('Control+,');return [n,await w.locator('.rc').count()]})
+await w.click('#z-tuyas')
+await step('oscuro con su color',async()=>{await w.evaluate(async()=>{const T=await import('./theme.js');T.setMode('dark')});await W(700);await S('oscuro')})
+await step('pequeña',async()=>{await size(940,640);await W(900);await S('peque');return w.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.querySelector('.tools').scrollWidth-document.querySelector('.tools').clientWidth])})
+await step('zoom grande',async()=>{await size(1920,1010);await W(900);await S('grande')})
+await app.evaluate(({app})=>app.exit(0))

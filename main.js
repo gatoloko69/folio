@@ -1,0 +1,310 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, protocol, net, nativeTheme, session } = require('electron')
+const { pathToFileURL } = require('node:url')
+const { Worker } = require('node:worker_threads')
+const { execFile } = require('node:child_process')
+const { createHash } = require('node:crypto')
+const path = require('node:path'), fs = require('node:fs'), os = require('node:os')
+const { scanFonts } = require('./src/fonts.js')
+
+/* La interfaz se sirve por un esquema propio, limitado a los archivos que necesita */
+protocol.registerSchemesAsPrivileged([{ scheme: 'folio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
+const SERVED = ['ui', 'assets', 'node_modules/superdoc/dist-cdn', 'node_modules/@superdoc/docx-engine/dist-cdn'].map(d => path.join(__dirname, d) + path.sep)
+const serve = r => {
+  if (new URL(r.url).pathname === '/user/fondo') return fs.existsSync(U('fondo.jpg')) ? net.fetch(pathToFileURL(U('fondo.jpg')).href) : new Response('', { status: 404 })
+  const f = path.normalize(path.join(__dirname, decodeURIComponent(new URL(r.url).pathname)))
+  return SERVED.some(d => f.startsWith(d)) ? net.fetch(pathToFileURL(f).href) : new Response('', { status: 404 })
+}
+if (process.env.FOLIO_DATA) app.setPath('userData', process.env.FOLIO_DATA)
+if (!app.requestSingleInstanceLock()) app.quit()
+app.commandLine.appendSwitch('lang', 'es-ES')
+app.setAppUserModelId('es.folio.pdf')
+const A = (...p) => path.join(__dirname, 'assets', ...p)
+const U = (...p) => path.join(app.getPath('userData'), ...p)
+const TMP = path.join(os.tmpdir(), 'folio-' + process.pid)
+// un fallo suelto no debe cerrar el programa con documentos sin guardar
+process.on('uncaughtException', e => { try { fs.appendFileSync(U('errores.log'), new Date().toISOString() + ' ' + (e?.stack || e) + '\n') } catch {} })
+// el material translúcido de la ventana existe desde Windows 11 22H2
+const CAN_WIN = process.platform === 'win32' && +os.release().split('.')[2] >= 22621
+const theme = () => readJson('theme.json', {})
+const wantsWin = t => CAN_WIN && t.theme?.bg?.type === 'win'
+const dress = t => {
+  const m = t.theme?.mode; nativeTheme.themeSource = m === 'dark' ? 'dark' : m === 'auto' ? 'system' : 'light'
+  if (!win) return
+  const z = Math.max(0.7, Math.min(1.6, (t.theme?.zoom || 100) / 100)); if (Math.abs(win.webContents.getZoomFactor() - z) > 0.001) win.webContents.setZoomFactor(z)
+  if (process.platform === 'win32' && /^#[0-9a-f]{6}$/i.test(t.symbol || '')) win.setTitleBarOverlay({ color: '#00000000', symbolColor: t.symbol, height: Math.round(43 * z) })
+  if (CAN_WIN) { const g = wantsWin(t); if (g !== dress.g) { dress.g = g; win.setBackgroundMaterial(g ? 'acrylic' : 'none'); win.setBackgroundColor(g ? '#00000000' : '#e6ecea') } }
+}
+let win, okClose = false, queue = [], ready = false
+
+/* motor en segundo plano */
+let worker, rid = 0
+const waiting = new Map()
+function startEngine() {
+  worker = new Worker(path.join(__dirname, 'src', 'engine.mjs'), { stdout: true, stderr: true, resourceLimits: { maxOldGenerationSizeMb: 4096 } })
+  worker.on('message', m => { const w = waiting.get(m.rid); waiting.delete(m.rid); m.error ? w?.no(Object.assign(new Error(m.error.message), m.error)) : w?.ok(m.result) })
+  const mine = worker, dead = e => { if (worker !== mine) return; for (const w of waiting.values()) w.no(e); waiting.clear(); worker = null }
+  worker.on('error', e => { try { fs.appendFileSync(U('errores.log'), new Date().toISOString() + ' motor ' + e.stack + '\n') } catch {} dead(new Error('el motor de PDF se ha detenido. Guarda lo que tengas en Word y vuelve a abrir Folio.')) })
+  worker.on('exit', () => dead(new Error('el motor de PDF se ha cerrado.')))
+}
+const engine = (method, args) => new Promise((ok, no) => { if (!worker) return no(new Error('el motor de PDF no está en marcha. Vuelve a abrir Folio.')); const id = ++rid; waiting.set(id, { ok, no }); worker.postMessage({ rid: id, method, args }) })
+
+const isDoc = f => /\.(pdf|docx?|odt|rtf|txt|xls[xm]?|csv|ods|pptx?|jpe?g|png|gif|bmp|tiff?)$/i.test(f)
+const argvFiles = a => a.slice(1).filter(f => !f.startsWith('-') && isDoc(f) && fs.existsSync(f)).map(f => path.resolve(f))
+const sendOpen = files => { if (!files.length) return; ready ? win.webContents.send('open-files', files) : queue.push(...files) }
+
+function createWindow() {
+  const st = readJson('window.json', { width: 1320, height: 860 })
+  win = new BrowserWindow({
+    width: st.width, height: st.height, minWidth: 940, minHeight: 600, show: false, ...(wantsWin(theme()) ? { backgroundColor: '#00000000', backgroundMaterial: 'acrylic' } : { backgroundColor: '#e6ecea' }), title: 'Folio',
+    icon: A('icon.png'), titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
+  })
+  if (st.max) win.maximize()
+  win.webContents.session.setSpellCheckerLanguages?.(['es-ES'])
+  win.loadURL('folio://app/ui/index.html')
+  win.once('ready-to-show', () => win.show())
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', e => e.preventDefault())
+  win.on('close', e => {
+    if (okClose) { writeJson('window.json', { ...win.getNormalBounds(), max: win.isMaximized() }); return }
+    e.preventDefault(); win.webContents.send('closing')
+  })
+}
+function readJson(f, d) { try { return JSON.parse(fs.readFileSync(U(f), 'utf8')) } catch { return d } }
+function writeJson(f, v) { fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U(f), JSON.stringify(v)) }
+
+app.on('second-instance', (_, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); sendOpen(argvFiles(argv)) } })
+app.whenReady().then(() => { protocol.handle('folio', serve);
+  // sesión aparte: el zoom de la ventana se comparte por origen y cambiaría el tamaño del PDF
+  session.fromPartition('pdf').protocol.handle('folio', serve); dress(theme()); fs.mkdirSync(TMP, { recursive: true }); Menu.setApplicationMenu(null); startEngine(); queue.push(...argvFiles(process.argv).filter(f => f !== __dirname)); createWindow() })
+app.on('window-all-closed', () => app.quit())
+app.on('quit', () => { try { fs.rmSync(TMP, { recursive: true, force: true }) } catch {} })
+
+/* Word, Excel y PowerPoint a PDF */
+const run = (cmd, args, env) => new Promise((ok, no) => execFile(cmd, args, { env: { ...process.env, ...env }, timeout: 180000, windowsHide: true }, e => e ? no(e) : ok()))
+const findLO = () => process.platform === 'win32'
+    ? [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).map(p => path.join(p, 'LibreOffice', 'program', 'soffice.exe')).find(f => fs.existsSync(f))
+    : process.env.FOLIO_NO_LO ? null : 'soffice'
+async function officeToPdf(file) {
+  const ext = path.extname(file).toLowerCase(), base = path.basename(file, path.extname(file))
+  const dir = fs.mkdtempSync(path.join(TMP, 'o-')), out = path.join(dir, base + '.pdf')
+  const done = () => fs.existsSync(out) && fs.statSync(out).size > 0
+  if (process.platform === 'win32') {
+    const kind = /\.xlsx?$/.test(ext) ? 'Excel' : /\.pptx?$/.test(ext) ? 'PowerPoint' : 'Word'
+    const ps = {
+      Word: "$a=New-Object -ComObject Word.Application;try{$a.Visible=$false;$a.DisplayAlerts=0;$a.AutomationSecurity=3;$d=$a.Documents.Open($env:FOLIO_IN,$false,$true);$d.ExportAsFixedFormat($env:FOLIO_OUT,17);$d.Close(0)}finally{$a.Quit()}",
+      Excel: "$a=New-Object -ComObject Excel.Application;try{$a.Visible=$false;$a.DisplayAlerts=$false;$a.AutomationSecurity=3;$d=$a.Workbooks.Open($env:FOLIO_IN,0,$true);$d.ExportAsFixedFormat(0,$env:FOLIO_OUT);$d.Close($false)}finally{$a.Quit()}",
+      PowerPoint: "$a=New-Object -ComObject PowerPoint.Application;try{$a.AutomationSecurity=3;$d=$a.Presentations.Open($env:FOLIO_IN,-1,0,0);$d.SaveAs($env:FOLIO_OUT,32);$d.Close()}finally{$a.Quit()}"
+    }[kind]
+    try { await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + ps], { FOLIO_IN: file, FOLIO_OUT: out }); if (done()) return { path: out, how: kind } } catch {}
+  }
+  const lo = findLO()
+  if (lo) try { await run(lo, ['--headless', '--convert-to', 'pdf', '--outdir', dir, file]); if (done()) return { path: out, how: 'LibreOffice' } } catch {}
+  if (ext === '.docx' || ext === '.txt') { fs.writeFileSync(out, await docPdf(await toEditable(file))); return { path: out, how: 'Folio' } }
+  throw Object.assign(new Error(`Para convertir archivos ${ext} hace falta tener instalado Microsoft Office o LibreOffice en este ordenador. Los .docx y .txt sí funcionan sin ellos.`), { user: true })
+}
+/** Pinta el documento con el mismo motor del editor y lo imprime a PDF: sale igual que en pantalla */
+async function docPdf(bytes, name = '') {
+  const w = new BrowserWindow({ show: false, width: 1200, height: 900, webPreferences: { partition: 'pdf', sandbox: true, backgroundThrottling: false, offscreen: true } })
+  let stop
+  const late = new Promise((_, no) => { stop = setTimeout(() => no(new Error('el documento ha tardado demasiado en convertirse.')), 180000) })
+  try {
+    await w.loadURL('folio://app/ui/doc.html?print')
+    const js = c => w.webContents.executeJavaScript(c)
+    const pages = await Promise.race([late, js(`(async () => {
+      while (!window.FolioReady) await new Promise(r => setTimeout(r, 30))
+      const b = Uint8Array.from(atob('${Buffer.from(bytes).toString('base64')}'), c => c.charCodeAt(0))
+      await FolioDoc.open(b, 'documento.docx')
+      document.title = ${JSON.stringify(name)}
+      await document.fonts.ready
+      let last = '', same = 0
+      while (same < 4) { await new Promise(r => setTimeout(r, 150)); const now = document.querySelectorAll('.ts-page').length + ':' + document.querySelector('#ed').scrollHeight; same = now === last && !now.startsWith('0:') ? same + 1 : 0; last = now }
+      await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r })))
+      return PrintLayout()
+    })()`)])
+    const p = pages[0]
+    return await w.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { top: 0, bottom: 0, left: 0, right: 0 }, pageSize: { width: p.w / 96, height: p.h / 96 } })
+  } finally { clearTimeout(stop); w.destroy() }
+}
+/** .doc, .odt, .rtf y .txt a .docx para poder editarlos */
+async function toEditable(file) {
+  const ext = path.extname(file).toLowerCase()
+  if (ext === '.docx') return fs.readFileSync(file)
+  if (ext === '.txt') {
+    const X = require('docx'), b = fs.readFileSync(file); let t = b.toString('utf8'); if (t.includes('\ufffd')) t = new TextDecoder('windows-1252').decode(b)
+    return X.Packer.toBuffer(new X.Document({ styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } }, sections: [{ properties: { page: { size: { width: 11906, height: 16838 } } }, children: t.replace(/^\ufeff/, '').split(/\r?\n/).map(l => new X.Paragraph(l.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''))) }] }))
+  }
+  const dir = fs.mkdtempSync(path.join(TMP, 'e-')), out = path.join(dir, path.basename(file, path.extname(file)) + '.docx'), done = () => fs.existsSync(out) && fs.statSync(out).size > 0
+  if (process.platform === 'win32') try {
+    await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';$a=New-Object -ComObject Word.Application;try{$a.Visible=$false;$a.DisplayAlerts=0;$a.AutomationSecurity=3;$d=$a.Documents.Open($env:FOLIO_IN,$false,$true);$d.SaveAs2($env:FOLIO_OUT,16);$d.Close(0)}finally{$a.Quit()}"], { FOLIO_IN: file, FOLIO_OUT: out }); if (done()) return fs.readFileSync(out)
+  } catch {}
+  const lo = findLO(); if (lo) try { await run(lo, ['--headless', '--convert-to', 'docx', '--outdir', dir, file]); if (done()) return fs.readFileSync(out) } catch {}
+  throw Object.assign(new Error(`Para abrir archivos ${ext} hace falta tener instalado Word o LibreOffice. Guárdalo como .docx y Folio lo abrirá sin ellos.`), { user: true })
+}
+
+/** .xls y .ods a .xlsx con el Excel o el LibreOffice del ordenador */
+async function toXlsx(file) {
+  const ext = path.extname(file).toLowerCase(), dir = fs.mkdtempSync(path.join(TMP, 'x-')), out = path.join(dir, path.basename(file, path.extname(file)) + '.xlsx'), done = () => fs.existsSync(out) && fs.statSync(out).size > 0
+  if (process.platform === 'win32') try { await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';$a=New-Object -ComObject Excel.Application;try{$a.Visible=$false;$a.DisplayAlerts=$false;$a.AutomationSecurity=3;$d=$a.Workbooks.Open($env:FOLIO_IN,0,$true);$d.SaveAs($env:FOLIO_OUT,51);$d.Close($false)}finally{$a.Quit()}"], { FOLIO_IN: file, FOLIO_OUT: out }); if (done()) return fs.readFileSync(out) } catch {}
+  const lo = findLO(); if (lo) try { await run(lo, ['--headless', '--convert-to', 'xlsx', '--outdir', dir, file]); if (done()) return fs.readFileSync(out) } catch {}
+  throw Object.assign(new Error(`Para abrir archivos ${ext} hace falta tener instalado Excel o LibreOffice. Guárdalo como .xlsx y Folio lo abrirá sin ellos.`), { user: true })
+}
+/** Página propia, sin programas ni recursos de fuera, a PDF */
+async function htmlPdf(html, { landscape } = {}) {
+  const w = new BrowserWindow({ show: false, webPreferences: { partition: 'pdf', sandbox: true, javascript: false, offscreen: true } }), f = path.join(fs.mkdtempSync(path.join(TMP, 'h-')), 'p.html')
+  try { fs.writeFileSync(f, `<!doctype html><html lang="es"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${html}</html>`); await w.loadFile(f); return await w.webContents.printToPDF({ printBackground: true, landscape: !!landscape, pageSize: 'A4', preferCSSPageSize: false, margins: { top: 0.45, bottom: 0.45, left: 0.45, right: 0.45 }, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#666"><span class="pageNumber"></span> de <span class="totalPages"></span></div>' }) } finally { w.destroy() }
+}
+
+/* OCR sin conexión */
+let ocrWorker, cancelOcr = false
+async function ocr({ id, pages }, tell) {
+  cancelOcr = false
+  if (!ocrWorker) ocrWorker = await require('tesseract.js').createWorker(['spa', 'eng'], 1, { langPath: A('tess'), gzip: true, cacheMethod: 'none', errorHandler: e => console.error(e) })
+  let words = 0, done = 0
+  for (const p of pages) {
+    if (cancelOcr) break
+    tell({ done, total: pages.length })
+    const scale = 300 / 72, png = await engine('png', { id, page: p, scale })
+    const { data } = await ocrWorker.recognize(Buffer.from(png), {}, { blocks: true })
+    const list = []
+    for (const b of data.blocks || []) for (const q of b.paragraphs) for (const l of q.lines) {
+      const size = Math.max(8, (l.rowAttributes?.rowHeight || l.bbox.y1 - l.bbox.y0) * 1.08)
+      for (const w of l.words) if (w.text.trim() && w.confidence > 30) {
+        const t = (w.bbox.x0 - l.baseline.x0) / Math.max(1, l.baseline.x1 - l.baseline.x0)
+        list.push({ t: w.text, x0: w.bbox.x0, x1: w.bbox.x1, size, base: l.baseline.y0 + t * (l.baseline.y1 - l.baseline.y0) })
+      }
+    }
+    if (list.length) await engine('ocrPage', { id, page: p, words: list, scale })
+    words += list.length; done++
+  }
+  return { words, done, cancelled: cancelOcr }
+}
+
+async function print({ id, count, name }) {
+  const dir = fs.mkdtempSync(path.join(TMP, 'p-')); let body = ''
+  const info = await engine('info', { id })
+  for (let i = 0; i < count; i++) {
+    fs.writeFileSync(path.join(dir, i + '.png'), await engine('png', { id, page: i, scale: 200 / 72 }))
+    body += `<div><img src="${i}.png"${info.pages[i].w > info.pages[i].h ? ' class="l"' : ''}></div>`
+  }
+  fs.writeFileSync(path.join(dir, 'p.html'), `<!doctype html><meta charset="utf-8"><title>${name.replace(/[<&]/g, '')}</title><style>@page{margin:0}html,body{margin:0}div{height:100vh;display:flex;align-items:center;justify-content:center;break-after:page;overflow:hidden}div:last-child{break-after:auto}img{max-width:100vw;max-height:100vh;width:100vw;object-fit:contain}img.l{width:100vh;max-width:none;max-height:none;transform:rotate(90deg)}</style>${body}`)
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true } })
+  await w.loadFile(path.join(dir, 'p.html'))
+  return new Promise(ok => w.webContents.print({ silent: false, printBackground: true }, (success, why) => { w.destroy(); fs.rmSync(dir, { recursive: true, force: true }); ok({ success, why }) }))
+}
+
+const FILTERS = {
+  pdf: [{ name: 'PDF', extensions: ['pdf'] }],
+  any: [{ name: 'Documentos', extensions: ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xlsm', 'xls', 'ods', 'csv', 'pptx', 'ppt', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff'] }],
+  mix: [{ name: 'PDF e imágenes', extensions: ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff'] }],
+  sheet: [{ name: 'Hojas de cálculo', extensions: ['xlsx', 'xlsm', 'xls', 'ods', 'csv', 'tsv'] }], csv: [{ name: 'CSV', extensions: ['csv'] }],
+  image: [{ name: 'Imágenes', extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp'] }],
+  word: [{ name: 'Documentos de texto', extensions: ['docx', 'doc', 'odt', 'rtf', 'txt'] }],
+  office: [{ name: 'Word, Excel y PowerPoint', extensions: ['docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xls', 'pptx', 'ppt'] }],
+  docx: [{ name: 'Documento de Word', extensions: ['docx'] }], xlsx: [{ name: 'Libro de Excel', extensions: ['xlsx'] }], txt: [{ name: 'Texto', extensions: ['txt'] }]
+}
+let fonts
+function backup(f) {
+  const dir = U('copias'); fs.mkdirSync(dir, { recursive: true })
+  fs.readdirSync(dir).map(x => path.join(dir, x)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(19).forEach(x => fs.rmSync(x, { force: true }))
+  fs.copyFileSync(f, path.join(dir, new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + ' ' + path.basename(f)))
+}
+const lnk = () => path.join(app.getPath('desktop'), 'Folio.lnk')
+const canIcon = () => (process.platform === 'win32' || !!process.env.FOLIO_ICON_TEST) && !app.isPackaged && !fs.existsSync(lnk())
+const KEY = /^[\w-]+$/
+/* el aviso se escribe después de la copia: si falta, la copia no llegó a terminar */
+function note(key, d, copy) { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); copy?.(); fs.writeFileSync(U('recuperar', key + '.json'), JSON.stringify({ ...d, at: Date.now() })) }
+const tpl = () => import(pathToFileURL(path.join(__dirname, 'src', 'template.mjs')).href)
+const tplPath = name => { const n = String(name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80); if (!n) throw Object.assign(new Error('Ponle un nombre a la plantilla.'), { user: true }); return U('plantillas', n + '.docx') }
+/** Las de ejemplo se copian una sola vez: si las borras, no vuelven */
+function seedTemplates() { if (fs.existsSync(U('plantillas'))) return; fs.mkdirSync(U('plantillas'), { recursive: true }); for (const f of fs.readdirSync(A('plantillas'))) fs.copyFileSync(A('plantillas', f), U('plantillas', f)) }
+const known = new Set() // solo se abren fuera rutas que han pasado por el programa
+const handlers = {
+  ready: () => { ready = true; const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
+  theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t) },
+  wall: (e, b) => { if (b[0] !== 0xff || b[1] !== 0xd8 || b.length > 3e7) throw new Error('imagen no válida'); fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U('fondo.jpg'), b) },
+  themeExport: async (e, t) => {
+    const r = await dialog.showSaveDialog(win, { filters: [{ name: 'Tema de Folio', extensions: ['json'] }], defaultPath: String(t.name || 'Tema').replace(/[^\p{L}\d _-]/gu, '') + ' - tema Folio.json' })
+    if (r.canceled) return false; fs.writeFileSync(r.filePath, JSON.stringify(t, null, 2)); return true
+  },
+  themeImport: async () => {
+    const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Tema de Folio', extensions: ['json'] }], properties: ['openFile'] }); if (r.canceled) return null
+    try { if (fs.statSync(r.filePaths[0]).size > 4e5) throw 0; const t = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); if (!t || typeof t !== 'object' || !t.accent) throw 0; return t } catch { throw Object.assign(new Error('Ese archivo no es un tema de Folio.'), { user: true }) }
+  },
+  shortcut: () => {
+    const ok = shell.writeShortcutLink(lnk(), { target: process.execPath, args: `"${__dirname}"`, cwd: __dirname, icon: A('icon.ico'), iconIndex: 0, description: 'Folio, editor de PDF', appUserModelId: 'es.folio.pdf' })
+    if (!ok) throw Object.assign(new Error('Windows no ha dejado crear el icono en el escritorio.'), { user: true })
+    return true
+  },
+  engine: async (e, method, args) => {
+    if (method === 'save' || method === 'sheetSave') args.backupDir = U('copias')
+    const r = await engine(method, args)
+    if (args?.path) known.add(args.path); for (const x of Array.isArray(r) ? r : []) if (x?.path) known.add(x.path)
+    return r
+  },
+  pick: async (e, { kind, multi }) => { const r = await dialog.showOpenDialog(win, { filters: FILTERS[kind], properties: multi ? ['openFile', 'multiSelections'] : ['openFile'] }); return r.canceled ? [] : r.filePaths },
+  saveAs: async (e, { kind, name }) => { const r = await dialog.showSaveDialog(win, { filters: FILTERS[kind], defaultPath: name }); return r.canceled ? null : r.filePath },
+  pickDir: async (e, def) => { const r = await dialog.showOpenDialog(win, { title: 'Elige dónde guardar los archivos', defaultPath: def, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0] },
+  recent: (e, file) => { const all = readJson('recents.json', []), pin = all.find(r => r.path === file)?.pin, l = [{ path: file, at: Date.now(), ...(pin ? { pin } : {}) }, ...all.filter(r => r.path !== file)]; let n = 0; const keep = l.filter(r => r.pin || n++ < 18); writeJson('recents.json', keep); return keep.filter(r => fs.existsSync(r.path)) },
+  recentPin: (e, file) => { const l = readJson('recents.json', []).map(r => { if (r.path !== file) return r; const { pin, ...o } = r; return pin ? o : { ...o, pin: 1 } }); writeJson('recents.json', l); return l.filter(r => fs.existsSync(r.path)) },
+  /** solo de archivos que ya están en Recientes. Se guarda para no volver a dibujarla mientras el archivo no cambie */
+  thumb: async (e, file) => {
+    if (!readJson('recents.json', []).some(r => r.path === file)) return null
+    const s = fs.statSync(file), dir = U('miniaturas'), f = path.join(dir, createHash('sha1').update(`1|${file}|${s.mtimeMs}|${s.size}`).digest('hex') + '.json')
+    try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch {}
+    const t = await engine('thumb', { path: file }).catch(x => x.code === 'password' ? { kind: 'lock' } : null); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(f, JSON.stringify(t))
+    fs.readdirSync(dir).map(n => path.join(dir, n)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(60).forEach(x => fs.rmSync(x, { force: true })); return t
+  },
+  forget: (e, file) => { const l = readJson('recents.json', []).filter(r => r.path !== file); writeJson('recents.json', l); return l },
+  sign: (e, v) => writeJson('sign.json', v),
+  fonts: () => fonts ||= scanFonts([A('fonts'), ...(process.platform === 'win32' ? [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts'), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'Windows', 'Fonts')] : [])]),
+  fontBytes: (e, f) => { if (!(fonts || []).some(x => Object.values(x.files).includes(f))) throw new Error('Fuente desconocida'); return fs.readFileSync(f) },
+  readImage: (e, f) => { if (!/\.(jpe?g|png|gif|bmp|tiff?|webp)$/i.test(f)) throw new Error('No es una imagen'); return fs.readFileSync(f) },
+  office: (e, f) => officeToPdf(f),
+  docOpen: (e, f) => toEditable(f),
+  sheetConvert: (e, f) => toXlsx(f),
+  htmlPdf: (e, html, o) => htmlPdf(html, o),
+  sheetTpl: (e, n) => { const f = A('hojas', path.basename(n) + '.xlsx'); return fs.readFileSync(f) },
+  sheetTpls: () => fs.readdirSync(A('hojas')).filter(f => f.endsWith('.xlsx')).map(f => f.slice(0, -5)),
+  docPdf: (e, b, name) => docPdf(b, name),
+  docFromPdf: async (e, src) => { const f = path.join(TMP, 'd' + Date.now() + '.docx'); await engine('toDocx', { src, path: f }); const b = fs.readFileSync(f); fs.rmSync(f); return b },
+  write: (e, { path: f, bytes }) => {
+    if (!/\.(docx|pdf|xlsx)$/i.test(f)) throw new Error('Formato no permitido')
+    if (fs.existsSync(f)) backup(f)
+    const tmp = f + '.folio-tmp'
+    try { fs.writeFileSync(tmp, bytes); fs.renameSync(tmp, f) } catch { fs.rmSync(tmp, { force: true }); throw Object.assign(new Error(`No se puede guardar en «${path.basename(f)}». Ciérralo si está abierto en Word u otro programa y vuelve a intentarlo.`), { user: true }) }
+    known.add(f); return bytes.length
+  },
+  /* recuperación si el programa o el ordenador se apagan sin guardar */
+  keep: (e, { key, name, path: p, bytes }) => { note(key, { name, path: p, kind: 'doc' }, () => fs.writeFileSync(U('recuperar', key + '.docx'), bytes)) },
+  keepSheet: async (e, { key, name, path: p, data }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); fs.writeFileSync(U('recuperar', key + '.hoja'), JSON.stringify(data)); note(key, { name, path: p, kind: 'sheet' }) },
+  keepPdf: async (e, { key, id, name, path: p }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); if (await engine('keep', { id, path: U('recuperar', key + '.pdf') })) note(key, { name, path: p, kind: 'pdf' }) },
+  unkeep: (e, key) => { if (KEY.test(key)) for (const x of ['.docx', '.pdf', '.hoja', '.json']) fs.rmSync(U('recuperar', key + x), { force: true }) },
+  kept: () => { let l = []; try { l = fs.readdirSync(U('recuperar')).filter(f => f.endsWith('.json')) } catch {} return l.map(f => { try { const key = f.slice(0, -5), d = JSON.parse(fs.readFileSync(U('recuperar', f), 'utf8')); return { key, ...d, bytes: fs.readFileSync(U('recuperar', key + (d.kind === 'pdf' ? '.pdf' : d.kind === 'sheet' ? '.hoja' : '.docx'))) } } catch {} }).filter(Boolean) },
+  /* lo que más se usa, recetas y datos que se repiten en las plantillas */
+  store: (e, k, v) => { if (!['usos', 'recetas', 'misdatos'].includes(k) || JSON.stringify(v).length > 2e5) throw new Error('Dato no válido'); writeJson(k + '.json', v) },
+  /* plantillas */
+  tplList: () => { seedTemplates(); return fs.readdirSync(U('plantillas')).filter(f => /\.docx$/i.test(f) && !f.startsWith('~')).map(f => f.slice(0, -5)).sort((a, b) => a.localeCompare(b, 'es')) },
+  tplFields: async (e, name) => (await tpl()).fields(fs.readFileSync(tplPath(name))),
+  tplFill: async (e, name, values) => (await tpl()).fill(fs.readFileSync(tplPath(name)), values),
+  tplOpen: (e, name) => ({ path: tplPath(name), bytes: fs.readFileSync(tplPath(name)) }),
+  tplSave: async (e, name, bytes) => { const f = tplPath(name); if (fs.existsSync(f)) backup(f); const q = await (await tpl()).fields(bytes); fs.mkdirSync(U('plantillas'), { recursive: true }); fs.writeFileSync(f, bytes); return q.length },
+  tplDrop: (e, name) => { const f = tplPath(name); if (fs.existsSync(f)) { backup(f); fs.rmSync(f) } },
+  ocr: (e, a) => ocr(a, p => win.webContents.send('ocr', p)),
+  ocrCancel: () => { cancelOcr = true },
+  print: (e, a) => print(a),
+  reveal: (e, f) => { if (known.has(f) || readJson('recents.json', []).some(r => r.path === f)) shell.showItemInFolder(f) },
+  openOutside: (e, f) => { if (known.has(f) && /\.(docx|xlsx|csv|txt|pdf)$/i.test(f)) return shell.openPath(f) },
+  openLink: async (e, u) => {
+    if (!/^(https?|mailto):/i.test(u)) return
+    const r = await dialog.showMessageBox(win, { type: 'question', message: '¿Abrir este enlace en el navegador?', detail: u, buttons: ['Abrir', 'Cancelar'], cancelId: 1 })
+    if (r.response === 0) shell.openExternal(u)
+  },
+  backups: () => { fs.mkdirSync(U('copias'), { recursive: true }); shell.openPath(U('copias')) },
+  close: () => { okClose = true; win.close() }
+}
+for (const [k, fn] of Object.entries(handlers)) ipcMain.handle(k, async (e, ...a) => {
+  if (e.sender !== win?.webContents) return
+  try { return { ok: await fn(e, ...a) } }
+  catch (x) { return { error: { message: x.message, code: x.code, user: !!x.user } } }
+})

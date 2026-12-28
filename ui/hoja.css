@@ -1,0 +1,13 @@
+@font-face{font-family:UI;src:url(ui.woff2);font-weight:400 700}
+:root{--top:84px}
+html,body{height:100%;margin:0;background:transparent;overflow:hidden}
+#h{position:absolute;inset:var(--top) 0 0 0}
+#h,#h button,#h input,#h [class*=univer-],[data-radix-popper-content-wrapper],[data-radix-popper-content-wrapper] *,[role=dialog],[role=dialog] *,[role=menu] *{font-family:var(--uifont)}
+/* los controles de Folio ya están arriba */
+[data-u-comp=headerbar] [data-u-command="univer.command.undo"],[data-u-comp=headerbar] [data-u-command="univer.command.redo"]{display:none!important}
+::-webkit-scrollbar{width:11px;height:11px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px;border:3px solid transparent;background-clip:content-box}
+
+[role=dialog][style*="width: 350px"]{margin-top:calc(var(--top) - 50px)!important}
+/* el folio va aparte del tema: solo le afecta el color elegido en Personalizar, Hoja */
+section:has(>canvas[id^=univer-sheet-main]){background:#fff!important;filter:var(--paperf)}
+.univer-dark [data-u-comp=formula-editor] canvas{filter:invert(.92) hue-rotate(180deg)}.univer-dark section:has(>canvas[id^=univer-sheet-main]) [data-u-comp=formula-editor] canvas{filter:none}
