@@ -35,7 +35,7 @@ export async function close(t) { try { await t.m?.cerrar?.() } catch (e) { conso
 export function cards() {
   if (!S.mods.length) return ''
   return el('div', { className: 'mdl' }, ...S.mods.map(m => {
-    const note = el('em', { hidden: true }), b = el('button', { className: 'mdk', html: ic(m.icono), onclick: again(() => open(m.id)) }, el('span', {}, el('b', { textContent: m.nombre }), el('small', { textContent: m.descripcion || '' }), note))
+    const note = m.avisa ? el('em', { hidden: true }) : null, b = el('button', { className: 'mdk', html: ic(m.icono), onclick: again(() => open(m.id)) }, el('span', {}, el('b', { textContent: m.nombre }), el('small', { textContent: m.descripcion || '' }), note))
     if (m.avisa) system(m.id)('aviso').then(x => { if (x) { note.textContent = x; note.hidden = false } }).catch(e => console.error(e)); return b
   }))
 }
