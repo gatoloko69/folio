@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.6.0. La base de módulos ya está en `main` y saldrá en la siguiente · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.7.0, con la base de módulos y Renacer · **Actualizado:** 28 de diciembre de 2026
 
 ## Cómo arrancarlo
 
