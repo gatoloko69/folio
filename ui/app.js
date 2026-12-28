@@ -22,8 +22,12 @@ export async function addTab(info, name, path, dirty, { key } = {}) {
   if (info.repaired) toast('El archivo estaba dañado y se ha reparado al abrirlo. Guárdalo para conservar la reparación.', { ms: 7000 })
   return t
 }
-async function openFiles(files) {
+/** Las fotos van al módulo Imágenes. Con pdf, se abren como PDF: lo piden herramientas como firmar o reconocer texto */
+const FOTO = /\.(jpe?g|jfif|png|webp|gif|bmp|avif|foliofoto)$/i
+async function openFiles(files, { pdf } = {}) {
+  const fotos = pdf || !S.mods?.some(m => m.id === 'imagenes') ? [] : files.filter(f => FOTO.test(f))
   for (const f of files) {
+    if (fotos.includes(f)) continue
     const had = S.tabs.find(t => t.path === f); if (had) { show(had); continue }
     try {
       if (/\.(docx?|odt|rtf|txt)$/i.test(f)) {
@@ -39,10 +43,11 @@ async function openFiles(files) {
       } else await addTab(await engine('open', { path: f }), stem(f) + '.pdf', null, true)
     } catch (e) { fail(e); if (e.message.includes('ENOENT')) S.recents = await call('forget', f) }
   }
+  if (fotos.length) try { await Md.open('imagenes', fotos.length > 1 ? { muchas: fotos } : { abrir: fotos[0] }) } catch (e) { fail(e); if (fotos.length === 1 && /ya no está/.test(e.message)) S.recents = await call('forget', fotos[0]) }
   if (!S.cur) home()
 }
 const unkeep = async t => { await t.keeping; return call('unkeep', t.key) }
-async function openDialog(then, kind) { const f = await call('pick', { kind: typeof kind === 'string' ? kind : 'any', multi: true }); if (!f.length) return; await openFiles(f); if (then && S.cur) then() }
+async function openDialog(then, kind) { const f = await call('pick', { kind: typeof kind === 'string' ? kind : 'any', multi: true }); if (!f.length) return; await openFiles(f, { pdf: !!then }); if (then && S.cur) then() }
 async function save(as) {
   const t = S.cur; if (!t) return false
   if (t.kind === 'cmp') return false; if (t.kind === 'mod') return Md.save(t); if (t.kind === 'sheet') return Sh.save(t, as)
@@ -90,7 +95,7 @@ function showDoc(t) {
   $('#modes').hidden = $('#status').hidden = false; $('#status').classList.add('doc'); countShow(t); for (const x of S.tabs) if (x.frame) x.frame.classList.toggle('off', x !== t)
   const b = (icon, label, title, fn, pri) => el('button', { className: 'rb' + (pri ? ' pri' : ''), title: `${label}. ${title}`, html: ic(icon) + `<span class="t">${esc(label)}</span>`, onclick: safe(fn) }), q = (icon, title, fn, id = '') => el('button', { id, className: 'q', title, 'aria-label': title, html: ic(icon), onclick: safe(fn) })
   $('#modes').replaceChildren(
-    ...(t.tpl ? [b('layout-template', 'Rellenar', 'Guarda la plantilla y rellena los huecos', async () => { if (t.dirty && !await save()) return; await Tp.template(t.tpl) }, true)] : [b('file-down', 'Guardar como PDF', 'Crea un PDF idéntico a lo que ves', () => docPdfFile(t), true), b('file-pen-line', 'Pasar a PDF y corregir', 'Abre el PDF en otra pestaña para firmarlo, retocarlo o unirlo a otros', () => docPdfTab(t))]), el('span', { className: 'bar' }),
+    ...(t.tpl ? [b('layout-template', 'Rellenar', 'Guarda la plantilla y rellena los huecos', async () => { if (t.dirty && !await save()) return; await Tp.template(t.tpl) })] : [b('file-down', 'Guardar como PDF', 'Crea un PDF idéntico a lo que ves', () => docPdfFile(t)), b('file-pen-line', 'Pasar a PDF y corregir', 'Abre el PDF en otra pestaña para firmarlo, retocarlo o unirlo a otros', () => docPdfTab(t))]), el('span', { className: 'bar' }),
     b('settings-2', 'Página', 'Tamaño, orientación y márgenes', () => pageDialog(t)), b('separator-horizontal', 'Salto de página', 'Ctrl+Intro', () => breakPage(t)),
     el('span', { className: 'sep' }), ...quick(q))
   docState(t); drawTabs()
@@ -101,8 +106,8 @@ async function saveDoc(t, as) {
   await busy('Guardando', async () => call('write', { path, bytes: await docApi(t).bytes() }))
   t.path = path; t.name = base(path); if (t.rev === rev) t.dirty = false; await unkeep(t); if (!t.tpl) S.recents = await call('recent', path); drawTabs(); toast(t.tpl ? 'Plantilla guardada' : 'Guardado'); return true
 }
-/* las mismas órdenes, en el mismo sitio, para Word y para PDF */
-const quick = q => [q('undo-2', 'Deshacer (Ctrl+Z)', () => history('undo'), 'mUndo'), q('redo-2', 'Rehacer (Ctrl+Y)', () => history('redo'), 'mRedo'), q('search', 'Buscar en el documento (Ctrl+F)', openFind), q('printer', 'Imprimir (Ctrl+P)', print), q('folder-open', 'Abrir (Ctrl+O)', () => openDialog()), q('save', 'Guardar (Ctrl+S)', () => save())]
+/* las mismas órdenes, en el mismo sitio, para Word, Excel y PDF. Guardar es siempre el último y el único con color */
+const quick = q => [q('undo-2', 'Deshacer (Ctrl+Z)', () => history('undo'), 'mUndo'), q('redo-2', 'Rehacer (Ctrl+Y)', () => history('redo'), 'mRedo'), q('search', 'Buscar en el documento (Ctrl+F)', openFind), q('printer', 'Imprimir (Ctrl+P)', print), q('folder-open', 'Abrir (Ctrl+O)', () => openDialog()), el('button', { className: 'rb pri', title: 'Guardar (Ctrl+S)', html: ic('save') + '<span class="t">Guardar</span>', onclick: safe(() => save()) })]
 function docState(t) { const u = $('#mUndo'), a = docApi(t); if (u && a?.can) { u.disabled = !a.can('undo'); $('#mRedo').disabled = !a.can('redo') } }
 function countSoon(t) { clearTimeout(t.ct); t.ct = setTimeout(async () => { try { t.count = await docApi(t).count(); if (t === S.cur) countShow(t) } catch {} }, 700) }
 function countShow(t) { const c = t.count; $('#dw').textContent = c ? `${c.pages ? `${c.pages} ${c.pages === 1 ? 'página' : 'páginas'}, ` : ''}${c.words.toLocaleString('es-ES')} ${c.words === 1 ? 'palabra' : 'palabras'}` : ''; zoomUi() }

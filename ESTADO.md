@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.8.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.9.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -35,6 +35,7 @@ Cuatro partes que hablan entre sí:
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
 | Aspecto y modo noche | `ui/theme.js` | `personalizar`, `modo-noche` |
 | Base de módulos | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | `modulos` |
+| Que las piezas encajen | Reparto de archivos en `openFiles` (`ui/app.js`), Guardar en `quick` | `encaje` |
 
 La tabla es de lo que ya existía. Los módulos nuevos llevan todo dentro de `modulos/<nombre>/`, incluido su propio `ESTADO.md`.
 
@@ -53,7 +54,9 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **PDF:** leer, corregir texto e imágenes, comentar, firmar, ordenar páginas, unir, dividir, comprimir, convertir, reconocer texto, censurar y poner contraseña.
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
-- **General:** inicio con miniaturas, buscador Ctrl+K, recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.
+- **Fotos:** se abren en Imágenes desde el inicio, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
+- **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
+- **General:** inicio con miniaturas, buscador Ctrl+K (si no hay nada exacto, propone lo parecido), recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.
 
 ## Qué falta o falla
 

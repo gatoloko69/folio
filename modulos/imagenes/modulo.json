@@ -8,6 +8,11 @@
   "acciones": [
     { "clave": "foto", "titulo": "Editar una foto", "descripcion": "Capas, retoque, texto, luz y color.", "palabras": "photoshop retocar recortar filtro pincel capas imagen" },
     { "clave": "lote", "titulo": "Editar muchas fotos a la vez", "descripcion": "Tamaño, peso, formato, marca de agua y nombre.", "palabras": "bimp lote reducir comprimir convertir renombrar marca agua ubicación webp jpg png" },
+    { "clave": "fondo", "titulo": "Quitar el fondo de una foto", "descripcion": "Si es liso, de un solo color.", "palabras": "borrar transparente recortar silueta blanco imagen" },
+    { "clave": "recortar", "titulo": "Recortar una foto", "descripcion": "Con proporciones, y enderezarla si está torcida.", "palabras": "cortar enderezar torcida bordes imagen" },
+    { "clave": "girar", "titulo": "Girar una foto", "descripcion": "A los lados, o voltearla como en un espejo.", "palabras": "rotar voltear espejo tumbada imagen" },
+    { "clave": "tamano", "titulo": "Cambiar el tamaño de una foto", "descripcion": "Más grande o más pequeña.", "palabras": "reducir achicar agrandar redimensionar pixeles imagen" },
+    { "clave": "manchas", "titulo": "Quitar una mancha de una foto", "descripcion": "Pinta encima y desaparece.", "palabras": "borrar grano objeto limpiar retocar imagen" },
     { "clave": "nueva", "titulo": "Lienzo en blanco", "descripcion": "Para un cartel o un montaje.", "palabras": "nuevo cartel collage montaje dibujar" }
   ]
 }
