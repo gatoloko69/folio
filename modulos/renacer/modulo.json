@@ -1,0 +1,13 @@
+{
+  "nombre": "Renacer",
+  "descripcion": "Guarda lo tuyo en un USB antes de formatear",
+  "icono": "sprout",
+  "orden": 10,
+  "palabras": "formatear copia seguridad usb backup reinstalar windows portátil guardar",
+  "avisa": true,
+  "acciones": [
+    { "clave": "copia", "titulo": "Hacer una copia en el USB", "descripcion": "Elige qué quieres conservar.", "palabras": "copia seguridad backup formatear guardar carpetas" },
+    { "clave": "lista", "titulo": "Lista para formatear", "descripcion": "Lo que hay que hacer antes y después.", "palabras": "recordar certificados contraseñas licencias drivers" },
+    { "clave": "recuperar", "titulo": "Recuperar una copia", "descripcion": "Después de formatear.", "palabras": "restaurar volver ajustes folio" }
+  ]
+}
