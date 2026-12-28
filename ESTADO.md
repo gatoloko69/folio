@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.7.0, con la base de módulos y Renacer · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.8.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
 
 ## Cómo arrancarlo
 
