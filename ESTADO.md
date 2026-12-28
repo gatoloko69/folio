@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.9.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.10.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -55,6 +55,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
 - **Fotos:** se abren en Imágenes desde el inicio, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
+- **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
 - **General:** inicio con miniaturas, buscador Ctrl+K (si no hay nada exacto, propone lo parecido), recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.
 
@@ -107,7 +108,7 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 node tools/nuevo-modulo.mjs pulso "Pulso" "Qué hace, en una frase"
 ```
 
-Crea `modulos/pulso/` con un ejemplo que ya funciona. Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
+Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
 
 **Si es una herramienta de Word, Excel o PDF**, no un módulo:
 
