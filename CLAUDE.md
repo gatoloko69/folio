@@ -16,13 +16,15 @@ Folio es un programa de escritorio (Electron) de uso personal que junta Word, Ex
 
 ```
 git checkout main && git pull
-git branch -r                      # ramas abiertas = módulos ocupados
+git branch -r --no-merged origin/main   # lo que salga está ocupado
 git checkout -b modulo/nombre
+git commit --allow-empty -m "Empiezo nombre"
 git push -u origin modulo/nombre   # así los demás chats ven que está cogido
 ```
 
 - La rama se llama como el módulo: `modulo/musica`, `modulo/excel`, `arreglo/algo-concreto`.
-- Si ya hay una rama abierta del módulo que necesitas, no lo toques: díselo al usuario.
+- Una rama ya juntada en `main` no cuenta como ocupada, aunque siga en GitHub: desde los chats no se pueden borrar. Si su nombre ya está usado, añade un número: `modulo/renacer-2`.
+- Si ya hay una rama sin juntar del módulo que necesitas, no lo toques: díselo al usuario.
 - Cada módulo nuevo vive en `modulos/<nombre>/` y no necesita tocar nada fuera. Para empezar uno, usa la skill `modulo-folio`.
 - Los archivos de Word, Excel, PDF y lo demás que ya existía están en la tabla de `ESTADO.md`. Los marcados como compartidos se pueden tocar, con cambios pequeños y solo para enganchar tu módulo.
 
@@ -33,7 +35,7 @@ git fetch origin && git merge origin/main   # trae a tu rama lo que hayan hecho 
 npm test                                    # todo tiene que salir BIEN
 ```
 
-- Actualiza el `ESTADO.md` de tu módulo con el detalle, y el general solo si cambia su línea en el mapa. Después junta la rama en `main`, súbela y borra la rama.
+- Actualiza el `ESTADO.md` de tu módulo con el detalle, y el general solo si cambia su línea en el mapa. Después, junta la rama en `main`, y sube `main`. Borrar la rama en GitHub es opcional y lo hace el usuario.
 - Si `main` ha cambiado mientras probabas, repite los dos pasos. Nunca subas a la fuerza (`--force`) a `main`.
 - Si al juntar hay un conflicto en un módulo que no es tuyo, conserva lo del otro chat y pregunta al usuario.
 

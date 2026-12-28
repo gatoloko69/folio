@@ -17,12 +17,12 @@ Lee antes `CLAUDE.md` y `ESTADO.md`. El usuario no programa: háblale con palabr
 ## 2. Coger el módulo
 
 ```
-git checkout main && git pull && git branch -r
-git checkout -b modulo/<id> && git push -u origin modulo/<id>
+git checkout main && git pull && git branch -r --no-merged origin/main
+git checkout -b modulo/<id> && git commit --allow-empty -m "Empiezo <id>" && git push -u origin modulo/<id>
 node tools/nuevo-modulo.mjs <id> "Nombre" "Qué hace, en una frase"
 ```
 
-Si ya hay una rama con ese nombre, está ocupado: para y avisa.
+Si sale una rama de ese módulo en la lista, está ocupado: para y avisa.
 
 ## 3. Construir
 
