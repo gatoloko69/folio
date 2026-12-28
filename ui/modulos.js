@@ -32,11 +32,5 @@ export function show(t) { for (const x of S.tabs) if (x.kind === 'mod') x.el.hid
 export async function save(t) { if (!t.m?.guardar) return false; if (await t.m.guardar() === false) return false; t.dirty = false; app.tabs(); return true }
 export const print = t => t.m?.imprimir?.()
 export async function close(t) { try { await t.m?.cerrar?.() } catch (e) { console.error(e) } t.el.remove() }
-/** Tarjetas del inicio. Con "avisa" en modulo.json, el módulo puede enseñar una frase: «Hace 40 días que no haces copia» */
-export function cards() {
-  if (!S.mods.length) return ''
-  return el('div', { className: 'mdl' }, ...S.mods.map(m => {
-    const note = m.avisa ? el('em', { hidden: true }) : null, b = el('button', { className: 'mdk', html: ic(m.icono), onclick: again(() => open(m.id)) }, el('span', {}, el('b', { textContent: m.nombre }), el('small', { textContent: m.descripcion || '' }), note))
-    if (m.avisa) system(m.id)('aviso').then(x => { if (x) { note.textContent = x; note.hidden = false } }).catch(e => console.error(e)); return b
-  }))
-}
+/** Con "avisa" en modulo.json, el módulo puede enseñar una frase en su tarjeta del inicio: «Hace 40 días que no haces copia» */
+export const notice = id => system(id)('aviso')

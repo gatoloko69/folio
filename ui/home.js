@@ -2,7 +2,7 @@
 import { $, el, ic, S, call, engine, busy, base, stem, fail, toast } from './core.js'
 import * as T from './tools.js'
 import { menu } from './extra.js'
-import { cards } from './modulos.js'
+import * as Md from './modulos.js'
 let app; export const bind = a => { app = a }
 const again = fn => (...a) => Promise.resolve(fn(...a)).catch(fail)
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
@@ -22,21 +22,47 @@ function mine(ok) {
 const tool = (t, small) => {
   const on = pins().includes(t.key)
   return el('div', { className: 'tw' + (on ? ' on' : '') }, el('button', { className: 'tool', title: small ? t.d : '', html: ic(t.icon), onclick: () => T.runTool(t.key) }, el('span', {}, el('b', { textContent: t.t }), small ? null : el('small', { textContent: t.d }))),
-    el('button', { className: 'mini', title: on ? 'Quitar de Las tuyas' : 'Fijar en Las tuyas', 'aria-label': `${on ? 'Quitar' : 'Fijar'} ${t.t}`, 'aria-pressed': String(on), html: ic(on ? 'pin-off' : 'pin'), onclick: () => { store.set('fijas', on ? pins().filter(k => k !== t.key) : [...pins(), t.key]); drawTools(); if (!on) toast(`«${t.t}» está ahora en Las tuyas`) } }))
+    el('button', { className: 'mini', title: on ? 'Dejar de fijar' : 'Fijar en Lo que más usas', 'aria-label': `${on ? 'Quitar' : 'Fijar'} ${t.t}`, 'aria-pressed': String(on), html: ic(on ? 'pin-off' : 'pin'), onclick: () => { store.set('fijas', on ? pins().filter(k => k !== t.key) : [...pins(), t.key]); drawTools(); drawTray(); if (!on) toast(`«${t.t}» está ahora en Lo que más usas`) } }))
 }
-const TABS = [['tuyas', 'Las tuyas'], ['word', 'Word'], ['excel', 'Excel'], ['pdf', 'PDF'], ['todas', 'Todas']]
-let toolBox
+const shown = () => T.TOOLS.filter(t => !S.theme.home.hide.includes(t.key))
+const groups = (ok, f = () => true) => { const all = [...new Set(T.TOOLS.map(t => t.g))], order = [...S.theme.home.order.filter(g => all.includes(g)), ...all.filter(g => !S.theme.home.order.includes(g))]; return order.map(g => [g, ok.filter(t => t.g === g && f(t))]).filter(x => x[1].length) }
+const columns = gs => el('div', { className: 'all' }, ...gs.map(([g, l]) => el('div', { className: 'grp' }, el('h3', { textContent: g }), ...l.map(t => tool(t, true)))))
+/* abajo: las que más usa, o todas */
+let toolBox, every = false
 function drawTools(focus) {
-  const hm = S.theme.home, ok = T.TOOLS.filter(t => !hm.hide.includes(t.key)), now = TABS.some(x => x[0] === store.get('zona')) ? store.get('zona') : 'tuyas'
-  const all = [...new Set(T.TOOLS.map(t => t.g))], order = [...hm.order.filter(g => all.includes(g)), ...all.filter(g => !hm.order.includes(g))]
-  const go = k => { store.set('zona', k); drawTools(true) }
-  const tabs = el('div', { className: 'zs', role: 'tablist', 'aria-label': 'Herramientas' }, ...TABS.map(([k, l], i) => el('button', { role: 'tab', id: 'z-' + k, 'aria-selected': String(k === now), tabIndex: k === now ? 0 : -1, className: k === now ? 'on' : '', html: isIn[k] ? badge(k) : '', onclick: () => go(k), onkeydown: e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(TABS[(i + d + TABS.length) % TABS.length][0]) } } }, l)))
-  const groups = f => order.map(g => [g, ok.filter(t => t.g === g && f(t))]).filter(x => x[1].length)
-  const list = now === 'tuyas' ? el('div', { className: 'hg' }, ...mine(ok).map(t => tool(t)))
-    : now === 'todas' || now === 'pdf' ? el('div', { className: 'all' }, ...groups(isIn[now] || (() => true)).map(([g, l]) => el('div', { className: 'grp' }, el('h3', { textContent: g }), ...l.map(t => tool(t, true)))))
-    : el('div', { className: 'hg' }, ...groups(isIn[now]).flatMap(x => x[1]).map(t => tool(t)))
-  if (!$('.tool', list)) list.append(el('p', { className: 'none', textContent: 'Has ocultado todas las de este grupo. Puedes volver a mostrarlas en Personalizar, en el apartado Inicio.' }))
-  list.setAttribute('role', 'tabpanel'); list.setAttribute('aria-labelledby', 'z-' + now); toolBox.replaceChildren(tabs, list); if (focus) $('.on', tabs).focus()
+  const ok = shown(), sw = el('button', { id: 'z-todas', className: 'lnk', 'aria-expanded': String(every), textContent: every ? 'Ver solo las que más usas' : `Ver las ${ok.length} herramientas`, onclick: () => { every = !every; drawTools(true) } })
+  toolBox.replaceChildren(el('div', { className: 'hh' }, el('h2', { textContent: every ? 'Todas las herramientas' : 'Lo que más usas' }), sw), every ? columns(groups(ok)) : el('div', { className: 'tu' }, ...mine(ok).slice(0, Math.max(6, pins().length)).map(t => tool(t, true))))
+  if (!ok.length) toolBox.append(el('p', { className: 'none', textContent: 'Has ocultado todas las herramientas. Puedes volver a mostrarlas en Personalizar, en el apartado Inicio.' })); if (focus) sw.focus()
+}
+
+/* ---------- las partes de Folio ---------- */
+const PARTS = [
+  { k: 'word', t: 'Word', d: 'Escribir y plantillas', icon: 'file-pen-line', go: [['Nuevo', 'Documento nuevo', () => app.newDoc()], ['Abrir', 'Abrir un documento', () => app.openDialog(null, 'word')]], off: ['newdoc', 'opendoc', 'templ'] },
+  { k: 'excel', t: 'Excel', d: 'Cuentas y tablas', icon: 'table', go: [['Nuevo', 'Hoja nueva', () => app.newSheet()], ['Abrir', 'Abrir una hoja', () => app.openDialog(null, 'sheet')]], off: ['newsheet', 'sheettpl'] },
+  { k: 'pdf', t: 'PDF', d: 'Corregir, firmar y unir', icon: 'file-text', go: [['Abrir', 'Abrir un PDF', () => app.openDialog(null, 'pdf')], ['Unir', 'Unir varios PDF', () => T.runTool('merge')]], off: [] }
+]
+/** Un módulo sale igual que Word o Excel. En su modulo.json: "color", y "corto" en las acciones que quiera enseñar en la tarjeta */
+const partOf = m => { const L = m.acciones || [], go = L.filter(a => a.corto).slice(0, 2); return { k: 'm-' + m.id, mod: m, t: m.nombre, d: m.descripcion || '', icon: m.icono, color: /^#[\da-f]{6}$/i.test(m.color || '') ? m.color : '', go: go.map(a => [a.corto, a.titulo, () => Md.open(m.id, a.clave)]), more: L.length > go.length } }
+let cardBox, tray, part = null
+const opens = k => { part = part === k ? null : k; drawTray() }
+function drawTray() {
+  for (const c of cardBox.children) { const on = c.k === part, b = $('.mas', c); c.classList.toggle('on', on); if (b) { b.setAttribute('aria-expanded', String(on)); b.lastElementChild.replaceWith(el('span', { html: ic(on ? 'chevron-up' : 'chevron-down') })) } }
+  const p = [...PARTS, ...S.mods.map(partOf)].find(x => x.k === part); tray.hidden = !p; if (!p) return tray.replaceChildren()
+  const h = t => el('h2', { textContent: t }), title = h('Todo lo de ' + p.t)
+  if (p.mod) return tray.replaceChildren(el('div', {}, title, el('div', { className: 'hg' }, ...p.mod.acciones.map(a => el('button', { className: 'tool', html: ic(a.icono || p.icon), onclick: again(() => Md.open(p.mod.id, a.clave)) }, el('span', {}, el('b', { textContent: a.titulo }), el('small', { textContent: a.descripcion || '' })))))))
+  const l = shown().filter(t => isIn[p.k](t) && !p.off.includes(t.key)), tpl = el('div', { className: 'tpls' })
+  tray.replaceChildren(el('div', {}, title, !l.length ? el('p', { className: 'none', textContent: 'Has ocultado todas las de este grupo. Puedes volver a mostrarlas en Personalizar, en el apartado Inicio.' }) : p.k === 'pdf' ? columns(groups(l)) : el('div', { className: 'hg' }, ...l.map(t => tool(t, true)))),
+    p.k === 'pdf' ? '' : el('div', { className: 'side' }, el('div', { className: 'hh' }, h('Con algo hecho'), p.k === 'word' ? el('button', { className: 'lnk', textContent: 'Gestionar', title: 'Cambiar, borrar o añadir plantillas de Word', onclick: again(() => app.templates()) }) : null), tpl))
+  if (p.k !== 'pdf') drawTemplates(tpl, p.k)
+}
+function card(p) {
+  const note = p.mod?.avisa ? el('em', { hidden: true }) : null, small = el('small', { textContent: p.d }), dp = el('span', { className: 'dp', html: ic(p.icon) }); if (p.color) dp.style.setProperty('--k', p.color)
+  const main = p.mod ? again(() => Md.open(p.mod.id)) : () => opens(p.k)
+  const c = el('div', { className: 'cd ' + (p.mod ? 'mdk' : p.k), onclick: e => { if (!e.target.closest('button')) main() } },
+    el('button', { className: 'cab', onclick: main, title: p.mod ? 'Abrir ' + p.t : 'Todo lo de ' + p.t }, dp, el('span', {}, el('b', { textContent: p.t }), small, note)),
+    el('div', { className: 'ac' }, ...p.go.map(([t, d, fn]) => el('button', { textContent: t, title: d, 'aria-label': d, onclick: again(fn) })), !p.mod || p.more ? el('button', { id: 'z-' + p.k, className: 'mas', 'aria-expanded': 'false', 'aria-controls': 'tray', 'aria-label': 'Más de ' + p.t, onclick: () => opens(p.k) }, 'Más', el('span')) : null))
+  c.k = p.k; if (note) Md.notice(p.mod.id).then(x => { if (x) { note.textContent = x; note.hidden = false; small.hidden = true } }).catch(e => console.error(e))
+  return c
 }
 
 /* ---------- miniaturas ---------- */
@@ -85,24 +111,19 @@ function drawRecents() {
 
 /* ---------- plantillas ---------- */
 export async function sheetFrom(name) { const r = await busy('Creando la hoja', async () => engine('sheetOpen', { bytes: await call('sheetTpl', name), name })); await app.openData(r.data, name + '.xlsx', null, true) }
-async function drawTemplates(box) {
-  const [d, x] = await Promise.all([call('tplList').catch(() => []), call('sheetTpls').catch(() => [])]), row = (k, n, tip, run) => el('button', { className: 'tr1', title: tip, html: badge(k), onclick: again(run) }, el('b', { textContent: n }))
-  if (box.isConnected) box.replaceChildren(...x.map(n => row('excel', n, 'Abre una hoja nueva ya montada', () => sheetFrom(n))), ...d.map(n => row('word', n, 'Rellena los huecos y sale el documento', () => app.template(n))))
+async function drawTemplates(box, k) {
+  const l = await call(k === 'excel' ? 'sheetTpls' : 'tplList').catch(() => []); if (!box.isConnected) return
+  box.replaceChildren(...l.map(n => el('button', { className: 'tr1', title: k === 'excel' ? 'Abre una hoja nueva ya montada' : 'Rellena los huecos y sale el documento', html: badge(k), onclick: again(() => k === 'excel' ? sheetFrom(n) : app.template(n)) }, el('b', { textContent: n }))))
 }
 
 let ro
 export function draw() {
-  const hm = S.theme.home, door = (k, t, icon, fn) => el('button', { className: 'btn door ' + k, html: `<span class="dp">${ic(icon)}</span>`, onclick: again(fn) }, t), tpl = el('div', { className: 'tpls' })
-  recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' })
-  $('#home').replaceChildren(
-    el('div', { className: 'panel start' },
-      el('h1', { textContent: hm.title || '¿Qué hacemos hoy?' }), el('p', { textContent: hm.text || 'Documentos, hojas de cálculo y PDF en un mismo sitio.' }),
-      el('div', { className: 'doors' }, door('word', 'Documento nuevo', 'file-pen-line', () => app.newDoc()), door('excel', 'Hoja nueva', 'table', () => app.newSheet())),
-      el('div', { className: 'row' }, el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }), S.icon ? el('button', { className: 'btn', html: ic('plus') + 'Crear icono en el escritorio', onclick: again(async () => { await call('shortcut'); S.icon = false; draw(); toast('Icono creado. Ya puedes cerrar la terminal y abrir Folio desde el escritorio.', { ms: 8000 }) }) }) : null),
-      el('div', { className: 'hh' }, el('h2', { textContent: 'Empieza con algo hecho' }), el('button', { className: 'lnk', textContent: 'Gestionar', title: 'Cambiar, borrar o añadir plantillas de Word', onclick: again(() => app.templates()) })), tpl),
-    el('div', { className: 'panel tools' },
-      el('button', { className: 'ask', html: ic('search') + '<span>Escribe lo que quieres hacer: «firmar», «unir excel», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }),
-      cards(), hm.recents ? recBox : '', hm.tools ? toolBox : ''))
-  if (hm.recents) drawRecents(); if (hm.tools) drawTools(); drawTemplates(tpl)
+  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...S.mods.map(partOf)].map(card))
+  $('#home').replaceChildren(el('div', { className: 'panel tools' },
+    hm.title || hm.text ? el('div', { className: 'start' }, hm.title ? el('h1', { textContent: hm.title }) : null, hm.text ? el('p', { textContent: hm.text }) : null) : '',
+    el('div', { className: 'itop' }, el('button', { className: 'ask', html: ic('search') + '<span>¿Qué quieres hacer? Escribe «firmar», «quitar fondo», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }), el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }),
+      S.icon ? el('button', { className: 'btn', html: ic('plus') + 'Crear icono en el escritorio', onclick: again(async () => { await call('shortcut'); S.icon = false; draw(); toast('Icono creado. Ya puedes cerrar la terminal y abrir Folio desde el escritorio.', { ms: 8000 }) }) }) : null),
+    cardBox, tray, hm.recents ? recBox : '', hm.tools ? toolBox : ''))
+  if (hm.recents) drawRecents(); if (hm.tools) drawTools(); drawTray()
   ro?.disconnect(); let last = recBox.clientWidth; ro = new ResizeObserver(() => { const w = recBox.clientWidth; if (w && Math.abs(w - last) > 20) { last = w; drawRecents() } }); if (hm.recents) ro.observe(recBox)
 }

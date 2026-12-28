@@ -1,6 +1,6 @@
 import {launch} from './abrir.mjs'
 import fs from 'fs'
-fs.rmSync('/tmp/fdata',{recursive:true,force:true});const {app,w}=await launch();const W=t=>w.waitForTimeout(t);await w.locator('.btn',{hasText:'Documento nuevo'}).click();await W(4500)
+fs.rmSync('/tmp/fdata',{recursive:true,force:true});const {app,w}=await launch();const W=t=>w.waitForTimeout(t);await w.locator('.cd.word .ac button').first().click();await W(4500)
 const f=await (await w.locator('#docs iframe').elementHandle()).contentFrame()
 const st=()=>f.evaluate(async()=>{const d=sdx();const l=[...document.querySelectorAll('.ts-para')].at(-1);const sp=l.querySelector('.superdoc-text-run');const c=sp&&getComputedStyle(sp);return (l.innerText.slice(0,40)+' ['+(c?[c.fontSize,c.fontWeight,c.backgroundColor].join(' '):'')+' x'+Math.round(l.getBoundingClientRect().left)+'/'+(sp?Math.round(sp.getBoundingClientRect().left):'')+'] pag'+document.querySelectorAll('.ts-page').length);function sdx(){return FolioDoc.sd()}})
 const t=async(n,k)=>{await w.keyboard.press('Control+End');await w.keyboard.press('Enter');await w.keyboard.type('texto');const a=await st();await w.keyboard.press(k);await W(350);const b=await st();console.log(a!==b?'SI':'NO',n,k,'|',a,'=>',b);await w.keyboard.press('Control+z');await W(150)}

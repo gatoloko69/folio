@@ -1,13 +1,14 @@
 {
   "nombre": "Imágenes",
-  "descripcion": "Retoca una foto o edita muchas a la vez",
+  "descripcion": "Retoca una foto o muchas",
   "icono": "image",
+  "color": "#7b51b8",
   "orden": 30,
   "palabras": "foto fotos imagen photoshop editar retocar capas filtros bimp",
   "avisa": false,
   "acciones": [
-    { "clave": "foto", "titulo": "Editar una foto", "descripcion": "Capas, retoque, texto, luz y color.", "palabras": "photoshop retocar recortar filtro pincel capas imagen" },
-    { "clave": "lote", "titulo": "Editar muchas fotos a la vez", "descripcion": "Tamaño, peso, formato, marca de agua y nombre.", "palabras": "bimp lote reducir comprimir convertir renombrar marca agua ubicación webp jpg png" },
+    { "clave": "foto", "corto": "Una foto", "titulo": "Editar una foto", "descripcion": "Capas, retoque, texto, luz y color.", "palabras": "photoshop retocar recortar filtro pincel capas imagen" },
+    { "clave": "lote", "corto": "Muchas", "titulo": "Editar muchas fotos a la vez", "descripcion": "Tamaño, peso, formato, marca de agua y nombre.", "palabras": "bimp lote reducir comprimir convertir renombrar marca agua ubicación webp jpg png" },
     { "clave": "fondo", "titulo": "Quitar el fondo de una foto", "descripcion": "Si es liso, de un solo color.", "palabras": "borrar transparente recortar silueta blanco imagen" },
     { "clave": "recortar", "titulo": "Recortar una foto", "descripcion": "Con proporciones, y enderezarla si está torcida.", "palabras": "cortar enderezar torcida bordes imagen" },
     { "clave": "girar", "titulo": "Girar una foto", "descripcion": "A los lados, o voltearla como en un espejo.", "palabras": "rotar voltear espejo tumbada imagen" },
