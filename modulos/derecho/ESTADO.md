@@ -25,12 +25,13 @@ Fuera de la carpeta: `ui/mini.html` y `ui/mini.js` (sirven a cualquier módulo c
 
 ## Qué falta
 
-- **Sin probar en Windows:** crear los accesos, que lleguen los archivos elegidos, y convertir con Word o Excel desde la ventana pequeña.
+- **En Windows** se ha visto que los cuatro accesos se crean bien (29 de diciembre de 2026). Falta probar que lleguen los archivos elegidos, y convertir con Word o Excel desde la ventana pequeña.
 - Cientos de archivos sueltos pueden pasar del límite de Windows para una orden. Enviando la carpeta entera no ocurre.
 - Fondos que no sean lisos.
 
 ## Decisiones
 
+- La tarjeta del inicio no invita a ponerlo en Windows: el dueño lo tomó por un aviso que no se iba. Enseña «Reducir» y «Pasar a PDF».
 - «Enviar a» y no el registro de Windows. El menú nuevo de Windows 11 deja sacar «Enviar a» a primera vista (Personalizar menú), y esconde lo que se añade por el registro. Además entrega todos los archivos de una vez; por el registro se abriría un programa por archivo.
 - Salir en el primer nivel del menú pide un programa instalado y firmado. Folio no lo es.
 - Un archivo se guarda al lado del original. Varios, en una carpeta nueva. Nunca se escribe sobre un original.

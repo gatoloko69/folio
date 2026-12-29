@@ -10,6 +10,7 @@
 .mod-derecho .dtx{flex:1;min-width:0}.mod-derecho .dtx b{display:block;font-weight:630}.mod-derecho .dtx small{display:block;color:var(--soft);font-size:12.5px}
 .mod-derecho .mic{width:36px;height:36px;border-radius:calc(11px*var(--r));display:grid;place-items:center;background:var(--tint);color:var(--tint-ink);flex:none}
 .mod-derecho .dno{margin:12px 0 0;color:var(--soft);font-size:12.5px}.mod-derecho .dno b{color:var(--ink);font-weight:620}
+.mod-derecho .dsi{display:flex;gap:11px;align-items:center;margin:0;padding:12px 15px;border-radius:calc(12px*var(--r));background:var(--tint)}.mod-derecho .dsi .ic{color:var(--tint-ink);width:21px;height:21px}
 .mod-derecho .dme{display:flex;align-items:flex-start;margin-bottom:18px;font-size:12px}
 .mod-derecho .dm1{background:var(--solid);box-shadow:var(--hair),var(--lift);border-radius:calc(9px*var(--r));padding:5px;min-width:108px}
 .mod-derecho .dm1 span{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:calc(6px*var(--r));white-space:nowrap}

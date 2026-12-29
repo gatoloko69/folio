@@ -8,8 +8,8 @@
   "palabras": "windows menú contextual enviar a clic carpeta explorador rápido",
   "avisa": false,
   "acciones": [
-    { "clave": "poner", "corto": "Ponerlo en Windows", "titulo": "Poner Folio en el botón derecho", "descripcion": "Para usarlo desde cualquier carpeta.", "palabras": "menú contextual enviar a instalar activar quitar" },
-    { "clave": "reducir", "titulo": "Reducir fotos y PDF", "descripcion": "Varios a la vez, sin tocar los originales.", "icono": "shrink", "palabras": "comprimir peso tamaño whatsapp correo achicar" },
-    { "clave": "pdf", "titulo": "Pasar varios archivos a PDF", "descripcion": "Un PDF por cada Word, Excel o foto.", "icono": "file-text", "palabras": "convertir word excel fotos lote" }
+    { "clave": "poner", "titulo": "Elegir qué sale en el botón derecho", "descripcion": "Poner o quitar las órdenes de Folio en Windows.", "palabras": "menú contextual enviar a instalar activar quitar poner" },
+    { "clave": "reducir", "corto": "Reducir", "titulo": "Reducir fotos y PDF", "descripcion": "Varios a la vez, sin tocar los originales.", "icono": "shrink", "palabras": "comprimir peso tamaño whatsapp correo achicar" },
+    { "clave": "pdf", "corto": "Pasar a PDF", "titulo": "Pasar varios archivos a PDF", "descripcion": "Un PDF por cada Word, Excel o foto.", "icono": "file-text", "palabras": "convertir word excel fotos lote" }
   ]
 }
