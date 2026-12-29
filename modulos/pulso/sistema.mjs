@@ -11,7 +11,8 @@ export default s => {
   const esWin = s.windows || !!process.env.FOLIO_PULSO_WINDOWS, casa = os.homedir(), sistemaRaiz = s.windows ? (process.env.SystemDrive || 'C:') + '\\' : process.env.FOLIO_PULSO_RAIZ || casa
   let ac = new AbortController(), obrero = null, arbol = null, ultimo = { uso: null, equipo: null, bateria: null, arranque: null }
   const pregunta = async (cual, o) => esWin ? (await win()).preguntar(cual, { signal: ac.signal, ...o }) : ''
-  const espacio = r => { try { const x = fs.statfsSync(r); return { libre: x.bavail * x.bsize, total: x.blocks * x.bsize } } catch { return null } }
+  const ejemplo = JSON.parse(process.env.FOLIO_PULSO_EJEMPLO || '{}') // solo en las pruebas
+  const espacio = r => { if (ejemplo.disco) return ejemplo.disco; try { const x = fs.statfsSync(r); return { libre: x.bavail * x.bsize, total: x.blocks * x.bsize } } catch { return null } }
   const disco = () => arbol || (arbol = s.leer('disco'))
   const solo = {}, unaVez = (k, fn) => solo[k] ||= Promise.resolve().then(fn).finally(() => { delete solo[k] }) // dos clics seguidos no preguntan dos veces
   /* un apunte por día: es lo que permite decir «hace un mes tenías…» */
@@ -48,9 +49,9 @@ export default s => {
     const { frases, veredicto, antesYahora } = await txt(), d = await verDisco().catch(() => null), dr = s.leer('resumenDrivers'), e = espacio(sistemaRaiz), delSistema = d?.raiz === sistemaRaiz ? d : null
     const datos = { memoria: { total: os.totalmem(), libre: os.freemem() }, uso: ultimo.uso, equipo: ultimo.equipo, bateria: ultimo.bateria, disco: e, dias: os.uptime() / 86400, arranque: ultimo.arranque, averias: dr?.averias, apagones: dr?.apagones,
       culpable: delSistema?.culpables.find(c => !/[\\/]windows$|\.sys$/i.test(c.ruta)) || null, crece: delSistema && Date.now() - new Date(d.fecha) < 14 * DIA ? d.crece : [], creceDesde: d?.creceDesde }
-    if (process.env.FOLIO_PULSO_EJEMPLO) Object.assign(datos, JSON.parse(process.env.FOLIO_PULSO_EJEMPLO)) // solo en las pruebas
+    Object.assign(datos, ejemplo)
     const l = frases(datos), v = veredicto(l); s.guardar('resumen', { fecha: fijo(Date.now()), cosas: l.filter(x => x.nivel).length, primera: l[0]?.nivel ? l[0].titulo : '' })
-    return { frases: l, veredicto: v, memoria: datos.memoria, disco: datos.disco, uso: ultimo.uso && { cpu: ultimo.uso.cpu, programas: ultimo.uso.programas.slice(0, 8).map(({ rutas, ...p }) => p) }, equipo: ultimo.equipo, bateria: ultimo.bateria, dias: datos.dias, comparado: antesYahora(s.leer('historia', [])), windows: esWin }
+    return { frases: l, veredicto: v, memoria: datos.memoria, disco: e, uso: ultimo.uso && { cpu: ultimo.uso.cpu, programas: ultimo.uso.programas.slice(0, 8).map(({ rutas, ...p }) => p) }, equipo: ultimo.equipo, bateria: ultimo.bateria, dias: datos.dias, comparado: antesYahora(s.leer('historia', [])), windows: esWin }
   }
 
   return {
