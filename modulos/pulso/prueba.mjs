@@ -51,6 +51,7 @@ await paso('qué ha crecido', () => { const a = resumir(W1), b = { ...a, 'C:\\':
 await paso('todo bien no se inventa nada', () => { const l = frases({ memoria: { total: 8 * GB, libre: 4 * GB }, disco: { total: 476 * GB, libre: 200 * GB }, uso: { cpu: 5, disco: 2, programas: [] }, dias: 1 }); return igual([l, veredicto(l).titulo], [[], 'Tu portátil va bien']) })
 await paso('sin datos no falla', () => igual(frases({}), []))
 await paso('lo urgente va primero', () => { const l = frases({ memoria: { total: 8 * GB, libre: 1.2 * GB }, disco: { total: 476 * GB, libre: 5 * GB }, culpable: { nombre: 'Descargas', bytes: 30 * GB }, equipo: { discos: [] }, dias: 12 }); return igual([l.map(x => x.id), l[0].titulo], [['lleno', 'memoria', 'dias'], 'El disco se llena por «Descargas»']) })
+await paso('no culpa a un programa que ocupa poco', () => { const v = mem => frases({ memoria: { total: 8 * GB, libre: GB }, uso: { cpu: 1, disco: 0, programas: [{ nombre: 'Juegoteca', mem, cpu: 0, disco: 0 }] } })[0].titulo; return igual([v(700 * MB), v(2 * GB)], ['Queda poca memoria', 'Juegoteca se come la memoria']) })
 await paso('antes y ahora', () => { const h = [{ fecha: local(31).slice(0, 10), libre: 100 * GB, solos: 5 }, { fecha: local(0).slice(0, 10), libre: 80 * GB, solos: 5 }]; igual(antesYahora(h.slice(1)), null); return igual(antesYahora(h).filas.map(f => f.cambio), ['peor', 'igual']) })
 
 /* ---------- mejorar ---------- */

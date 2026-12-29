@@ -10,8 +10,8 @@ export function frases(d) {
   const otros = pr.filter(p => p.nombre !== 'Folio'), masMem = otros.find(p => !p.de) || otros[0], porCpu = [...otros].sort((a, b) => b.cpu - a.cpu)[0], porDisco = [...otros].sort((a, b) => b.disco - a.disco)[0]
   /* ahora mismo */
   if (d.memoria) {
-    const u = 1 - d.memoria.libre / d.memoria.total
-    if (u >= 0.82) pon('memoria', u >= 0.92 ? 2 : 1, masMem ? `${masMem.nombre} se come la memoria` : 'Queda poca memoria', `Solo quedan libres ${pesa(d.memoria.libre)} de ${pesa(d.memoria.total)}, y con tan poca todo puede ir a tirones.${masMem ? ` ${masMem.nombre} ocupa ${pesa(masMem.mem)}. Ciérralo si no lo estás usando.` : ''}`, { texto: 'Ver programas abiertos', va: 'uso' })
+    const u = 1 - d.memoria.libre / d.memoria.total, mucho = masMem?.mem >= d.memoria.total * 0.15
+    if (u >= 0.82) pon('memoria', u >= 0.92 ? 2 : 1, mucho ? `${masMem.nombre} se come la memoria` : 'Queda poca memoria', `Solo quedan libres ${pesa(d.memoria.libre)} de ${pesa(d.memoria.total)}, y con tan poca todo puede ir a tirones.${mucho ? ` ${masMem.nombre} ocupa ${pesa(masMem.mem)}. Ciérralo si no lo estás usando.` : masMem ? ` No es culpa de uno solo: el que más ocupa, ${masMem.nombre}, tiene ${pesa(masMem.mem)}. Cierra lo que no uses.` : ''}`, { texto: 'Ver programas abiertos', va: 'uso' })
   }
   if (d.uso?.cpu >= 70 && porCpu) pon('cpu', d.uso.cpu >= 90 ? 2 : 1, `${porCpu.nombre} hace trabajar mucho al portátil`, `El procesador va al ${num(d.uso.cpu)} %, y ${num(porCpu.cpu)} % es de ese programa. ${porCpu.de ? 'Es de Windows y suele acabar solo en un rato.' : 'Si no sabes por qué, ciérralo y vuelve a abrirlo.'}`)
   if (d.uso?.disco >= 85 && porDisco?.disco > 1e6) pon('discoocupado', 1, `${porDisco.nombre} tiene el disco ocupado`, `Está leyendo o guardando ${pesa(porDisco.disco)} por segundo. Mientras dure, abrir cosas tardará más.`)

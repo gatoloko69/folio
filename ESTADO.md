@@ -76,7 +76,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 |---|---|---|---|
 | 1 | Base | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | Hecha |
 | 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
-| 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Falta probarla en Windows |
+| 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Datos comprobados en Windows; falta probar allí la ventana |
 | 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Falta probarla en Windows |
 | 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
