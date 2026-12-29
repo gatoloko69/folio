@@ -2,7 +2,7 @@
 import { Documento, MEZCLAS, matriz, punto, capaImagen, capaTexto, capaForma, medir, nuevoId } from './documento.js'
 import { FILTROS, contorno, nada, tablaCurva } from './pixeles.js'
 import { leerExif, ponerExif } from './exif.js'
-import { lienzo, obrero, trasClic, yaHecho, PROY } from './obra.js'
+import { lienzo, obrero, trasClic, yaHecho, HEIC, PROY } from './obra.js'
 const LADO_MAX = 12000, PIX_MAX = 64e6
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), num = n => Math.round(n).toLocaleString('es-ES')
 const UTILES = [['mover', 'mouse-pointer-2', 'Mover', 'v'], ['recortar', 'crop', 'Recortar', 'c'], ['elegir', 'square-dashed', 'Seleccionar una parte', 'm'], ['pincel', 'brush', 'Pincel', 'b'], ['borrador', 'eraser', 'Borrador', 'e'], ['retoque', 'stamp', 'Retocar', 'r'], ['texto', 'type', 'Texto', 't'], ['formas', 'shapes', 'Formas', 'u'], ['bote', 'paint-bucket', 'Rellenar', 'g'], ['gotas', 'pipette', 'Coger un color', 'i'], ['mano', 'hand', 'Moverse por la foto', 'h']]
@@ -285,8 +285,8 @@ export function editor(f, { cambia, aMuchas }) {
   const monta = d => { D?.cierra(); D = d; sel = null; rec = null; clon = null; base = null; histo = null; raiz.hidden = false; usar('mover'); dibujaPanel(); ajusta(); op.tam = Math.max(10, Math.round(Math.max(D.w, D.h) / 40)); const n = D; D.compone(Math.min(1, 1600 / Math.max(D.w, D.h))).then(l => { if (D === n && !D.pos) base = { l } }).catch(() => {}) }
   async function abrir(ruta) {
     const r = await sistema('leer', ruta), nombre = f.stem(ruta); if (PROY.test(ruta)) { const d = await Documento.desde(r, { nombre, ruta }, avisa); monta(d); f.reciente(ruta).catch(() => {}); cambia(false); return }
-    const { l, k } = await aLienzo(r.bytes), c = capaImagen(l, 'Foto', { fija: true }); if (k === 1) { c.fuente = r.bytes; c.vf = c.v } else toast(`Es una foto enorme. Se ha abierto a ${num(l.width)} × ${num(l.height)} para que el equipo pueda con ella.`, { ms: 8000 })
-    monta(new Documento({ w: l.width, h: l.height, capas: [c], nombre, exif: /\.jpe?g|jfif$/i.test(ruta) ? leerExif(r.bytes) : null }, avisa)); D.origen = ruta; sistema('reciente', ruta).catch(() => {}); f.reciente(ruta).catch(() => {}); cambia(false)
+    const { l, k } = await aLienzo(r.bytes), c = capaImagen(l, 'Foto', { fija: true }); if (k === 1 && !HEIC.test(ruta)) { c.fuente = r.bytes; c.vf = c.v } else if (k !== 1) toast(`Es una foto enorme. Se ha abierto a ${num(l.width)} × ${num(l.height)} para que el equipo pueda con ella.`, { ms: 8000 })
+    monta(new Documento({ w: l.width, h: l.height, capas: [c], nombre, exif: /\.(jpe?g|jfif|hei[cf])$/i.test(ruta) ? leerExif(r.bytes) : null }, avisa)); D.origen = ruta; sistema('reciente', ruta).catch(() => {}); f.reciente(ruta).catch(() => {}); cambia(false)
   }
   const deLienzo = (l, nombre) => { monta(new Documento({ w: l.width, h: l.height, capas: [capaImagen(l, 'Foto', { fija: true })], nombre }, avisa)); cambia(true) }
   async function anade(ruta) { const r = await sistema('leer', ruta); return anadeBytes(r.bytes, f.stem(ruta)) }

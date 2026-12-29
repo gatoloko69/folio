@@ -6,7 +6,7 @@ import * as Md from './modulos.js'
 let app; export const bind = a => { app = a }
 const again = fn => (...a) => Promise.resolve(fn(...a)).catch(fail)
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} } }
-export const type = p => /\.pdf$/i.test(p) ? 'pdf' : /\.(xls[xm]?|ods|csv|tsv)$/i.test(p) ? 'excel' : /\.(png|jpe?g|jfif|webp|avif|bmp|gif|tiff?|foliofoto)$/i.test(p) ? 'foto' : 'word'
+export const type = p => /\.pdf$/i.test(p) ? 'pdf' : /\.(xls[xm]?|ods|csv|tsv)$/i.test(p) ? 'excel' : /\.(png|jpe?g|jfif|webp|avif|hei[cf]|bmp|gif|tiff?|foliofoto)$/i.test(p) ? 'foto' : 'word'
 const NAME = { pdf: 'PDF', excel: 'Excel', word: 'Word', foto: 'Foto' }
 export const badge = k => `<span class="tyb ${k}" aria-hidden="true">${{ pdf: 'P', excel: 'X', word: 'W', foto: 'F' }[k]}</span>`
 

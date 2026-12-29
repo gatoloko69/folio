@@ -90,11 +90,11 @@ export function dropped(files) {
   const all = r => files.every(f => r.test(f)), img = /\.(jpe?g|png|gif|bmp|tiff?|webp)$/i, mix = /\.(pdf|jpe?g|png|gif|bmp|tiff?)$/i, xl = /\.(xlsx|xlsm|csv|tsv)$/i, any = /\.(pdf|docx?|odt|rtf|txt|xlsx?|pptx?|jpe?g|png|gif|bmp|tiff?)$/i, text = /\.(pdf|docx?|odt|rtf|txt)$/i, L = []
   const add = (icon, t, d, run) => L.push([icon, t, d, run])
   if (all(img)) add('images', 'Crear un PDF con las fotos', 'Una foto por página, en el orden que quieras.', () => runTool('fromimg', files))
-  if (all(img) && S.mods.some(m => m.id === 'imagenes')) add('image', 'Editarlas todas a la vez', 'Tamaño, peso, formato, marca de agua o nombre.', () => app.modulo('imagenes', { muchas: files }))
+  if (all(/\.(jpe?g|jfif|png|gif|bmp|webp|avif|hei[cf])$/i) && S.mods.some(m => m.id === 'imagenes')) add('image', 'Editarlas todas a la vez', 'Tamaño, peso, formato, marca de agua o nombre.', () => app.modulo('imagenes', { muchas: files }))
   if (all(mix) && !all(img)) add('combine', 'Unirlos en un solo PDF', 'Podrás cambiar el orden y elegir páginas.', () => runTool('merge', files))
   if (files.length === 2 && all(text)) add('columns-2', 'Comparar los dos', 'Lado a lado, con los cambios marcados.', () => app.compare(files))
   if (all(xl)) { add('combine', 'Unirlos en un solo Excel', 'En una tabla o en un libro con varias hojas.', () => app.sheet.join(files)); if (files.length === 2) add('columns-2', 'Comparar los dos', 'Lista los cambios y marca las celdas distintas.', () => app.sheet.compare(files)) }
-  if (!all(/\.(jpe?g|png|gif|bmp|webp)$/i) || !S.mods.some(m => m.id === 'imagenes')) add('files', 'Abrir cada uno', 'Una pestaña por archivo.', () => app.openFiles(files))
+  if (!all(/\.(jpe?g|jfif|png|gif|bmp|webp|avif|hei[cf])$/i) || !S.mods.some(m => m.id === 'imagenes')) add('files', 'Abrir cada uno', 'Una pestaña por archivo.', () => app.openFiles(files))
   if (all(any) && !all(xl)) { if (!all(img)) add('shrink', 'Comprimirlos', 'Guarda una copia más ligera de cada uno.', () => app.recipe({ name: 'Comprimir', suffix: ' comprimido', steps: { compress: { level: 'mid' } } }, files)); add('zap', 'Aplicar una receta', 'Repite tus pasos guardados en todos.', () => app.recipes(files)) }
   const names = files.slice(0, 3).map(base).join(', ') + (files.length > 3 ? ` y ${files.length - 3} más` : '')
   const close = modal({ title: `¿Qué hago con estos ${files.length} archivos?`, width: 520, body: el('div', {}, el('p', { textContent: names }), el('div', { className: 'pickl' }, ...L.map(([icon, t, d, run]) => el('button', { html: ic(icon), onclick: () => { close(); Promise.resolve().then(run).catch(fail) } }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: d })))))) })
