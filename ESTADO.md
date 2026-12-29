@@ -34,6 +34,7 @@ Cuatro partes que hablan entre sí:
 | Recetas | `ui/recipes.js` | `plantillas-y-recetas` |
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
 | Aspecto y modo noche | `ui/theme.js` | `personalizar`, `modo-noche` |
+| Icono de Folio | `tools/icono/` (dibujos a píxeles, uno por tamaño), `tools/icono.py` (los monta), `assets/folio.ico`, `assets/icon.ico`, `assets/icon.png`, `assets/logo.png` | |
 | Base de módulos | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | `modulos` |
 | Que las piezas encajen | Reparto de archivos en `openFiles` (`ui/app.js`), Guardar en `quick` | `encaje` |
 
@@ -45,6 +46,7 @@ La tabla es de lo que ya existía. Los módulos nuevos llevan todo dentro de `mo
 
 - **PDF:** MuPDF. **Word:** SuperDoc. Su motor `docx-engine` tiene licencia propia y no se puede repartir: se instala con `npm install`.
 - **Excel:** Univer 1.7.0 dibuja la hoja (`ui/vendor/hoja.js`, se regenera con `tools/hoja/build.sh`). ExcelJS lee y escribe el archivo. La versión gratuita de Univer no trae abrir `.xlsx`, gráficos ni tablas dinámicas: eso está hecho aquí.
+- **Icono:** se retoca un PNG de `tools/icono/` y se ejecuta `python3 tools/icono.py`. Los de 32 o menos llevan solo el casco rojo: las tres motos ahí no se distinguen. Windows recuerda el dibujo por el nombre del archivo, así que si cambia el icono hay que cambiar también el nombre de `folio.ico`; al arrancar, `ponIcono` (en `main.js`) pasa al nuevo los accesos directos que ya existían. `icon.ico` es una copia para los que apuntan al nombre antiguo.
 - **Reconocer texto:** Tesseract, con español e inglés dentro de `assets/tess`.
 
 Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan fuera de esta carpeta, en la de datos del programa. Nunca van al repositorio.
