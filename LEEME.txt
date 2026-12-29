@@ -1,4 +1,4 @@
-FOLIO 2.21 - Word, Excel y PDF en el mismo sitio
+FOLIO 2.22 - Word, Excel y PDF en el mismo sitio
 
 SI YA TENIAS FOLIO
 1. Cierra Folio.

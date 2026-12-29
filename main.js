@@ -289,7 +289,7 @@ const handlers = {
   modulos: () => modList(),
   mini: e => { const o = minis.get(e.sender.id); return o && { ...o, tema: theme().theme || null, modulo: modList().find(m => m.id === o.id) } },
   modulo: (e, id, fn, args) => modCall(id, String(fn), args),
-  ready: () => { ready = true; const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
+  ready: () => { ready = true; for (const m of modList()) if (m.arranca) modCall(m.id, 'arrancar').catch(x => console.error('Módulo ' + m.id + ':', x.message)); const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
   theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t) },
   wall: (e, b) => { if (b[0] !== 0xff || b[1] !== 0xd8 || b.length > 3e7) throw new Error('imagen no válida'); fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U('fondo.jpg'), b) },
   themeExport: async (e, t) => {
