@@ -1,9 +1,9 @@
 /* Las cuatro órdenes y qué archivos acepta cada una. Lo usan las pantallas, la parte de sistema y la prueba */
-const FOTO = /\.(jpe?g|jfif|png|webp|bmp|avif|gif|tiff?)$/i, OFICINA = /\.(docx?|odt|rtf|txt|xls[xm]?|ods|pptx?)$/i, PDF = /\.pdf$/i
+const FOTO = /\.(jpe?g|jfif|png|webp|bmp|avif|hei[cf]|gif|tiff?)$/i, OFICINA = /\.(docx?|odt|rtf|txt|xls[xm]?|ods|pptx?)$/i, PDF = /\.pdf$/i
 export const tipo = f => PDF.test(f) ? 'pdf' : FOTO.test(f) ? 'foto' : /\.(xls[xm]?|ods)$/i.test(f) ? 'excel' : /\.pptx?$/i.test(f) ? 'ppt' : OFICINA.test(f) ? 'word' : null
 /** Fotos que el motor de PDF no entiende: antes se pasan a JPG */
-export const RARA = /\.(webp|avif|jfif)$/i
-const QUIETA = /\.(jpe?g|jfif|png|webp|bmp|avif)$/i // un GIF puede moverse y un TIFF no se sabe abrir
+export const RARA = /\.(webp|avif|jfif|hei[cf])$/i
+const QUIETA = /\.(jpe?g|jfif|png|webp|bmp|avif|hei[cf])$/i // un GIF puede moverse y un TIFF no se sabe abrir
 export const ORDENES = [
   { clave: 'unir', icono: 'combine', titulo: 'Unir en un PDF', texto: 'Fotos, Word, Excel y PDF en un solo documento.', acepta: f => !!tipo(f), pide: 'documentos ni fotos que se puedan unir' },
   { clave: 'pdf', icono: 'file-text', titulo: 'Pasar a PDF', texto: 'Un PDF por cada archivo.', acepta: f => !!tipo(f) && !PDF.test(f), pide: 'archivos que se puedan pasar a PDF', carpeta: 'En PDF' },
