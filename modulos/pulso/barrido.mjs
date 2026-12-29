@@ -29,6 +29,15 @@ export function medir(raiz, { avisar, saltar = [], cada = 250, minimo = 5 * MB, 
   }
   const arbol = baja(raiz, raiz); return { ...res, arbol }
 }
+/** Unos pocos sitios sueltos: { papelera: ruta } da { papelera: bytes }. Lo que no existe ocupa 0 */
+export const medirSitios = l => Object.fromEntries(Object.entries(l).map(([k, r]) => [k, fs.existsSync(r) ? medir(r).arbol.b : 0]))
+/** Instaladores de la carpeta de descargas con más de un mes. No mira dentro de otras carpetas */
+export function instaladores(dir, ahora = Date.now()) {
+  let l; try { l = fs.readdirSync(dir, { withFileTypes: true }) } catch { return { n: 0, bytes: 0, nombres: [] } }
+  const v = l.filter(e => e.isFile() && /\.(exe|msi|msix|iso)$/i.test(e.name)).flatMap(e => { try { const s = fs.lstatSync(path.join(dir, e.name)); return ahora - s.mtimeMs > 30 * 864e5 && s.blocks !== 0 ? [{ n: e.name, b: s.size }] : [] } catch { return [] } }).sort((a, b) => b.b - a.b)
+  return { n: v.length, bytes: v.reduce((a, x) => a + x.b, 0), nombres: v.slice(0, 3).map(x => x.n) }
+}
+if (!isMainThread && workerData?.sitios) parentPort.postMessage({ ...medirSitios(workerData.sitios), instaladores: instaladores(workerData.descargas) })
 if (!isMainThread && workerData?.pulso) parentPort.postMessage({ fin: medir(workerData.raiz, { saltar: workerData.saltar, avisar: a => parentPort.postMessage({ avance: a }) }) })
 
 /* ---------- entender el resultado ---------- */

@@ -60,6 +60,13 @@ $m=@(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode 
 $lee={ param($p,$i,$n) @(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName=$p;Id=$i} -MaxEvents $n | ForEach-Object { @{f=$_.TimeCreated.ToString('s');x=$_.ToXml()} }) }
 @{windows=@(& $lee 'Microsoft-Windows-WindowsUpdateClient' 19 400);instalados=@(& $lee 'Microsoft-Windows-UserPnp' 20001 200);apagones=@(& $lee 'Microsoft-Windows-Kernel-Power' 41 40)} | ConvertTo-Json -Depth 4 -Compress`,
 
+  /* memoria puesta, huecos y modo de energía */
+  piezas: `# pulso:piezas
+$m=@(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { @{b=[double]$_.Capacity;t=[int]$_.SMBIOSMemoryType} })
+$h=0;Get-CimInstance Win32_PhysicalMemoryArray | ForEach-Object { $h+=[int]$_.MemoryDevices }
+$k=Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes'
+@{memoria=$m;huecos=$h;plan=[string]$k.ActivePowerScheme;modo=[string]$k.ActiveOverlayAcPowerScheme} | ConvertTo-Json -Depth 4 -Compress`,
+
   /* archivos de Windows en la raíz, que a Folio no le deja medir */
   raiz: `# pulso:raiz
 @{archivos=@(Get-ChildItem -LiteralPath $env:PULSO_RUTA -Force -File | ForEach-Object { @{n=$_.Name;b=[double]$_.Length} })} | ConvertTo-Json -Depth 3 -Compress`

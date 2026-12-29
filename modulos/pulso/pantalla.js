@@ -8,7 +8,7 @@ const ICONO = { memoria: 'memory-stick', cpu: 'cpu', discoocupado: 'hard-drive',
 
 export async function abrir(f) {
   const { el, ic, esc, caja, sistema, toast } = f
-  let vista = 'hoy', vivo = true, hoy = null, mirando = false, disco = null, midiendo = null, pila = [], arr = null, dri = null, todos = false
+  let vista = 'hoy', vivo = true, hoy = null, mirando = false, disco = null, midiendo = null, pila = [], arr = null, dri = null, mej = null, mejorando = false, todos = false
   const seguro = fn => (...a) => Promise.resolve(fn(...a)).catch(e => vivo && f.error(e))
   const boton = (texto, icono, pulsar, clase = '', mas = {}) => el('button', { className: 'btn ' + clase, html: (icono ? ic(icono) : '') + `<span>${esc(texto)}</span>`, onclick: seguro(pulsar), ...mas })
   const p = (texto, clase = 'sub') => el('p', { className: clase, textContent: texto })
@@ -27,6 +27,7 @@ export async function abrir(f) {
     pon(el('div', { className: 'dos' },
       el('section', { className: 'panel' }, el('header', {}, el('div', {}, el('h1', { textContent: h.veredicto.titulo }), p(mirando ? 'Mirando otra vez…' : importa.length ? 'De más a menos importante.' : 'No he visto nada que te esté frenando.')), boton(mirando ? 'Mirando…' : 'Mirar otra vez', 'refresh-cw', mira, '', { disabled: mirando })),
         importa.length ? null : el('div', { className: 'bien', html: ic('circle-check') }), ...importa.map(cosa), ...saber.map(cosa),
+        mej?.lista.length ? boton(`Ver ${son(mej.lista.length, 'cosa que puedes hacer', 'cosas que puedes hacer')}`, 'trending-up', () => ir('mejorar'), 'pri') : null,
         h.windows ? null : nota('Fuera de Windows solo puedo mirar la memoria y el disco.'),
         el('p', { className: 'pie', textContent: 'Pulso solo mira y avisa. No cierra, borra ni instala nada.' })),
       el('div', { className: 'col' },
@@ -40,8 +41,25 @@ export async function abrir(f) {
     try {
       hoy = await sistema('hoy'); if (!vivo) return; if (vista === 'hoy') verHoy()
       if (hoy.windows && !arr) { arr = await sistema('arranque'); if (vivo) hoy = await sistema('contar') }
+      if (vivo && !mej && !mejorando) { mej = await sistema('mejoras'); if (vivo && vista === 'mejorar') verMejorar() }
       if (vivo && await sistema('driversHoy') && vivo) hoy = await sistema('contar')
     } finally { mirando = false; if (vivo && vista === 'hoy' && hoy) verHoy() }
+  }
+
+  /* ---------- mejorar ---------- */
+  const verMejorar = () => {
+    if (!mej) return pon(el('section', { className: 'panel una' }, el('h1', { textContent: 'Buscando qué puedes mejorar' }), espera('Miro la papelera, los temporales, el arranque y las piezas.')))
+    const l = mej.lista, t = mej.total, junto = [t.bytes >= 1048576 ? pesa(t.bytes) + ' de disco' : '', t.memoria >= 1048576 ? pesa(t.memoria) + ' de memoria' : ''].filter(Boolean).join(' y ')
+    const BOTON = { papelera: 'Abrir la papelera', descargas: 'Abrir Descargas', arranque: 'Abrir la lista de Windows' }
+    pon(el('div', { className: 'una' }, el('section', { className: 'panel' },
+      cab(l.length ? son(l.length, 'cosa que puedes hacer', 'cosas que puedes hacer') : 'No hay nada que merezca la pena tocar', l.length ? junto ? `En total ganarías ${junto}. Lo que más se nota va primero.` : 'Lo que más se nota va primero.' : 'He mirado y no te voy a mandar hacer cosas que no se notan.', boton(mejorando ? 'Comprobando…' : 'Ya lo he hecho, comprueba', 'refresh-cw', () => cargaMejorar(true), '', { disabled: mejorando })),
+      ...l.map(x => el('article', { className: 'cosa' }, el('span', { className: 'ico', html: ic(x.id.startsWith('solo:') ? 'power' : { ram: 'memory-stick', navegador: 'memory-stick', reiniciar: 'rotate-ccw', energia: 'battery-medium' }[x.id] || 'hard-drive') }), el('div', {}, el('h2', { textContent: x.titulo }), el('p', { className: 'gan', textContent: x.dice ? 'Ganas ' + x.dice : x.cuesta ? 'Cuesta dinero, pero es lo que más se nota' : 'No puedo medir cuánto, pero ayuda' }), p(x.pasos), x.abre ? boton(BOTON[x.abre] || 'Abrir en Windows', 'external-link', () => sistema('pantalla', x.abre)) : null))),
+      el('p', { className: 'pie', textContent: 'Todo sale de lo medido en tu portátil. No verás aquí limpiadores de registro ni «aceleradores» de memoria: no mejoran nada.' })),
+    mej.logros.length ? el('section', { className: 'panel' }, el('h2', { textContent: 'Lo que ya has conseguido' }), el('ul', { className: 'arr log' }, ...mej.logros.map(x => el('li', {}, el('span', { className: 'ico', html: ic('circle-check') }), el('div', {}, el('b', { textContent: x.texto }), p([x.gana, hace(x.fecha)].filter(Boolean).join(', '))))))) : null))
+  }
+  const cargaMejorar = async (otra = false) => {
+    if (mejorando) return verMejorar(); if (mej && !otra) return verMejorar()
+    mejorando = true; verMejorar(); try { if (otra && hoy?.windows) arr = await sistema('arranque') || false; const r = await sistema('mejoras'); if (r && vivo) { mej = r; if (otra) toast(r.nuevos ? 'Comprobado: ha mejorado' : 'Comprobado: aún no veo cambios') } } finally { mejorando = false; if (vivo && vista === 'mejorar') { if (mej) verMejorar(); else pon(el('section', { className: 'panel una' }, nota('No he podido mirarlo.'), boton('Probar otra vez', 'refresh-cw', () => cargaMejorar()))) } }
   }
 
   /* ---------- disco ---------- */
@@ -106,8 +124,8 @@ export async function abrir(f) {
 
   /* ---------- moverse ---------- */
   const ver = async () => {
-    f.barra([['hoy', 'activity', 'Hoy'], ['disco', 'hard-drive', 'Disco'], ['arranque', 'power', 'Al encender'], ['drivers', 'plug', 'Drivers']].map(([k, icono, texto]) => ({ icono, texto, activo: vista === k, pulsar: () => ir(k) })))
-    if (vista === 'hoy') return verHoy(); if (vista === 'arranque') return cargaArranque(); if (vista === 'drivers') return cargaDrivers()
+    f.barra([['hoy', 'activity', 'Hoy'], ['mejorar', 'trending-up', 'Mejorar'], ['disco', 'hard-drive', 'Disco'], ['arranque', 'power', 'Al encender'], ['drivers', 'plug', 'Drivers']].map(([k, icono, texto]) => ({ icono, texto, activo: vista === k, pulsar: () => ir(k) })))
+    if (vista === 'hoy') return verHoy(); if (vista === 'mejorar') return cargaMejorar(); if (vista === 'arranque') return cargaArranque(); if (vista === 'drivers') return cargaDrivers()
     verDisco(); if (!disco) { disco = await sistema('disco'); if (vivo && vista === 'disco') verDisco() }
   }
   const ir = v => { if (v === 'medir') return midePor(); if (v === 'uso') { caja.querySelector('.uso')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return } if (v !== vista) { pila = []; todos = false; caja.scrollTop = 0 } vista = v; return ver() }

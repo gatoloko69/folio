@@ -30,3 +30,4 @@
 @media (max-width:1080px){.mod-pulso .dos{grid-template-columns:minmax(0,1fr) 290px}.mod-pulso .panel{padding:18px}.mod-pulso .dia>li{grid-template-columns:1fr;gap:2px}}
 @media (max-width:820px){.mod-pulso .dos{grid-template-columns:1fr}.mod-pulso header{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.mod-pulso .esp .ic{animation:none}}
+.mod-pulso .cosa .gan{font-weight:600;color:var(--act);margin-top:2px}.mod-pulso .panel>.btn.pri{margin-top:8px}.mod-pulso .una>.panel>h2+.log{margin-top:10px}

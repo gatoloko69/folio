@@ -5,6 +5,7 @@ Dice qué le pasa al portátil, con frases claras. Solo mira y avisa.
 ## Qué funciona
 
 - **Hoy:** compara dos momentos separados por 3 segundos y dice qué programa gasta memoria, procesador o disco. También calor, salud de la batería y del disco, días sin reiniciar, y una comparación con hace un mes.
+- **Mejorar:** qué puede hacer el dueño y cuánto gana, solo con lo medido en su equipo: papelera, temporales, instaladores viejos, arranque, modo de energía, memoria… Si no se puede medir, lo dice. «Ya lo he hecho, comprueba» compara con la vez anterior y apunta lo conseguido.
 - **Disco:** mide todas las carpetas en un hilo aparte, con botón para parar. Señala las que llenan el disco, explica las conocidas y dice cuánto han crecido desde la medida anterior.
 - **Al encender:** los programas que se abren solos, lo que ocupan y, con permiso de administrador, lo que tardan.
 - **Drivers:** averías, lista y diario. Junta lo que Windows tiene apuntado con lo que Pulso ve cambiar. Si hubo un apagón, dice qué driver cambió en los tres días de antes.
@@ -12,7 +13,7 @@ Dice qué le pasa al portátil, con frases claras. Solo mira y avisa.
 
 ## Cómo está hecho
 
-- `windows.mjs`: las preguntas a Windows (`PREGUNTAS`) y cómo se entienden. `barrido.mjs`: medir el disco. `frases.mjs`: de números a frases. Los tres se prueban sin ventana.
+- `windows.mjs`: las preguntas a Windows (`PREGUNTAS`) y cómo se entienden. `barrido.mjs`: medir el disco. `frases.mjs`: de números a frases. `mejoras.mjs`: los consejos. Los cuatro se prueban sin ventana.
 - Con el módulo cerrado no queda nada en marcha. Se mira al abrirlo o al pulsar el botón. Los drivers, como mucho cada 12 horas.
 - En las pruebas, un `powershell.exe` de mentira contesta con ejemplos. `FOLIO_PULSO_WINDOWS`, `FOLIO_PULSO_RAIZ` y `FOLIO_PULSO_EJEMPLO` son solo para eso.
 
@@ -26,6 +27,7 @@ Dice qué le pasa al portátil, con frases claras. Solo mira y avisa.
 ## Decisiones
 
 - Del dueño, 29 de diciembre de 2026: frases en vez de gráficas raras, y avisar sin borrar nada por su cuenta.
+- Del dueño, el mismo día: que diga qué puede hacer para mejorar, «pero cosas reales». Por eso no hay consejos genéricos, y si todo está bien no manda hacer nada. No propone quitar del arranque el antivirus ni lo del fabricante (`INTOCABLE`).
 - No cierra programas ni quita nada del arranque: abre la pantalla de Windows donde se hace.
 - El permiso de administrador se pide solo al pulsar el botón, y solo para que `wevtutil` de Windows copie su registro de arranques. La copia se borra al leerla.
 - Las carpetas se abren, pero los archivos solo se señalan: así nunca se ejecuta nada sin querer.
