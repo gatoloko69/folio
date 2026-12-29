@@ -1,6 +1,6 @@
 /* La foto abierta: capas, historial, y cómo se dibuja. No sabe nada de botones */
 import { nada } from './pixeles.js'
-import { lienzo, obrero } from './obra.js'
+import { lienzo, obrero, aArchivo } from './obra.js'
 let N = 0, V = 0
 export const nuevoId = () => 'c' + ++N, version = () => ++V
 export const MEZCLAS = [['source-over', 'Normal'], ['multiply', 'Multiplicar'], ['screen', 'Trama'], ['overlay', 'Superponer'], ['soft-light', 'Luz suave'], ['hard-light', 'Luz fuerte'], ['darken', 'Oscurecer'], ['lighten', 'Aclarar'], ['color-dodge', 'Sobreexponer'], ['color-burn', 'Subexponer'], ['difference', 'Diferencia'], ['hue', 'Tono'], ['saturation', 'Saturación'], ['color', 'Color'], ['luminosity', 'Luminosidad']]
@@ -97,7 +97,7 @@ export class Documento {
   pone(c, nombre, junto = true) { const i = this.capas.findIndex(x => x.id === this.activa); this.capas.splice(junto && i >= 0 ? i + 1 : this.capas.length, 0, c); this.activa = c.id; if (nombre) this.hecho(nombre); return c }
   /* ---------- guardar con capas ---------- */
   async paquete() {
-    const archivos = {}, capas = []; for (const c of [...this.capas]) { const { lienzo: l, fuente, vf, ...j } = c; if (l) { let g = Documento.hechos.get(l); if (vf === c.v && fuente) g = { b: fuente }; else if (g?.v !== c.v) { const v = c.v, b = await new Promise(ok => l.toBlob(ok, 'image/png')); if (!b) throw new Error('no hay memoria suficiente.'); g = { v, b: new Uint8Array(await b.arrayBuffer()) }; Documento.hechos.set(l, g) } j.archivo = c.id; archivos[c.id] = g.b } capas.push(j) }
+    const archivos = {}, capas = []; for (const c of [...this.capas]) { const { lienzo: l, fuente, vf, ...j } = c; if (l) { let g = Documento.hechos.get(l); if (vf === c.v && fuente) g = { b: fuente }; else if (g?.v !== c.v) { const v = c.v, b = await aArchivo(l); g = { v, b: new Uint8Array(await b.arrayBuffer()) }; Documento.hechos.set(l, g) } j.archivo = c.id; archivos[c.id] = g.b } capas.push(j) }
     return { doc: { version: 1, w: this.w, h: this.h, nombre: this.nombre, ruta: this.ruta, activa: this.activa, capas }, archivos }
   }
   static async desde({ doc, archivos }, extra, avisa) {
