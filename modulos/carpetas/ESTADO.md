@@ -1,6 +1,8 @@
-# Carpetas
+# Carpetas solas
 
 Carpetas que trabajan solas: metes fotos y salen copias reducidas, con nombre y con tu marca. Los originales no se tocan.
+
+Está **dentro de Imágenes**: no tiene tarjeta en el inicio. Se entra por la barra o la portada de Imágenes, por «Más» de su tarjeta o por el buscador.
 
 ## Qué funciona
 
@@ -29,6 +31,7 @@ Fuera de la carpeta: `"arranca": true` en `modulo.json` hace que `main.js` llame
 
 ## Decisiones
 
+- Va dentro de Imágenes porque solo trabaja con fotos (lo pidió el dueño). Sigue en su propia carpeta de archivos, con `"dentro": "imagenes"` en `modulo.json`: así se conservan las carpetas ya creadas, y quien copia la versión nueva encima de la vieja no se queda con el módulo repetido.
 - Es la excepción a «nada en marcha con el módulo cerrado»: mirar es leer una lista de nombres cada 4 segundos, y solo si hay alguna carpeta en marcha. El obrero de las fotos se abre cuando hay trabajo y se cierra al acabar.
 - Se mira cada poco en vez de pedir avisos a Windows (`fs.watch`): así no se queda cogido un USB, y funciona igual en red.
 - La conexión entre módulos sigue aparcada. Esto solo reutiliza las piezas de Imágenes, como ya hace Botón derecho.

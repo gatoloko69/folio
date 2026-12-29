@@ -3,7 +3,11 @@ import { $, el, ic, esc, S, call, toast, fail, modal, ask, busy, base, stem, siz
 import { ICONS } from './icons.js'
 let app; export const bind = a => { app = a }
 const again = fn => (...a) => Promise.resolve(fn(...a)).catch(fail)
-export function init(l) { S.mods = l; for (const m of l) for (const [n, p] of Object.entries(m.iconos)) ICONS[n] ||= p; window.folio.on('modulo', x => S.tabs.find(t => t.kind === 'mod' && t.id === x.id)?.on?.[x.evento]?.(x.datos)) }
+export function init(l) { S.mods = l; for (const m of l) for (const [n, p] of Object.entries(m.iconos)) ICONS[n] ||= p; window.folio.on('modulo', x => { for (const t of S.tabs) if (t.kind === 'mod') (t.id === x.id ? t.on : t.partes?.[x.id]?.on)?.[x.evento]?.(x.datos) }) }
+/** Con "dentro": "otro" en modulo.json, un módulo no tiene tarjeta: se abre dentro de ese otro. Si el otro no está, va suelto */
+export const madre = m => m.dentro && S.mods.find(x => x.id === m.dentro && x !== m) || null
+export const hijos = m => S.mods.filter(x => madre(x) === m)
+const estilo = async m => { if (m.css && !$(`link[data-mod="${m.id}"]`)) await new Promise(ok => { const l = el('link', { rel: 'stylesheet', href: `folio://app/modulos/${m.id}/estilo.css`, onload: ok, onerror: ok }); l.dataset.mod = m.id; document.head.append(l) }) }
 const system = id => (fn, args) => call('modulo', id, fn, args)
 /** Todo lo que un módulo puede usar de Folio */
 const kit = t => ({
@@ -12,15 +16,22 @@ const kit = t => ({
   cambios: (si = true) => { t.dirty = si; t.rev++; app.tabs() },
   barra: l => { t.bar = l; if (t === S.cur) bar(t) },
   reciente: async f => { S.recents = await call('recent', f) }, // sale en «Sigue por donde ibas»
+  /** Los módulos que van dentro de este. parte(id, barra) prepara uno y verParte(id) lo enseña en lugar de lo propio; sin id, vuelve. A «barra» le llegan los botones de esa parte */
+  partes: hijos(S.mods.find(m => m.id === t.id)),
+  parte: async (id, barra) => { const m = S.mods.find(x => x.id === id), p = { on: {}, el: el('div', { className: 'mdc mod-' + id, hidden: true }) }; await estilo(m); const code = await import(`folio://app/modulos/${id}/pantalla.js`); $('#mod').append(p.el); (t.partes ||= {})[id] = p; try { p.m = await code.abrir({ ...kit(t), caja: p.el, sistema: system(id), al: (e, fn) => { p.on[e] = fn }, barra }) || {} } catch (e) { p.el.remove(); delete t.partes[id]; throw e } return p.m },
+  verParte: (id = null) => { t.parte = id; if (t === S.cur) reparte(t) },
   abrirArchivos: f => app.openFiles(f), inicio: () => app.goHome(), cerrar: () => app.close(t)
 })
 const bar = t => $('#modes').replaceChildren(...(t.bar || []).flatMap((b, i, l) => [b.derecha && !l[i - 1]?.derecha ? el('span', { className: 'sep' }) : null, el('button', { className: 'rb' + (b.principal ? ' pri' : '') + (b.activo ? ' on' : ''), title: b.ayuda || b.texto, disabled: !!b.apagado, html: ic(b.icono) + `<span class="t">${esc(b.texto)}</span>`, onclick: again(b.pulsar) })]).filter(Boolean))
+/** Enseña la pestaña t, o la parte que tenga abierta, y esconde las demás */
+const reparte = t => { for (const x of S.tabs) if (x.kind === 'mod') { x.el.hidden = x !== t || !!x.parte; for (const [id, p] of Object.entries(x.partes || {})) p.el.hidden = x !== t || x.parte !== id } }
 export async function open(id, action) {
   const m = S.mods.find(x => x.id === id); if (!m) throw new Error('No existe ese módulo.')
+  if (madre(m)) return open(m.dentro, { parte: id, accion: action })
   let t = S.tabs.find(x => x.kind === 'mod' && x.id === id)
   if (!t) {
     t = { kind: 'mod', id, name: m.nombre, rev: 0, dirty: false, el: el('div', { className: 'mdc mod-' + id }) }
-    if (m.css && !$(`link[data-mod="${id}"]`)) await new Promise(ok => { const l = el('link', { rel: 'stylesheet', href: `folio://app/modulos/${id}/estilo.css`, onload: ok, onerror: ok }); l.dataset.mod = id; document.head.append(l) })
+    await estilo(m)
     const code = await import(`folio://app/modulos/${id}/pantalla.js`)
     if (S.tabs.some(x => x.kind === 'mod' && x.id === id)) return open(id, action) // dos clics seguidos
     $('#mod').append(t.el); S.tabs.push(t); await app.show(t)
@@ -28,9 +39,9 @@ export async function open(id, action) {
   } else await app.show(t)
   if (action) await t.m?.accion?.(action)
 }
-export function show(t) { for (const x of S.tabs) if (x.kind === 'mod') x.el.hidden = x !== t; bar(t); t.m?.volver?.() }
+export function show(t) { reparte(t); bar(t); (t.parte ? t.partes[t.parte].m : t.m)?.volver?.() }
 export async function save(t) { if (!t.m?.guardar) return false; if (await t.m.guardar() === false) return false; t.dirty = false; app.tabs(); return true }
 export const print = t => t.m?.imprimir?.()
-export async function close(t) { try { await t.m?.cerrar?.() } catch (e) { console.error(e) } t.el.remove() }
+export async function close(t) { try { await t.m?.cerrar?.() } catch (e) { console.error(e) } for (const p of Object.values(t.partes || {})) { try { await p.m?.cerrar?.() } catch (e) { console.error(e) } p.el.remove() } t.el.remove() }
 /** Con "avisa" en modulo.json, el módulo puede enseñar una frase en su tarjeta del inicio: «Hace 40 días que no haces copia» */
 export const notice = id => system(id)('aviso')
