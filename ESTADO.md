@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.12.0, con la base de módulos, Renacer, Imágenes y Botón derecho · **Actualizado:** 29 de diciembre de 2026
+**Versión entregada:** 2.13.0, con la base de módulos, Renacer, Imágenes y Botón derecho · **Actualizado:** 29 de diciembre de 2026
 
 ## Cómo arrancarlo
 
