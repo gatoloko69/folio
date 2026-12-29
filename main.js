@@ -24,6 +24,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 app.commandLine.appendSwitch('lang', 'es-ES')
 app.setAppUserModelId('es.folio.pdf')
 const A = (...p) => path.join(__dirname, 'assets', ...p)
+const ICONO = A(process.platform === 'win32' ? 'folio.ico' : 'icon.png')
 const U = (...p) => path.join(app.getPath('userData'), ...p)
 const TMP = path.join(os.tmpdir(), 'folio-' + process.pid)
 // un fallo suelto no debe cerrar el programa con documentos sin guardar
@@ -67,7 +68,7 @@ const argvOrden = a => { const m = a.map(x => /^--folio=([a-z][a-z0-9-]{1,30}):(
 function abreMini(o) {
   if (!modList().some(m => m.id === o.id && m.mini)) return false
   const t = theme(), z = Math.max(0.7, Math.min(1.6, (t.theme?.zoom || 100) / 100)), w = new BrowserWindow({
-    width: Math.round(500 * z), height: Math.round(600 * z), minWidth: 400, minHeight: 420, show: false, maximizable: false, fullscreenable: false, title: 'Folio', icon: A('icon.png'), backgroundColor: '#e6ecea',
+    width: Math.round(500 * z), height: Math.round(600 * z), minWidth: 400, minHeight: 420, show: false, maximizable: false, fullscreenable: false, title: 'Folio', icon: ICONO, backgroundColor: '#e6ecea',
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: /^#[0-9a-f]{6}$/i.test(t.symbol || '') ? t.symbol : '#17211d', height: Math.round(43 * z) },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   }), id = w.webContents.id
@@ -81,7 +82,7 @@ function createWindow() {
   const st = readJson('window.json', { width: 1320, height: 860 })
   win = new BrowserWindow({
     width: st.width, height: st.height, minWidth: 940, minHeight: 600, show: false, ...(wantsWin(theme()) ? { backgroundColor: '#00000000', backgroundMaterial: 'acrylic' } : { backgroundColor: '#e6ecea' }), title: 'Folio',
-    icon: A(process.platform === 'win32' ? 'folio.ico' : 'icon.png'), titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
+    icon: ICONO, titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
   })
   if (st.max) win.maximize()

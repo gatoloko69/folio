@@ -1,4 +1,5 @@
-"""Monta los iconos de Folio a partir de los dibujos a píxeles de tools/icono/ (uno por tamaño).
+"""Monta los iconos de Folio a partir de los dibujos de tools/icono/, uno por tamaño:
+las tres motos en los grandes y la F (pequeno.svg) hasta 40.
 Uso: python3 tools/icono.py   (necesita Pillow)"""
 import io, pathlib, struct
 from PIL import Image
@@ -18,7 +19,7 @@ def trozo(im):
     fila = (n + 31) // 32 * 4
     px, masc = im.load(), b''
     for y in reversed(range(n)):
-        bits = ''.join('0' if px[x, y][3] else '1' for x in range(n)).ljust(fila * 8, '0')
+        bits = ''.join('0' if px[x, y][3] > 127 else '1' for x in range(n)).ljust(fila * 8, '0')
         masc += int(bits, 2).to_bytes(fila, 'big')
     color = im.transpose(Image.FLIP_TOP_BOTTOM).tobytes('raw', 'BGRA')
     return struct.pack('<IiiHHIIiiII', 40, n, n * 2, 1, 32, 0, len(color) + len(masc), 0, 0, 0, 0) + color + masc
@@ -34,4 +35,4 @@ ico += b''.join(datos)
 for f in ('folio.ico', 'icon.ico'):
     (A / f).write_bytes(ico)
 dib[256].save(A / 'icon.png', optimize=True)
-dib[24].resize((96, 96), Image.NEAREST).save(A / 'logo.png', optimize=True)  # el de dentro de Folio
+Image.open(R / 'icono' / 'logo.png').save(A / 'logo.png', optimize=True)  # el de dentro de Folio
