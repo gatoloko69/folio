@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.10.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.12.0, con la base de módulos, Renacer, Imágenes y Botón derecho · **Actualizado:** 29 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -34,6 +34,7 @@ Cuatro partes que hablan entre sí:
 | Recetas | `ui/recipes.js` | `plantillas-y-recetas` |
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
 | Aspecto y modo noche | `ui/theme.js` | `personalizar`, `modo-noche` |
+| Icono de Folio | `tools/icono/` (dibujos, uno por tamaño), `tools/icono.py` (los monta), `assets/folio.ico`, `assets/icon.ico`, `assets/icon.png`, `assets/logo.png` | |
 | Base de módulos | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | `modulos` |
 | Que las piezas encajen | Reparto de archivos en `openFiles` (`ui/app.js`), Guardar en `quick` | `encaje` |
 
@@ -45,6 +46,7 @@ La tabla es de lo que ya existía. Los módulos nuevos llevan todo dentro de `mo
 
 - **PDF:** MuPDF. **Word:** SuperDoc. Su motor `docx-engine` tiene licencia propia y no se puede repartir: se instala con `npm install`.
 - **Excel:** Univer 1.7.0 dibuja la hoja (`ui/vendor/hoja.js`, se regenera con `tools/hoja/build.sh`). ExcelJS lee y escribe el archivo. La versión gratuita de Univer no trae abrir `.xlsx`, gráficos ni tablas dinámicas: eso está hecho aquí.
+- **Icono:** se retoca un PNG de `tools/icono/` y se ejecuta `python3 tools/icono.py`. Los grandes (48 o más) llevan las tres motos. Hasta 40, y dentro de Folio, va la F verde y azul, que eligió el usuario: sale de `tools/icono/pequeno.svg`, pasado a PNG en cada tamaño con un navegador. Windows recuerda el dibujo por el nombre del archivo, así que si cambia el icono hay que cambiar también el nombre de `folio.ico`; al arrancar, `ponIcono` (en `main.js`) pasa al nuevo los accesos directos que ya existían. `icon.ico` es una copia para los que apuntan al nombre antiguo.
 - **Reconocer texto:** Tesseract, con español e inglés dentro de `assets/tess`.
 
 Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan fuera de esta carpeta, en la de datos del programa. Nunca van al repositorio.
@@ -76,6 +78,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
 | 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Falta probarla en Windows |
 | 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Falta probarla en Windows |
+| 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
@@ -102,13 +105,18 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 - **Hecho y pendiente:** en `modulos/imagenes/ESTADO.md`.
 - **Cuidado con:** quitar el fondo de cualquier foto sigue sin hacerse. Sin internet irá lento en su equipo: hay que medirlo antes de prometerlo.
 
+### Botón derecho
+
+- **Pedido por el dueño:** unir, reducir o quitar el fondo desde la carpeta, sin abrir Folio antes.
+- **Hecho y pendiente:** en `modulos/derecho/ESTADO.md`.
+
 ## Cómo añadir un módulo
 
 ```
 node tools/nuevo-modulo.mjs pulso "Pulso" "Qué hace, en una frase"
 ```
 
-Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
+Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Con `"mini": true` y un `mini.js`, puede tener una ventana pequeña propia (mira Botón derecho). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
 
 **Si es una herramienta de Word, Excel o PDF**, no un módulo:
 

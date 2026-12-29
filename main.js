@@ -24,6 +24,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 app.commandLine.appendSwitch('lang', 'es-ES')
 app.setAppUserModelId('es.folio.pdf')
 const A = (...p) => path.join(__dirname, 'assets', ...p)
+const ICONO = A(process.platform === 'win32' ? 'folio.ico' : 'icon.png')
 const U = (...p) => path.join(app.getPath('userData'), ...p)
 const TMP = path.join(os.tmpdir(), 'folio-' + process.pid)
 // un fallo suelto no debe cerrar el programa con documentos sin guardar
@@ -42,9 +43,10 @@ const dress = t => {
 let win, okClose = false, queue = [], ready = false
 
 /* motor en segundo plano */
-let worker, rid = 0
+let worker, nacido = false, rid = 0
 const waiting = new Map()
 function startEngine() {
+  nacido = true
   worker = new Worker(path.join(__dirname, 'src', 'engine.mjs'), { stdout: true, stderr: true, resourceLimits: { maxOldGenerationSizeMb: 4096 } })
   worker.on('message', m => { const w = waiting.get(m.rid); waiting.delete(m.rid); m.error ? w?.no(Object.assign(new Error(m.error.message), m.error)) : w?.ok(m.result) })
   const mine = worker, dead = e => { if (worker !== mine) return; for (const w of waiting.values()) w.no(e); waiting.clear(); worker = null }
@@ -53,15 +55,34 @@ function startEngine() {
 }
 const engine = (method, args) => new Promise((ok, no) => { if (!worker) return no(new Error('el motor de PDF no está en marcha. Vuelve a abrir Folio.')); const id = ++rid; waiting.set(id, { ok, no }); worker.postMessage({ rid: id, method, args }) })
 
+/** Para los módulos: arranca el motor si aún no hacía falta */
+const motor = (method, args) => { if (!nacido) startEngine(); return engine(method, args) }
+
 const isDoc = f => /\.(pdf|docx?|odt|rtf|txt|xls[xm]?|csv|ods|pptx?|jpe?g|jfif|png|webp|avif|gif|bmp|tiff?|foliofoto)$/i.test(f)
 const argvFiles = a => a.slice(1).filter(f => !f.startsWith('-') && isDoc(f) && fs.existsSync(f)).map(f => path.resolve(f))
 const sendOpen = files => { if (!files.length) return; ready ? win.webContents.send('open-files', files) : queue.push(...files) }
+
+/* Ventana pequeña de un módulo: --folio=modulo:orden y los archivos. Así llega el botón derecho de Windows, sin abrir Folio entero */
+const minis = new Map(), MINI = ['mini', 'modulo'] // lo único que puede pedir
+const argvOrden = a => { const m = a.map(x => /^--folio=([a-z][a-z0-9-]{1,30}):([a-z]{2,20})$/.exec(x)).find(Boolean); return m && { id: m[1], orden: m[2], archivos: a.slice(1).filter(f => !f.startsWith('-') && path.isAbsolute(f) && path.resolve(f) !== __dirname && fs.existsSync(f)) } }
+function abreMini(o) {
+  if (!modList().some(m => m.id === o.id && m.mini)) return false
+  const t = theme(), z = Math.max(0.7, Math.min(1.6, (t.theme?.zoom || 100) / 100)), w = new BrowserWindow({
+    width: Math.round(500 * z), height: Math.round(600 * z), minWidth: 400, minHeight: 420, show: false, maximizable: false, fullscreenable: false, title: 'Folio', icon: ICONO, backgroundColor: '#e6ecea',
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: /^#[0-9a-f]{6}$/i.test(t.symbol || '') ? t.symbol : '#17211d', height: Math.round(43 * z) },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+  }), id = w.webContents.id
+  minis.set(id, o); w.on('closed', () => minis.delete(id)); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); w.webContents.on('will-navigate', e => e.preventDefault())
+  w.once('ready-to-show', () => { w.webContents.setZoomFactor(z); w.show(); w.focus() }); w.loadURL('folio://app/ui/mini.html'); return true
+}
+/** Trae la ventana de siempre, o la crea si solo había una pequeña */
+function abreFolio(files = []) { if (!win) { queue.push(...files); if (!nacido) startEngine(); return createWindow() } if (win.isMinimized()) win.restore(); win.focus(); sendOpen(files) }
 
 function createWindow() {
   const st = readJson('window.json', { width: 1320, height: 860 })
   win = new BrowserWindow({
     width: st.width, height: st.height, minWidth: 940, minHeight: 600, show: false, ...(wantsWin(theme()) ? { backgroundColor: '#00000000', backgroundMaterial: 'acrylic' } : { backgroundColor: '#e6ecea' }), title: 'Folio',
-    icon: A('icon.png'), titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
+    icon: ICONO, titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
   })
   if (st.max) win.maximize()
@@ -74,14 +95,16 @@ function createWindow() {
     if (okClose) { writeJson('window.json', { ...win.getNormalBounds(), max: win.isMaximized() }); return }
     e.preventDefault(); win.webContents.send('closing')
   })
+  win.on('closed', () => { win = null; ready = okClose = false }) // puede quedar abierta una ventana pequeña
 }
 function readJson(f, d) { try { return JSON.parse(fs.readFileSync(U(f), 'utf8')) } catch { return d } }
 function writeJson(f, v) { fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U(f), JSON.stringify(v)) }
 
-app.on('second-instance', (_, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); sendOpen(argvFiles(argv)) } })
+app.on('second-instance', (_, argv) => { if (!app.isReady()) return; const o = argvOrden(argv); if (!o || !abreMini(o)) abreFolio(argvFiles(argv)) })
 app.whenReady().then(() => { protocol.handle('folio', serve);
   // sesión aparte: el zoom de la ventana se comparte por origen y cambiaría el tamaño del PDF
-  session.fromPartition('pdf').protocol.handle('folio', serve); dress(theme()); fs.mkdirSync(TMP, { recursive: true }); Menu.setApplicationMenu(null); startEngine(); queue.push(...argvFiles(process.argv).filter(f => f !== __dirname)); createWindow() })
+  session.fromPartition('pdf').protocol.handle('folio', serve); dress(theme()); fs.mkdirSync(TMP, { recursive: true }); Menu.setApplicationMenu(null)
+  const o = argvOrden(process.argv); if (!o || !abreMini(o)) abreFolio(argvFiles(process.argv).filter(f => f !== __dirname)) })
 app.on('window-all-closed', () => app.quit())
 app.on('quit', () => { try { fs.rmSync(TMP, { recursive: true, force: true }) } catch {} })
 
@@ -216,6 +239,15 @@ function backup(f) {
 }
 const lnk = () => path.join(app.getPath('desktop'), 'Folio.lnk')
 const canIcon = () => (process.platform === 'win32' || !!process.env.FOLIO_ICON_TEST) && !app.isPackaged && !fs.existsSync(lnk())
+/* los accesos directos de esta carpeta que ya existían (escritorio y barra) pasan al icono nuevo. Va con otro nombre de archivo porque Windows recuerda el dibujo del anterior */
+const ponIcono = () => {
+  for (const f of [lnk(), path.join(app.getPath('appData'), 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Folio.lnk')]) try {
+    if (!fs.existsSync(f)) continue
+    const l = shell.readShortcutLink(f), mio = (l.args || '').replace(/"/g, '').toLowerCase() === __dirname.toLowerCase()
+    if (mio && l.icon !== A('folio.ico')) shell.writeShortcutLink(f, 'update', { target: l.target, icon: A('folio.ico'), iconIndex: 0 })
+  } catch {}
+}
+if (process.platform === 'win32') app.whenReady().then(ponIcono)
 const KEY = /^[\w-]+$/
 /* el aviso se escribe después de la copia: si falta, la copia no llegó a terminar */
 function note(key, d, copy) { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); copy?.(); fs.writeFileSync(U('recuperar', key + '.json'), JSON.stringify({ ...d, at: Date.now() })) }
@@ -243,6 +275,7 @@ function modTools(id) {
     avisar: (evento, datos) => win?.webContents.send('modulo', { id, evento, datos }),
     elegirCarpeta: async titulo => { const r = await dialog.showOpenDialog(win, { title: titulo, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0] },
     elegirArchivos: async (titulo, filtros) => { const r = await dialog.showOpenDialog(win, { title: titulo, filters: filtros, properties: ['openFile', 'multiSelections'] }); return r.canceled ? [] : r.filePaths },
+    motor, aPdf: officeToPdf, programa: __dirname, copias: () => U('copias'), abrirEnFolio: f => abreFolio(f), ventana: (orden, archivos) => abreMini({ id, orden, archivos }),
     error: m => Object.assign(new Error(m), { user: true }), electron: require('electron') }
 }
 async function modCall(id, fn, args) {
@@ -251,6 +284,7 @@ async function modCall(id, fn, args) {
 }
 const handlers = {
   modulos: () => modList(),
+  mini: e => { const o = minis.get(e.sender.id); return o && { ...o, tema: theme().theme || null, modulo: modList().find(m => m.id === o.id) } },
   modulo: (e, id, fn, args) => modCall(id, String(fn), args),
   ready: () => { ready = true; const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
   theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t) },
@@ -264,7 +298,7 @@ const handlers = {
     try { if (fs.statSync(r.filePaths[0]).size > 4e5) throw 0; const t = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); if (!t || typeof t !== 'object' || !t.accent) throw 0; return t } catch { throw Object.assign(new Error('Ese archivo no es un tema de Folio.'), { user: true }) }
   },
   shortcut: () => {
-    const ok = shell.writeShortcutLink(lnk(), { target: process.execPath, args: `"${__dirname}"`, cwd: __dirname, icon: A('icon.ico'), iconIndex: 0, description: 'Folio, editor de PDF', appUserModelId: 'es.folio.pdf' })
+    const ok = shell.writeShortcutLink(lnk(), { target: process.execPath, args: `"${__dirname}"`, cwd: __dirname, icon: A('folio.ico'), iconIndex: 0, description: 'Folio, editor de PDF', appUserModelId: 'es.folio.pdf' })
     if (!ok) throw Object.assign(new Error('Windows no ha dejado crear el icono en el escritorio.'), { user: true })
     return true
   },
@@ -336,7 +370,7 @@ const handlers = {
   close: () => { okClose = true; win.close() }
 }
 for (const [k, fn] of Object.entries(handlers)) ipcMain.handle(k, async (e, ...a) => {
-  if (e.sender !== win?.webContents) return
+  if (e.sender !== win?.webContents && !(MINI.includes(k) && minis.has(e.sender.id))) return
   try { return { ok: await fn(e, ...a) } }
   catch (x) { return { error: { message: x.message, code: x.code, user: !!x.user } } }
 })
