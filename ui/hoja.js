@@ -57,6 +57,29 @@ const cmd = (id, p) => inj.get(U.ICommandService).executeCommand(id, p)
 const cellOut = (v, pat, old) => ({ ...(typeof v === 'string' && v[0] === '=' ? { f: v, v: null } : { v: v ?? null, f: null, t: typeof v === 'number' ? 2 : 1 }), p: null, ...(pat ? { s: { ...old, n: { pattern: pat } } } : {}) })
 // la primera vez el motor prepara la búsqueda sin enseñar el cuadro: se le pide de nuevo
 const find = async () => { for (let i = 0; i < 4; i++) { await cmd('ui.operation.open-find-dialog'); await new Promise(k => setTimeout(k, 180)); if (document.querySelector('[role=dialog] input')) return } }
+/* ---------- herramientas del motor: la barra de Folio (ui/barra.js) las pide por su nombre ---------- */
+const depOf = name => { for (let i = inj; i; i = i.parent) for (const c of [i.dependencyCollection, i.resolvedDependencyCollection]) for (const m of Object.values(c || {})) if (m instanceof Map) for (const k of m.keys()) if (String(k.decoratorName || k.name || k) === name) return inj.get(k); throw new Error('No está ' + name) }
+const peek = o => { let v; o?.subscribe?.(x => { v = x }).unsubscribe(); return v }, val = o => o?.subscribe ? peek(o) : o
+let TL = null
+const tools = () => { if (TL) return TL; TL = new Map(); const walk = l => { for (const x of l) if (x.item) { if (!/^docs?\b|^Doc/.test(x.item.id)) TL.set(x.item.id, { ...x.item, kids: (x.children || []).map(k => k.item).filter(Boolean) }) } else walk(x.children || []) }; walk(depOf('univer.menu-manager-service').getMenuByPositionKey('ribbon')); return TL }
+// el motor las va añadiendo mientras carga: si falta una, se vuelve a mirar
+const toolOf = id => { let i = tools().get(id); if (!i) { TL = null; i = tools().get(id) } if (!i) throw new Error('No está la herramienta ' + id); return i }
+const say = l => { const s = typeof l === 'string' ? l : l?.name || ''; return EN_ES.get(s) || inj.get(U.LocaleService).t(s) }
+/** todo lo que se puede elegir dentro de una herramienta: [{ id, label, on, off, item }] */
+const choices = i => {
+  const v = peek(i.value$), sel = (val(i.selections) || []).filter(o => typeof o.label === 'string' || o.label && o.label.hoverable !== false), fn = i.commandId === 'formula-ui.operation.insert-function', main = i.type === 2 && !i.selections && i.kids.length ? [{ id: i.id, label: peek(i.activated$) ? 'Quitar filtro' : 'Poner filtro', cmd: i.commandId || i.id }] : i.subId ? [{ id: i.id, label: 'Una vez', cmd: i.id }, { id: i.subId, label: 'Varias veces', cmd: i.subId }] : []
+  return [...main, ...sel.map(o => ({ id: o.id || i.id, label: say(o.label), on: i.type === 1 && v !== undefined && o.value === v, off: o.disabled, cmd: o.id || i.selectionsCommandId || i.commandId || i.id, args: (typeof o.params === 'function' ? o.params(o.value) : o.params) ?? { value: fn ? EN_ES.get(o.value) || o.value : o.value }, title: fn ? about(o.value) : '' })), ...i.kids.filter(k => !peek(k.hidden$)).map(k => ({ id: k.id, label: say(k.title || k.tooltip), on: peek(k.activated$), off: peek(k.disabled$), cmd: k.commandId || k.id, args: typeof k.params === 'function' ? k.params() : k.params }))]
+}
+const about = n => { try { const t = inj.get(U.IDescriptionService).getFunctionInfo(n)?.abstract; return t ? inj.get(U.LocaleService).t(t) : '' } catch { return '' } }
+const tool = {
+  ids: () => { TL = null; return [...tools().keys()] },
+  state: id => { const i = toolOf(id), v = peek(i.value$); return { on: !!peek(i.activated$), off: !!peek(i.disabled$), value: typeof v === 'string' && /^[a-z-]+\.[\w.-]+$/i.test(v) ? say(v) : v, many: !!(i.kids.length || i.subId || (val(i.selections) || []).length) } },
+  options: id => choices(toolOf(id)).map(({ id, label, on, off, title }, n) => ({ n, id, label, on: !!on, off: !!off, title })),
+  /** n: cuál de las opciones; v: un valor suelto, como un color */
+  run: (id, n, v) => { const i = toolOf(id); window.focus(); if (n !== null && n !== undefined) { const o = choices(i)[n]; return cmd(o.cmd, o.args) } return cmd(i.commandId || i.id, v !== undefined ? { value: v } : typeof i.params === 'function' ? i.params() : i.params) },
+  list: l => cmd('data-validation.command.insert-quick-rule', { rule: { type: 'list', formula1: JSON.stringify(l), formula2: '', renderMode: 2 } }),
+  pattern: p => { const ws = sheetOf(), values = []; for (const g of wb.getActiveSheet().getSelection()?.getActiveRangeList() || []) { const { startRow: a, endRow: b, startColumn: x, endColumn: y } = g.getRange(); for (let r = Math.max(0, a || 0); r <= Math.min(Number.isFinite(b) ? b : 1e9, ws.getMaxRows() - 1); r++) for (let c = Math.max(0, x || 0); c <= Math.min(Number.isFinite(y) ? y : 1e9, ws.getMaxColumns() - 1); c++) values.push({ row: r, col: c, ...(p ? { pattern: p } : {}) }) } return cmd('sheet.command.numfmt.set.numfmt', { values }) }
+}
 // El motor oscurece menús y celdas a la vez. Aquí solo se oscurecen los menús: el color del folio lo pone Folio, igual que en Word y PDF
 let night = false; const html = document.documentElement, tint = () => { if (html.classList.contains('univer-dark') !== night) html.classList.toggle('univer-dark', night) }
 new MutationObserver(tint).observe(html, { attributes: true, attributeFilter: ['class'] })
@@ -88,7 +111,7 @@ window.FolioHoja = {
   charts: l => { if (l) { wb.setCustomMetadata({ ...wb.getCustomMetadata(), charts: l }); if (live) hooks.dirty?.('charts') } return wb.getCustomMetadata()?.charts || [] },
   display(name) { const all = this.grid(name), ws = sheetOf(name), seen = c => (c?.v ?? '') !== '', h = Math.max(0, all.cells.findLastIndex(r => r.some(seen))) + 1, w = Math.max(0, ...all.cells.map(r => r.findLastIndex(seen))) + 1, g = { ...all, endRow: h - 1, endColumn: w - 1, cells: all.cells.slice(0, h).map(r => r.slice(0, w)) }; return { ...g, text: ws.getRange(0, 0, h, w).getDisplayValues().map((r, i) => r.map((v, j) => g.cells[i][j].t === 3 ? +g.cells[i][j].v ? 'VERDADERO' : 'FALSO' : v)), style: g.cells.map((l, r) => l.map((_, c) => { const x = ws.getSheet().getCell(r, c); return (typeof x?.s === 'string' ? wb.getWorkbook().getStyles().get(x.s) : x?.s) || {} })), widths: Array.from({ length: w }, (_, c) => ws.getSheet().getColVisible(c) ? ws.getColumnWidth(c) : 0), heights: Array.from({ length: h }, (_, r) => ws.getSheet().getRowVisible(r) ? ws.getRowHeight(r) : 0), merges: ws.getMergeData().map(m => m.getRange()) } },
   focus() { window.focus(); document.querySelector('#h canvas')?.focus?.() },
-  dark,
+  dark, tool,
   api: () => api, book: () => wb, inj: () => inj, es: { toES, toEN },
   save: () => wb.save(), run: m => m === 'undo' ? api.undo() : m === 'redo' ? api.redo() : m === 'find' ? find() : null, can: m => !!un[m]
 }

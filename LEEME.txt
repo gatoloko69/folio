@@ -1,4 +1,4 @@
-FOLIO 2.17 - Word, Excel y PDF en el mismo sitio
+FOLIO 2.18 - Word, Excel y PDF en el mismo sitio
 
 SI YA TENIAS FOLIO
 1. Cierra Folio.
