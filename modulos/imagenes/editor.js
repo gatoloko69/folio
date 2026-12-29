@@ -2,7 +2,7 @@
 import { Documento, MEZCLAS, matriz, punto, capaImagen, capaTexto, capaForma, medir, nuevoId } from './documento.js'
 import { FILTROS, contorno, nada, tablaCurva } from './pixeles.js'
 import { leerExif, ponerExif } from './exif.js'
-import { lienzo, obrero, trasClic, yaHecho, HEIC, PROY } from './obra.js'
+import { lienzo, obrero, trasClic, yaHecho, aArchivo, HEIC, PROY } from './obra.js'
 const LADO_MAX = 12000, PIX_MAX = 64e6
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), num = n => Math.round(n).toLocaleString('es-ES')
 const UTILES = [['mover', 'mouse-pointer-2', 'Mover', 'v'], ['recortar', 'crop', 'Recortar', 'c'], ['elegir', 'square-dashed', 'Seleccionar una parte', 'm'], ['pincel', 'brush', 'Pincel', 'b'], ['borrador', 'eraser', 'Borrador', 'e'], ['retoque', 'stamp', 'Retocar', 'r'], ['texto', 'type', 'Texto', 't'], ['formas', 'shapes', 'Formas', 'u'], ['bote', 'paint-bucket', 'Rellenar', 'g'], ['gotas', 'pipette', 'Coger un color', 'i'], ['mano', 'hand', 'Moverse por la foto', 'h']]
@@ -295,7 +295,7 @@ export function editor(f, { cambia, aMuchas }) {
     f.modal({ title: 'Lienzo en blanco', width: 460, onclose: ok, body: el('div', {}, fila('Medida', s), fila('Ancho', w), fila('Alto', h), fila('Fondo', col), el('div', { className: 'fd' }, el('label', { className: 'ck' }, tr, 'Transparente')), err), buttons: [{ label: 'Cancelar' }, { label: 'Crear', cls: 'pri', fn: c => { const a = Math.round(+w.value), b = Math.round(+h.value); if (!(a > 0 && b > 0 && a <= LADO_MAX && b <= LADO_MAX && a * b <= PIX_MAX)) { err.textContent = 'Ese tamaño no vale. Prueba con uno más pequeño.'; err.hidden = false; return } const l = lienzo(a, b); if (!tr.checked) { const x = l.getContext('2d'); x.fillStyle = col.value; x.fillRect(0, 0, a, b) } monta(new Documento({ w: a, h: b, capas: [capaImagen(l, 'Fondo', { fija: true })], nombre: 'Sin título' }, avisa)); cambia(false); c(true) } }] }) })
   const guardaProyecto = async ruta => { await f.busy('Guardando', async () => { const n = f.stem(ruta), p = await D.paquete(); p.doc.nombre = n; p.doc.ruta = null; await sistema('guardarProyecto', { ruta, ...p }) }); D.ruta = ruta; D.nombre = f.stem(ruta); limpio(); f.reciente(ruta).catch(() => {}); toast('Proyecto guardado'); return true }
   const limpio = () => { sistema('olvidar').catch(() => {}); apartado = sucio; cambia(false) }
-  const codifica = (l, tipo, q) => new Promise((ok, no) => { let c = l; if (tipo === 'jpg') { c = lienzo(l.width, l.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(l, 0, 0) } c.toBlob(b => b ? ok(b) : no(new Error('no hay memoria suficiente.')), { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[tipo], q / 100) })
+  const codifica = (l, tipo, q) => { let c = l; if (tipo === 'jpg') { c = lienzo(l.width, l.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(l, 0, 0) } return aArchivo(c, { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[tipo], q / 100) }
   async function exporta() {
     if (rec) cortar(); const l = await f.busy('Preparando la foto', () => D.compone()), G = { tipo: /\.png$/i.test(D.origen || '') || (!D.origen && !D.exif) ? 'png' : 'jpg', q: 90, lado: 0, datos: true, ...exporta.g }; let reloj, vez = 0, hecho = null
     return new Promise((ok, no) => {

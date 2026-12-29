@@ -7,6 +7,8 @@ export function obrero() {
   return { pide: (fn, a = {}, t = []) => new Promise((ok, no) => { if (muerto) return no(new Error('cerrado')); espera.set(++n, [ok, no]); w.postMessage({ id: n, fn, a }, t) }), cierra: () => { muerto = true; w.terminate(); espera.clear() } }
 }
 export const lienzo = (w, h, leer) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const x = c.getContext('2d', leer ? { willReadFrequently: true } : undefined); x.imageSmoothingQuality = 'high'; return c }
+/** Desde la ventana, el navegador deja esto para cuando no tenga nada que hacer, y podía tardar 5 segundos. En un obrero empieza al momento */
+export const aArchivo = async (c, type = 'image/png', quality) => { const o = obrero(); try { const bm = await createImageBitmap(c); return (await o.pide('codificar', { bm, type, quality }, [bm])).blob } catch { throw new Error('no hay memoria suficiente.') } finally { o.cierra() } }
 /** Si se está pulsando algo, espera a soltarlo: redibujar en medio de un clic lo perdería */
 let pulsado = false; const luego = new Set(), fin = () => { pulsado = false; setTimeout(() => { const l = [...luego]; luego.clear(); for (const fn of l) fn() }) }
 addEventListener('pointerdown', () => { pulsado = true }, true); for (const e of ['pointerup', 'pointercancel', 'blur', 'dragend']) window.addEventListener(e, x => (e !== 'blur' || x.target === window) && fin(), true)
