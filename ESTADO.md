@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.12.0, con la base de módulos, Renacer, Imágenes y Botón derecho · **Actualizado:** 29 de diciembre de 2026
+**Versión entregada:** 2.13.0, con la base de módulos, Renacer, Imágenes y Botón derecho · **Actualizado:** 29 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -56,7 +56,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **PDF:** leer, corregir texto e imágenes, comentar, firmar, ordenar páginas, unir, dividir, comprimir, convertir, reconocer texto, censurar y poner contraseña.
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
-- **Fotos:** se abren en Imágenes desde el inicio, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
+- **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
 - **General:** inicio con miniaturas, buscador Ctrl+K (si no hay nada exacto, propone lo parecido), recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.

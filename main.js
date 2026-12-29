@@ -58,7 +58,7 @@ const engine = (method, args) => new Promise((ok, no) => { if (!worker) return n
 /** Para los módulos: arranca el motor si aún no hacía falta */
 const motor = (method, args) => { if (!nacido) startEngine(); return engine(method, args) }
 
-const isDoc = f => /\.(pdf|docx?|odt|rtf|txt|xls[xm]?|csv|ods|pptx?|jpe?g|jfif|png|webp|avif|gif|bmp|tiff?|foliofoto)$/i.test(f)
+const isDoc = f => /\.(pdf|docx?|odt|rtf|txt|xls[xm]?|csv|ods|pptx?|jpe?g|jfif|png|webp|avif|hei[cf]|gif|bmp|tiff?|foliofoto)$/i.test(f)
 const argvFiles = a => a.slice(1).filter(f => !f.startsWith('-') && isDoc(f) && fs.existsSync(f)).map(f => path.resolve(f))
 const sendOpen = files => { if (!files.length) return; ready ? win.webContents.send('open-files', files) : queue.push(...files) }
 
@@ -223,7 +223,7 @@ async function print({ id, count, name }) {
 
 const FILTERS = {
   pdf: [{ name: 'PDF', extensions: ['pdf'] }],
-  any: [{ name: 'Documentos', extensions: ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xlsm', 'xls', 'ods', 'csv', 'pptx', 'ppt', 'jpg', 'jpeg', 'jfif', 'png', 'webp', 'avif', 'gif', 'bmp', 'tif', 'tiff', 'foliofoto'] }],
+  any: [{ name: 'Documentos', extensions: ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xlsm', 'xls', 'ods', 'csv', 'pptx', 'ppt', 'jpg', 'jpeg', 'jfif', 'png', 'webp', 'avif', 'heic', 'heif', 'gif', 'bmp', 'tif', 'tiff', 'foliofoto'] }],
   mix: [{ name: 'PDF e imágenes', extensions: ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff'] }],
   sheet: [{ name: 'Hojas de cálculo', extensions: ['xlsx', 'xlsm', 'xls', 'ods', 'csv', 'tsv'] }], csv: [{ name: 'CSV', extensions: ['csv'] }],
   image: [{ name: 'Imágenes', extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp'] }],

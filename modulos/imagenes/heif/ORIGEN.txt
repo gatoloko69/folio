@@ -1,0 +1,3 @@
+libheif-js 1.23.7 (LGPL-3.0), sin cambios salvo el nombre de libheif.cjs. Lee las fotos HEIC.
+De https://github.com/catdad-experiments/libheif-js, a partir de https://github.com/strukturag/libheif y https://github.com/strukturag/libde265
+Para renovarlo: npm pack libheif-js y copiar libheif-wasm/.

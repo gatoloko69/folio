@@ -12,4 +12,4 @@ let pulsado = false; const luego = new Set(), fin = () => { pulsado = false; set
 addEventListener('pointerdown', () => { pulsado = true }, true); for (const e of ['pointerup', 'pointercancel', 'blur', 'dragend']) window.addEventListener(e, x => (e !== 'blur' || x.target === window) && fin(), true)
 export const trasClic = fn => { if (pulsado) luego.add(fn); else fn() }
 export const yaHecho = fn => luego.delete(fn)
-export const EXT = /\.(jpe?g|jfif|png|webp|gif|bmp|avif)$/i, PROY = /\.foliofoto$/i
+export const EXT = /\.(jpe?g|jfif|png|webp|gif|bmp|avif|hei[cf])$/i, HEIC = /\.hei[cf]$/i, PROY = /\.foliofoto$/i

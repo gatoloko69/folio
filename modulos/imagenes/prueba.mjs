@@ -2,6 +2,7 @@ import { launch } from '../../test/abrir.mjs'
 import { ajustar, nada, varita, contorno, sanar, tablaCurva, automatico } from './pixeles.js'
 import { leerExif, ponerExif } from './exif.js'
 import { nombrar, limpio } from './nombres.js'
+import { leerHeic, esHeic } from './heic.mjs'
 import fs from 'fs'
 const T = '/tmp/imagenes', D = '/tmp/fdata', F = T + '/Mis fotos ñ'
 for (const x of [T, D]) fs.rmSync(x, { recursive: true, force: true }); fs.mkdirSync(F, { recursive: true })
@@ -26,6 +27,12 @@ const cabecera = () => {
 }
 const conDatos = j => Buffer.concat([j.subarray(0, 2), cabecera(), j.subarray(2)])
 await paso('datos escondidos: leer, quitar el sitio, conservarlo', () => { const j = conDatos(Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2])), x = leerExif(new Uint8Array(j)); igual([x.camara, x.fecha, x.ubicacion], ['Movil 9', '2026-08-14', [40.5, -3.75]]); const v = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2]), a = leerExif(ponerExif(v, x)), b = leerExif(ponerExif(v, x, true)); return igual([a.camara, a.fecha, a.ubicacion, b.ubicacion], ['Movil 9', '2026-08-14', null, [40.5, -3.75]]) })
+
+const IPH = T + '/iphone'; fs.mkdirSync(IPH); for (const n of ['Verano.heic', 'disfrazada.jpg']) fs.copyFileSync('test/datos/iphone.heic', IPH + '/' + n)
+const IPHONE = 'test/datos/iphone.heic', dato = f => new Uint8Array(lee(f)) // inventada: 600 × 800 de pie, guardada tumbada, con colores de iPhone, fecha, cámara y sitio
+await paso('foto de iPhone: se reconoce por dentro', () => igual([esHeic(lee(IPHONE)), esHeic(lee('test/datos/foto.jpg')), esHeic(Buffer.from('\0\0\0\x1cftypavif\0\0\0\0avifmif1')), esHeic(Buffer.alloc(3))], [true, false, false, false]))
+await paso('foto de iPhone: datos dentro y sin girarla dos veces', async () => { const x = leerExif(new Uint8Array(await leerHeic(lee(IPHONE)))); return igual([x.camara, x.fecha, x.orientacion, x.ubicacion.map(n => +n.toFixed(2))], ['Apple iPhone inventado', '2026-05-04', 1, [40.42, -3.7]]) })
+await paso('fotos de iPhone rotas y seguidas: avisa y sigue', async () => { const o = [], b = lee(IPHONE); for (const x of [b, b.subarray(0, 1500), Buffer.from('nada'), b]) o.push(await leerHeic(x).then(r => r.length > 1e6, () => 'mal')); return igual(o, [true, 'mal', 'mal', true]) })
 
 /* ---------- el programa ---------- */
 let { app, w } = await launch(); w.setDefaultTimeout(9000); const W = t => w.waitForTimeout(t), M = '.mod-imagenes '
@@ -80,4 +87,13 @@ await paso('una carpeta que desaparece se explica', async () => { fs.rmSync(T + 
 await paso('parar a medias', async () => { const G = T + '/muchas'; fs.mkdirSync(G); for (let i = 0; i < 40; i++) fs.copyFileSync(F + '/Árbol.png', `${G}/f${i}.png`); await elige([G]); await boton('Carpeta', M + '.lcab ').click(); await W(500); igual(await w.locator(M + '.lcab h1').innerText(), '44 fotos'); await w.locator(M + '.lot .gran').click(); await boton('Parar').click(); await w.locator(M + '.fin').waitFor(); const n = fs.readdirSync(T + '/salida').length, t = await w.locator(M + '.fin b').innerText(); cierto(/Parado/.test(t) && n < 40, t + ' ' + n); return !fs.readdirSync(T + '/salida').some(x => x.includes('tmp')) })
 await paso('guardar una receta y usarla', async () => { await boton('Guardar estos cambios').click(); await w.locator('.dlg input').fill('Tienda'); await w.locator('.dlg .pri').click(); await W(300); return igual(JSON.parse(lee(D + '/modulos/imagenes/recetas.json'))[0].nombre, 'Tienda') })
 await paso('soltar varias fotos en el inicio ofrece editarlas', async () => { await w.click('#homeBtn'); return w.evaluate(async () => { const X = await import('folio://app/ui/extra.js'); X.dropped(['/a/1.jpg', '/a/2.png']); const t = [...document.querySelectorAll('.pickl button')].map(b => b.innerText.split('\n')[0]); document.querySelector('.dlg header button').click(); if (!t.includes('Editarlas todas a la vez')) throw new Error(t.join()); return t }) })
+await paso('iPhone en «Una foto»: de pie, con su color y se guarda en JPG', async () => {
+  await w.click('#homeBtn'); await W(300); await elige([IPH + '/Verano.heic']); await w.keyboard.press('Control+o'); await W(1200); if (await w.locator('#modal:visible').count()) { await w.locator('.dlg .btn', { hasText: 'No guardar' }).click(); await W(1500) }
+  await w.locator(M + '.edi').waitFor(); await destino(T + '/verano.jpg'); await w.keyboard.press('Control+s'); await W(900); cierto(/sitio donde se hizo/.test(await w.locator('.dlg').innerText()), 'no avisa del sitio'); await w.locator('.dlg .pri').click(); await W(1200)
+  const [an, al, blanco, rojo, gris] = await mira(T + '/verano.jpg', [[20, 20], [400, 200], [300, 700]]), x = leerExif(dato(T + '/verano.jpg')); igual([an, al, await app.evaluate(() => R.nombre)], [600, 800, 'Verano (editada).jpg']); cierto(Math.min(...blanco.slice(0, 3)) > 245, 'está girada: ' + blanco); cierto(rojo[0] > 247 && rojo[1] < 14 && rojo[2] < 14, 'color apagado: ' + rojo); igual([x.camara, x.fecha, x.ubicacion], ['Apple iPhone inventado', '2026-05-04', null]); return [rojo, gris]
+})
+await paso('iPhone en «Muchas fotos»: también con el nombre cambiado, y no toca las originales', async () => {
+  await w.click('#homeBtn'); await W(300); const antes = lee(IPH + '/Verano.heic').length; await elige([IPH + '/Verano.heic', IPH + '/disfrazada.jpg']); await w.keyboard.press('Control+o'); await w.locator(M + '.lcab').waitFor(); await W(500); if (await boton('Vaciar').count()) { await boton('Vaciar').click(); await W(300) } await elige([IPH]); await boton('Carpeta', M + '.lcab ').or(w.locator(M + 'button', { hasText: 'carpeta' })).first().click(); await W(1500)
+  await w.locator(M + '.prs button', { hasText: 'fecha' }).click(); await W(900); await w.locator(M + '.lot .gran').click(); await w.locator(M + '.fin').waitFor(); await W(300); const l = fs.readdirSync(T + '/salida').filter(n => n.startsWith('2026-05-04')); igual(l.length, 2); for (const n of l) { cierto(n.endsWith('.jpg'), n); igual((await mira(T + '/salida/' + n)).slice(0, 2), [600, 800]) } igual(lee(IPH + '/Verano.heic').length, antes); return l
+})
 await app.evaluate(({ app }) => app.exit(0))
