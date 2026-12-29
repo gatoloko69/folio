@@ -10,9 +10,9 @@ export const PREGUNTAS = {
   procesos: `# pulso:procesos
 $foto={ @(Get-CimInstance Win32_Process | Where-Object ProcessId -ne $PID | ForEach-Object { @{p=$_.ProcessId;n=$_.Name;r=$_.ExecutablePath;c=[double]$_.KernelModeTime+[double]$_.UserModeTime;d=[double]$_.ReadTransferCount+[double]$_.WriteTransferCount;m=[double]$_.WorkingSetSize} }) }
 $disco={ @(Get-CimInstance Win32_PerfRawData_PerfDisk_PhysicalDisk | Where-Object Name -ne '_Total' | ForEach-Object { @{n=$_.Name;q=[double]$_.PercentIdleTime;b=[double]$_.PercentIdleTime_Base} }) }
-$t=[Diagnostics.Stopwatch]::StartNew();$a=& $foto;$da=& $disco;$ta=$t.ElapsedMilliseconds
+$t=[Diagnostics.Stopwatch]::StartNew();$a=& $foto;$ta=$t.ElapsedMilliseconds;$da=& $disco
 Start-Sleep -Seconds 3
-$tb=$t.ElapsedMilliseconds;$b=& $foto;$db=& $disco
+$b=& $foto;$tb=$t.ElapsedMilliseconds;$db=& $disco
 $priv=@{};Get-CimInstance Win32_PerfRawData_PerfProc_Process | ForEach-Object { $priv[[string]$_.IDProcess]=[double]$_.WorkingSetPrivate }
 $nom=@{};foreach($r in ($b | ForEach-Object { $_.r } | Where-Object { $_ } | Sort-Object -Unique)){ $nom[$r]=[Diagnostics.FileVersionInfo]::GetVersionInfo($r).FileDescription }
 @{ms=$tb-$ta;antes=@($a);despues=@($b);discoAntes=@($da);discoDespues=@($db);privada=$priv;nombres=$nom} | ConvertTo-Json -Depth 4 -Compress`,
@@ -44,7 +44,7 @@ $t=@(foreach($f in @(Get-ChildItem -LiteralPath 'HKCU:\\Software\\Classes\\Local
   /* el registro donde Windows apunta lo que va lento al encender. Con PULSO_RUTA se lee de una copia */
   lentos: `# pulso:lentos
 $f=@{Id=100,101};if($env:PULSO_RUTA){ $f.Path=$env:PULSO_RUTA }else{ $f.LogName='${DIAG}' }
-try{ $e=@(Get-WinEvent -FilterHashtable $f -MaxEvents 200 -ErrorAction Stop | ForEach-Object { @{id=$_.Id;f=$_.TimeCreated.ToString('s');x=$_.ToXml()} });@{estado='bien';eventos=$e} | ConvertTo-Json -Depth 4 -Compress }
+try{ if(-not $env:PULSO_RUTA){ $null=Get-WinEvent -LogName $f.LogName -MaxEvents 1 -ErrorAction Stop };$e=@(Get-WinEvent -FilterHashtable $f -MaxEvents 200 -ErrorAction Stop | ForEach-Object { @{id=$_.Id;f=$_.TimeCreated.ToString('s');x=$_.ToXml()} });@{estado='bien';eventos=$e} | ConvertTo-Json -Depth 4 -Compress }
 catch{ $s='denegado';if($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*'){ $s='nada' };@{estado=$s;eventos=@()} | ConvertTo-Json -Compress }`,
 
   /* pide permiso con la ventana de Windows y copia ese registro. No cambia nada más */
@@ -93,7 +93,7 @@ export function entenderProcesos(texto, { nucleos = 1, propio = '' } = {}) {
     const a = antes.get(p.p), igual = a && a.n === p.n, dc = igual ? Math.max(0, p.c - a.c) : 0
     if (p.p === 0) { ocioso = dc; continue }
     suma += dc; const nombre = nombrar(p.n, p.r, v.nombres?.[p.r], propio), x = m.get(nombre) || { nombre, de: INTERNOS.has(nombre), rutas: [], n: 0, mem: 0, cpu: 0, disco: 0 }
-    x.n++; x.mem += v.privada?.[p.p] || p.m; x.cpu += dc / total * 100; x.disco += igual ? Math.max(0, p.d - a.d) / v.ms * 1000 : 0; if (p.r && !x.rutas.includes(p.r)) x.rutas.push(p.r); m.set(nombre, x)
+    x.n++; x.mem += v.privada?.[p.p] ?? p.m; x.cpu += dc / total * 100; x.disco += igual ? Math.max(0, p.d - a.d) / v.ms * 1000 : 0; if (p.r && !x.rutas.includes(p.r)) x.rutas.push(p.r); m.set(nombre, x)
   }
   const d0 = new Map(lista(v.discoAntes).map(d => [d.n, d])), disco = lista(v.discoDespues).map(d => { const a = d0.get(d.n), b = a && d.b - a.b; return b > 0 ? 100 - (d.q - a.q) / b * 100 : 0 })
   const pc = x => Math.min(100, Math.max(0, x))
@@ -111,6 +111,8 @@ export function entenderEquipo(texto) {
 export function entenderBateria(xml) {
   const b = /<Battery>[\s\S]*?<\/Battery>|<Battery\s[\s\S]*?<\/Battery>/.exec(xml || '')?.[0]; if (!b) return null
   const n = k => Number(new RegExp(`<${k}>\\s*(\\d+)`).exec(b)?.[1] || 0), de = n('DesignCapacity'), ahora = n('FullChargeCapacity')
+  const fabrica = new Set([...xml.matchAll(/<HistoryEntry\b[\s\S]*?(?:\/>|<\/HistoryEntry>)/g)].map(m => /DesignCapacity(?:=['"]|>)\s*(\d+)/.exec(m[0])?.[1]).filter(x => x > 0))
+  if (fabrica.size > 2) return null // la capacidad de fábrica no cambia: si cambia, el portátil se la inventa y la salud saldría siempre perfecta
   return de > 0 && ahora > 0 ? { salud: Math.min(100, Math.round(ahora / de * 100)), ciclos: n('CycleCount') } : null
 }
 export const bateria = (carpeta, signal) => new Promise(ok => {

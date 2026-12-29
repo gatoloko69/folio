@@ -1,6 +1,7 @@
 /* Prueba Pulso en un Windows de verdad, sin ventana: node modulos/pulso/diagnostico.mjs [--disco]
    Solo lee. No enseña rutas, ni nombres de programas o archivos: solo si contesta, cuánto tarda y cuántas cosas trae.
    Con --ver sale también la respuesta entendida, para mirarla en el propio equipo */
+import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import * as w from './windows.mjs'
@@ -20,4 +21,13 @@ await prueba('cambios', async () => { const c = w.entenderCambios(await pide('ca
 await prueba('piezas', async () => { const p = entenderPiezas(await pide('piezas')); return [p, p] })
 await prueba('raiz', async () => { const l = w.entenderRaiz(await pide('raiz', { ruta: raiz })); return [l.filter(a => /\.sys$/i.test(a.n)).map(a => [a.n, gb(a.b)]), l] })
 await prueba('sitios', async () => { const s = medirSitios({ papelera: raiz + '$Recycle.Bin', temp: os.tmpdir(), anterior: raiz + 'Windows.old' }), i = instaladores(path.join(os.homedir(), 'Downloads')); return [{ ...Object.fromEntries(Object.entries(s).map(([k, b]) => [k, gb(b)])), instaladores: i.n }, i] })
-if (process.argv.includes('--disco')) await prueba('disco', async () => { const r = medir(raiz), x = (await import('node:fs')).statfsSync(raiz); return [{ archivos: r.archivos, medidoGB: gb(r.bytes), usadoGB: gb((x.blocks - x.bfree) * x.bsize), cerradas: r.cerradas, nubeGB: gb(r.nube) }, culpables(r.arbol, { casa: os.homedir() })] })
+/* el módulo entero, con sus frases y consejos, sobre una carpeta temporal que se borra */
+await prueba('modulo', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pulso-')), f = n => path.join(dir, n + '.json'), s = { windows: true, carpeta: () => dir, leer: (n, d = null) => { try { return JSON.parse(fs.readFileSync(f(n), 'utf8')) } catch { return d } }, guardar: (n, v) => fs.writeFileSync(f(n), JSON.stringify(v)), avisar: () => {}, error: m => new Error(m), electron: { app: { getPath: () => path.join(os.homedir(), 'Downloads') } } }
+  const m = (await import('./sistema.mjs')).default(s)
+  try {
+    await m.hoy(); const a = await m.arranque(), g = await m.drivers(), k = await m.mejoras(), h = await m.contar(), corto = l => l.map(x => x.id.split(':')[0])
+    return [{ frases: corto(h.frases), mejoras: k.lista.map(x => [x.id.split(':')[0], x.dice]), permiso: a.permiso, diario: g.diario.length, aviso: m.aviso() }, { h, k }]
+  } finally { m.soltar(); fs.rmSync(dir, { recursive: true, force: true }) }
+})
+if (process.argv.includes('--disco')) await prueba('disco', async () => { const r = medir(raiz), x = fs.statfsSync(raiz); return [{ archivos: r.archivos, medidoGB: gb(r.bytes), usadoGB: gb((x.blocks - x.bfree) * x.bsize), cerradas: r.cerradas, nubeGB: gb(r.nube) }, culpables(r.arbol, { casa: os.homedir() })] })

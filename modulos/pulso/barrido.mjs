@@ -5,13 +5,15 @@ import path from 'node:path'
 import { parentPort, workerData, isMainThread } from 'node:worker_threads'
 const MB = 1048576, GB = 1073741824
 
+/** Windows da a veces un número de bloques imposible en archivos diminutos: nunca puede pasar del tamaño redondeado */
+export const ocupa = s => s.blocks ? Math.min(s.blocks, Math.ceil(s.size / 4096) * 8) * 512 : s.size
 export function medir(raiz, { avisar, saltar = [], cada = 250, minimo = 5 * MB, grande = 50 * MB } = {}) {
   const vistos = new Set(), cierre = new Set(saltar.map(s => path.join(raiz, s))), res = { archivos: 0, bytes: 0, cerradas: 0, nube: 0 }; let t = Date.now()
   /** lo que ocupa de verdad. Lo que solo está en OneDrive no ocupa, y un archivo con varios nombres se cuenta una vez */
   const pesa = (r, s) => {
     if (s.nlink > 1) { let k; try { const x = fs.lstatSync(r, { bigint: true }); k = x.dev + ':' + x.ino } catch {} if (k) { if (vistos.has(k)) return 0; vistos.add(k) } }
     if (s.blocks === 0 && s.size > 4096) { res.nube += s.size; return 0 }
-    return s.blocks ? s.blocks * 512 : s.size
+    return ocupa(s)
   }
   const baja = (dir, n) => {
     const c = { n, b: 0, f: 0, h: [] }; let l

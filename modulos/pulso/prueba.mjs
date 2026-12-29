@@ -4,7 +4,7 @@ import { PREGUNTAS, entenderProcesos, entenderEquipo, entenderBateria, entenderA
 import { medir, culpables, archivosGrandes, resumir, crecido, buscar, explicar } from './barrido.mjs'
 import { frases, veredicto, antesYahora, relacionar } from './frases.mjs'
 import { mejoras, conseguido, entenderPiezas, ganancia } from './mejoras.mjs'
-import { instaladores } from './barrido.mjs'
+import { instaladores, ocupa } from './barrido.mjs'
 import fs from 'fs'
 import path from 'path'
 const T = '/tmp/pulso', R = T + '/r', CASA = T + '/casa', D = '/tmp/fdata', GB = 1073741824, MB = 1048576
@@ -31,6 +31,8 @@ await paso('las preguntas no llevan comillas dobles ni órdenes que cambien nada
 await paso('procesos: junta, pone nombre y reparte', () => { const u = entenderProcesos(J(procesos), { nucleos: 4 }), c = u.programas[0]; return igual([Math.round(u.cpu), Math.round(u.disco), c.nombre, c.n, c.mem / MB, Math.round(c.cpu), c.disco], [30, 70, 'Google Chrome', 2, 2100, 20, 1e6]) })
 await paso('equipo: grados, y descarta los imposibles', () => igual([entenderEquipo(J(equipo)).grados, entenderEquipo(J(equipo)).grafica, entenderEquipo(J({ zonas: [{ t: 0, k: 0, l: 0 }] })).grados, entenderEquipo(J({ zonas: { t: 3700, l: 60 } })).frenado], [51, { nombre: 'Ejemplo 4000', grados: 48 }, null, true]))
 await paso('batería', () => igual([entenderBateria('<BatteryReport><Batteries><Battery><Id>x</Id><DesignCapacity>70000</DesignCapacity><FullChargeCapacity>49000</FullChargeCapacity><CycleCount>310</CycleCount></Battery></Batteries></BatteryReport>'), entenderBateria('<Batteries></Batteries>')], [{ salud: 70, ciclos: 310 }, null]))
+await paso('batería: si la capacidad de fábrica baila, no se inventa la salud', () => { const x = l => '<Battery><DesignCapacity>40000</DesignCapacity><FullChargeCapacity>40000</FullChargeCapacity></Battery><History>' + l.map(n => `<HistoryEntry DesignCapacity="${n}" FullChargeCapacity="${n}" />`).join('') + '</History>'; return igual([entenderBateria(x([40000, 40000, 40000])), entenderBateria(x([40000, 39000, 38000]))], [{ salud: 100, ciclos: 0 }, null]) })
+await paso('bloques imposibles de Windows', () => igual([ocupa({ size: 506, blocks: 138668625408 }), ocupa({ size: 10000, blocks: 24 }), ocupa({ size: 9000000, blocks: 800 })], [4096, 12288, 409600]))
 await paso('arranque: nombres, quitados y lo que gastan', () => { const l = entenderArranque(J(arranque)), u = entenderProcesos(J(procesos), { nucleos: 4 }).programas; igual(l.map(p => [p.nombre, p.activo]), [['Juegoteca', true], ['Charla', true], ['Microsoft Edge', true], ['Impresora fácil', false], ['Notas Rapidas', true]]); return igual(l.map(p => gasto(p, u)).map(m => m && m / MB), [420, 380, null, null, null]) })
 await paso('lo que va lento', () => { const v = entenderLentos(J({ estado: 'bien', eventos })); return igual([v.arranques[0].seg, v.programas.map(p => [p.nombre, p.seg, p.veces, p.windows])], [62, [['Juegoteca', 6.5, 2, false], ['Buscador de Windows', 4, 1, true]]]) })
 await paso('drivers: cambios, averías y sin los de Windows', () => { const a = entenderDrivers(J(drivers('30.0'))), b = entenderDrivers(J(drivers('31.0'))); igual(b.drivers.length, 2); igual(b.mal.map(m => m.nombre), ['Cámara Ejemplo']); return igual(compararDrivers(a.drivers, b.drivers), [{ nombre: 'Gráfica Ejemplo 4000', clase: 'Gráfica', de: '30.0', a: '31.0' }]) })

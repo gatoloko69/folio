@@ -19,10 +19,11 @@ Dice qué le pasa al portátil, con frases claras. Solo mira y avisa.
 
 ## Qué falta
 
-- **Sin probar en Windows:** todas las preguntas. Se ha comprobado que están bien escritas, pero las respuestas son ejemplos inventados.
+- **Probado en el Windows del dueño** el 29 de diciembre de 2026 con `diagnostico.mjs`, sin ventana. Falta probar allí la ventana y el permiso de administrador.
 - La temperatura es la de la placa, no la del procesador, y muchos portátiles no la dan. La de la gráfica solo sale con NVIDIA.
 - Un driver instalado a mano antes de usar Pulso puede no salir en el diario.
-- No se ha medido cuánto tarda en medir un disco de Windows entero.
+- Medir su disco (860.000 archivos) tarda unos dos minutos y medio.
+- Su portátil no dice la salud real de la batería: da como capacidad de fábrica la del momento. Pulso lo nota y no enseña el dato.
 
 ## Decisiones
 
