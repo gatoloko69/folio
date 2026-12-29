@@ -74,7 +74,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 |---|---|---|---|
 | 1 | Base | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | Hecha |
 | 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
-| 3 | Pulso | `modulos/pulso/` | Sin empezar. Es el siguiente |
+| 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Falta probarla en Windows |
 | 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
@@ -93,7 +93,7 @@ Ayuda a formatear el portátil sin perder nada. El dueño suele hacerlo una vez 
 El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 
 - **Pedido por el dueño:** control de los componentes y de los drivers.
-- **Propuesto:** salud con historial para comparar, «¿por qué va mal ahora?» y un diario de qué driver cambió y cuándo.
+- **Hecho y pendiente:** en `modulos/pulso/ESTADO.md`.
 - **Cuidado con:** no instala drivers por su cuenta. Leer la temperatura puede pedir permisos de administrador. No puede gastar memoria de fondo: el equipo tiene 8 GB.
 
 ### Imágenes

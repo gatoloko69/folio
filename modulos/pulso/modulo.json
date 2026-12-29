@@ -1,0 +1,15 @@
+{
+  "nombre": "Pulso",
+  "descripcion": "Te dice qué le pasa a tu portátil",
+  "icono": "activity",
+  "color": "#0b7f79",
+  "orden": 45,
+  "palabras": "portátil ordenador lento salud estado memoria ram disco temperatura procesos drivers rendimiento",
+  "avisa": true,
+  "acciones": [
+    { "clave": "hoy", "corto": "¿Cómo va?", "titulo": "¿Por qué va lento el portátil?", "descripcion": "Mira ahora mismo qué lo está frenando.", "palabras": "lento memoria ram procesador calor temperatura batería tarda colgado" },
+    { "clave": "disco", "corto": "Disco", "titulo": "Qué está llenando el disco", "descripcion": "Las carpetas que más ocupan y las que más crecen.", "palabras": "espacio lleno libre carpetas grandes ocupa liberar limpiar almacenamiento" },
+    { "clave": "arranque", "titulo": "Qué se abre al encender", "descripcion": "Los programas que arrancan solos.", "palabras": "inicio arranque encender tarda programas automático" },
+    { "clave": "drivers", "titulo": "Diario de drivers", "descripcion": "Qué driver cambió y cuándo.", "palabras": "controladores actualizar gráfica nvidia sonido wifi actualizaciones apagado" }
+  ]
+}

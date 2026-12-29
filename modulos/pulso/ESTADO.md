@@ -1,0 +1,32 @@
+# Pulso
+
+Dice qué le pasa al portátil, con frases claras. Solo mira y avisa.
+
+## Qué funciona
+
+- **Hoy:** compara dos momentos separados por 3 segundos y dice qué programa gasta memoria, procesador o disco. También calor, salud de la batería y del disco, días sin reiniciar, y una comparación con hace un mes.
+- **Disco:** mide todas las carpetas en un hilo aparte, con botón para parar. Señala las que llenan el disco, explica las conocidas y dice cuánto han crecido desde la medida anterior.
+- **Al encender:** los programas que se abren solos, lo que ocupan y, con permiso de administrador, lo que tardan.
+- **Drivers:** averías, lista y diario. Junta lo que Windows tiene apuntado con lo que Pulso ve cambiar. Si hubo un apagón, dice qué driver cambió en los tres días de antes.
+- **Tarjeta del inicio:** cuántas cosas hay que mirar. No pregunta nada a Windows.
+
+## Cómo está hecho
+
+- `windows.mjs`: las preguntas a Windows (`PREGUNTAS`) y cómo se entienden. `barrido.mjs`: medir el disco. `frases.mjs`: de números a frases. Los tres se prueban sin ventana.
+- Con el módulo cerrado no queda nada en marcha. Se mira al abrirlo o al pulsar el botón. Los drivers, como mucho cada 12 horas.
+- En las pruebas, un `powershell.exe` de mentira contesta con ejemplos. `FOLIO_PULSO_WINDOWS`, `FOLIO_PULSO_RAIZ` y `FOLIO_PULSO_EJEMPLO` son solo para eso.
+
+## Qué falta
+
+- **Sin probar en Windows:** todas las preguntas. Se ha comprobado que están bien escritas, pero las respuestas son ejemplos inventados.
+- La temperatura es la de la placa, no la del procesador, y muchos portátiles no la dan. La de la gráfica solo sale con NVIDIA.
+- Un driver instalado a mano antes de usar Pulso puede no salir en el diario.
+- No se ha medido cuánto tarda en medir un disco de Windows entero.
+
+## Decisiones
+
+- Del dueño, 29 de diciembre de 2026: frases en vez de gráficas raras, y avisar sin borrar nada por su cuenta.
+- No cierra programas ni quita nada del arranque: abre la pantalla de Windows donde se hace.
+- El permiso de administrador se pide solo al pulsar el botón, y solo para que `wevtutil` de Windows copie su registro de arranques. La copia se borra al leerla.
+- Las carpetas se abren, pero los archivos solo se señalan: así nunca se ejecuta nada sin querer.
+- No dice que un driver sea antiguo o malo solo por su fecha.
