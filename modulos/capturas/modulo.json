@@ -1,0 +1,15 @@
+{
+  "nombre": "Capturas",
+  "descripcion": "Recorta la pantalla, señala y tapa datos",
+  "icono": "camera",
+  "color": "#a8476a",
+  "orden": 42,
+  "mini": "sistema",
+  "palabras": "captura pantallazo recorte pantalla screenshot flecha tapar ocultar datos atajo",
+  "avisa": false,
+  "acciones": [
+    { "clave": "ahora", "corto": "Capturar", "titulo": "Capturar la pantalla", "descripcion": "Folio se aparta y eliges el trozo.", "palabras": "pantallazo recorte captura" },
+    { "clave": "espera", "titulo": "Capturar en 3 segundos", "descripcion": "Para que te dé tiempo a abrir un menú.", "icono": "timer", "palabras": "retraso temporizador menú captura" },
+    { "clave": "atajo", "titulo": "Atajo para capturar", "descripcion": "Unas teclas que funcionan aunque Folio esté cerrado.", "icono": "keyboard", "palabras": "teclas teclado windows activar" }
+  ]
+}
