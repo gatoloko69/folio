@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.17.0, con la base de módulos, Renacer, Imágenes, Botón derecho y Pulso · **Actualizado:** 29 de diciembre de 2026
+**Versión entregada:** 2.18.0, con la base de módulos, Renacer, Imágenes, Botón derecho y Pulso · **Actualizado:** 29 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -29,7 +29,7 @@ Cuatro partes que hablan entre sí:
 | Inicio | `ui/home.js`, `src/thumb.mjs` (miniaturas) | `inicio` |
 | PDF | `ui/editor.js`, `src/convert.mjs` | `pdf-herramientas`, `pdf-imagenes` |
 | Word | `ui/doc.html`, `ui/doc.js`, `ui/doc-pre.js`, `ui/doc.css` | `word-escribir`, `word-foco`, `word-teclas` |
-| Excel | `ui/sheets.js`, `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos` |
+| Excel | `ui/sheets.js`, `ui/barra.js` (la barra de botones), `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos`, `barra-excel` |
 | Plantillas de Word | `ui/templates.js`, `src/template.mjs`, `assets/plantillas/` | `plantillas-y-recetas` |
 | Recetas | `ui/recipes.js` | `plantillas-y-recetas` |
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
@@ -55,6 +55,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 
 - **PDF:** leer, corregir texto e imágenes, comentar, firmar, ordenar páginas, unir, dividir, comprimir, convertir, reconocer texto, censurar y poner contraseña.
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
+- **Barra de Excel:** una sola fila. Lo de cada día a la vista, «Herramientas» con las de Folio y «Más» con las 55 del motor. Lo que no cabe se esconde solo, pero sigue en esos menús. Las órdenes se piden a Univer por su nombre (`tool`, en `ui/hoja.js`): si una versión nueva trae otra herramienta, `barra-excel` avisa.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
