@@ -32,6 +32,7 @@ Retoca una foto o edita muchas a la vez. Todo se hace en el ordenador, sin inter
 
 ## Decisiones
 
+- Copiar y pegar usa el portapapeles nuevo de Electron 45 y, si no está, el de antes. Las fotos se convierten a archivo en el obrero (`aArchivo`): hacerlo en la ventana podía tardar 5 segundos.
 - Las HEIC se leen en la parte de sistema, en un ayudante aparte, porque la ventana tiene bloqueado lo que necesita el lector (y ese bloqueo no se abre). Llegan a la pantalla como PNG sin comprimir, que lleva dentro el perfil de color y los datos. Van de una en una para no llenar la memoria.
 - El dueño pidió un estilo Photoshop, más limpio y claro, y un «imgbump» para muchas fotos. Se ha entendido como BIMP, el complemento de GIMP.
 - En grupo nunca se escribe sobre un original ni sobre otro archivo: van a «Editadas» o a la carpeta elegida, y si el nombre existe se añade (2).

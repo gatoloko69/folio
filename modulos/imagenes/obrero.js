@@ -46,6 +46,7 @@ const HACE = {
   sanar: a => sanar(a.datos, a.w, a.h, a.m),
   async mini({ bytes, lado = 320 }) { const b = await abre(bytes), k = Math.min(1, lado / Math.max(b.width, b.height)), [c, x] = lienzo(b.width * k, b.height * k); x.drawImage(b, 0, 0, c.width, c.height); const e = leerExif(new Uint8Array(bytes)), r = { bm: c.transferToImageBitmap(), w: b.width, h: b.height, ubicacion: !!e?.ubicacion, fecha: e?.fecha || null }; b.close(); return r },
   async marca({ bytes }) { marca?.close(); marca = bytes ? await abre(bytes) : null },
+  async codificar({ bm, type, quality }) { const c = new OffscreenCanvas(bm.width, bm.height); c.getContext('2d').drawImage(bm, 0, 0); bm.close(); return { blob: await c.convertToBlob({ type, quality }) } },
   procesar, vaciar: () => guardado.clear()
 }
 self.onmessage = async ({ data: { id, fn, a } }) => {

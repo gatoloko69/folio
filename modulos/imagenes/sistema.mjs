@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { leerHeic, esHeic } from './heic.mjs'
 const FOTO = /\.(jpe?g|jfif|png|webp|gif|bmp|avif|hei[cf])$/i, SALE = /\.(jpe?g|jfif|png|webp|gif|bmp|avif)$/i, PROY = /\.foliofoto$/i, LISTA = ['jpg', 'jpeg', 'jfif', 'png', 'webp', 'gif', 'bmp', 'avif', 'heic', 'heif'], TOPE = 400e6
 export default s => {
-  const { dialog, clipboard, nativeImage, shell, BrowserWindow, app } = s.electron, zip = () => createRequire(import.meta.url)('jszip'), ventana = () => BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find(w => w.isVisible()) || null
+  const { dialog, clipboard, ClipboardItem, nativeImage, shell, BrowserWindow, app } = s.electron, zip = () => createRequire(import.meta.url)('jszip'), ventana = () => BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find(w => w.isVisible()) || null
   const REC = path.join(s.carpeta(), 'recuperar.foliofoto'), recientes = () => s.leer('recientes', []).filter(f => fs.existsSync(f)), usadas = new Set()
   const apunta = f => s.guardar('recientes', [f, ...recientes().filter(x => x !== f)].slice(0, 8))
   const fallo = (e, f) => { throw s.error(e.code === 'ENOSPC' ? 'No queda sitio en el disco.' : ['EPERM', 'EACCES', 'EBUSY', 'EROFS'].includes(e.code) ? `No se puede guardar en «${path.basename(f)}». Puede estar abierto en otro programa o ser una carpeta protegida.` : e.code === 'ENOENT' ? 'Esa carpeta ya no está.' : e.message) }
@@ -34,7 +34,12 @@ export default s => {
     async guardar({ ruta, bytes }) { if (!SALE.test(ruta)) throw s.error('Formato no permitido.'); if (fs.existsSync(ruta)) copia(ruta); await escribe(ruta, bytes); usadas.add(ruta); apunta(ruta); return bytes.length },
     async guardarProyecto({ ruta, ...p }) { if (!PROY.test(ruta)) throw s.error('Formato no permitido.'); const b = await empaqueta(p); if (fs.existsSync(ruta)) copia(ruta); await escribe(ruta, b); usadas.add(ruta); apunta(ruta); return b.length },
     recuperar: () => desempaqueta(REC), async apartar(p) { await escribe(REC, await empaqueta(p)) }, olvidar: () => fs.rmSync(REC, { force: true }),
-    copiar: b => { clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(b))) }, pegar: () => { const i = clipboard.readImage(); return i.isEmpty() ? null : i.toPNG() },
+    /** El portapapeles cambió en Electron 45. Quien no haya vuelto a hacer «npm install» sigue con el de antes */
+    async copiar(b) { if (clipboard.writeImage) return clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(b))); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([b], { type: 'image/png' }) })]) },
+    async pegar() {
+      if (clipboard.readImage) { const i = clipboard.readImage(); return i.isEmpty() ? null : i.toPNG() }
+      for (const i of await clipboard.read()) { const t = i.types.includes('image/png') ? 'image/png' : i.types.find(t => t.startsWith('image/')); if (t) { const b = new Uint8Array(await (await i.getType(t)).arrayBuffer()); if (b.length) return b } } return null
+    },
     ensenar: f => { if (usadas.has(f)) { fs.statSync(f).isDirectory() ? shell.openPath(f) : shell.showItemInFolder(f) } },
     /* ---------- muchas fotos ---------- */
     async listar(rutas) { const o = [], otras = []; for (const r of rutas) { try { if ((await fs.promises.stat(r)).isDirectory()) { for (const n of (await fs.promises.readdir(r)).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))) if (FOTO.test(n)) o.push(path.join(r, n)) } else (FOTO.test(r) ? o : otras).push(r) } catch { otras.push(r) } } const l = []; for (const f of [...new Set(o)].slice(0, 5000)) { try { l.push({ ruta: f, bytes: (await fs.promises.stat(f)).size }) } catch { otras.push(f) } } return { fotos: l, otras } },
