@@ -63,10 +63,15 @@ export function rank(list, q) {
   const some = list.map(i => { const h = use.filter(w => w.length > 2 && score(i, false, [w]) < Infinity); return [h.length, h.length ? score(i, false, h) : 0, i] }).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1] - b[1])
   return Object.assign(some.slice(0, 6).map(x => x[2]), { near: true })
 }
-let cmd
+let cmd, opening = false
 export async function palette(first) {
-  if (cmd || !$('#modal').hidden) return; closeMenu(); await app.finish()
-  const SHEETS = await call('sheetTpls').catch(() => []); S.templates = await call('tplList').catch(() => [])
+  if (cmd || opening || !$('#modal').hidden) return; closeMenu(); opening = true
+  // mientras se prepara, lo que se teclee se guarda para el buscador: si no, cada letra abriría otro
+  let typed = typeof first === 'string' ? first : '', off = false, SHEETS
+  const hear = e => { if (e.ctrlKey || e.altKey || e.metaKey) return; if (e.key === 'Escape') off = true; else if (e.key === 'Backspace') typed = typed.slice(0, -1); else if (e.key.length === 1) typed += e.key; else return; e.preventDefault(); e.stopImmediatePropagation() }
+  addEventListener('keydown', hear, true)
+  try { await app.finish(); SHEETS = await call('sheetTpls').catch(() => []); S.templates = await call('tplList').catch(() => []) } finally { opening = false; removeEventListener('keydown', hear, true) }
+  if (off) return
   const before = document.activeElement, all = [...actions(), ...SHEETS.map(n => ({ icon: 'table', t: 'Plantilla de Excel: ' + n, k: { 'Mi dinero': 'gastos ingresos presupuesto ahorro', 'Proyectos': 'negocio inversion beneficio', 'Clientes y cobros': 'facturas deben' }[n] || '', d: 'Abre una hoja nueva ya montada.', run: () => app.sheetFrom(n) }))]; let list = [], n = 0
   const q = el('input', { type: 'text', placeholder: '¿Qué quieres hacer?', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'cl', 'aria-label': 'Buscar una acción', spellcheck: false }), box = el('div', { id: 'cl', role: 'listbox' }), hint = el('p', { className: 'near', hidden: true, role: 'status', textContent: 'No hay nada exacto. Quizá buscas esto:' })
   const close = () => { cmd.remove(); cmd = null; before?.focus?.(); if (['doc', 'sheet'].includes(S.cur?.kind)) app.docFocus() }
@@ -81,7 +86,7 @@ export async function palette(first) {
   cmd = el('div', { id: 'cmd', onpointerdown: e => { if (e.target === cmd) close() } }, el('div', { className: 'cb', role: 'dialog', 'aria-label': 'Buscar una acción' }, el('label', { html: ic('search') }, q), hint, box))
   q.oninput = draw
   q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'k')) { e.preventDefault(); close() } else if (e.key === 'Enter') { e.preventDefault(); if (list[n]) run(list[n]) } else if (['ArrowDown', 'ArrowUp'].includes(e.key) && list.length) { e.preventDefault(); n = (n + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; mark() } else if (e.key === 'Tab') e.preventDefault() }
-  document.body.append(cmd); if (typeof first === 'string') q.value = first; draw(); q.focus()
+  document.body.append(cmd); q.value = typed; draw(); q.focus()
 }
 export const paletteOpen = () => !!cmd
 /* ---------- soltar varios archivos ---------- */

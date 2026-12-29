@@ -241,11 +241,12 @@ function backup(f) {
 }
 const lnk = () => path.join(app.getPath('desktop'), 'Folio.lnk')
 const canIcon = () => (process.platform === 'win32' || !!process.env.FOLIO_ICON_TEST) && !app.isPackaged && !fs.existsSync(lnk())
-/* los accesos directos de esta carpeta que ya existían (escritorio y barra) pasan al icono nuevo. Va con otro nombre de archivo porque Windows recuerda el dibujo del anterior */
+/* los accesos directos de esta carpeta que ya existían (escritorio, barra y «Enviar a») pasan al icono nuevo. Va con otro nombre de archivo porque Windows recuerda el dibujo del anterior */
+const deEnviar = () => { const d = path.join(app.getPath('appData'), 'Microsoft/Windows/SendTo'); try { return fs.readdirSync(d).filter(n => /^Folio - .+\.lnk$/.test(n)).map(n => path.join(d, n)) } catch { return [] } }
 const ponIcono = () => {
-  for (const f of [lnk(), path.join(app.getPath('appData'), 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Folio.lnk')]) try {
+  for (const f of [lnk(), path.join(app.getPath('appData'), 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Folio.lnk'), ...deEnviar()]) try {
     if (!fs.existsSync(f)) continue
-    const l = shell.readShortcutLink(f), mio = (l.args || '').replace(/"/g, '').toLowerCase() === __dirname.toLowerCase()
+    const l = shell.readShortcutLink(f), args = (l.args || '').replace(/"/g, '').toLowerCase(), yo = __dirname.toLowerCase(), mio = args === yo || args.startsWith(yo + ' --folio=')
     if (mio && l.icon !== A('folio2.ico')) shell.writeShortcutLink(f, 'update', { target: l.target, icon: A('folio2.ico'), iconIndex: 0 })
   } catch {}
 }
