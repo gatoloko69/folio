@@ -182,3 +182,12 @@ body.tuning #chrome{padding-right:0}body.tuning #modes,body.tuning #ribbon{margi
 #tune .sbt{margin:14px 0 6px;font-weight:560}
 /* módulos: cada uno pone lo suyo en su estilo.css */
 #mod>.mdc{flex:1;min-width:0;overflow:auto;padding:calc(var(--top) + 16px) 22px 22px}
+/* barra de Excel (ui/barra.js) */
+#xbar{display:flex;align-items:center;gap:1px;min-width:0;flex:0 1 auto;overflow:hidden}#xbar .rb{flex:none;gap:3px;height:32px;padding:0 6px}#xbar .xk{gap:6px;padding:0 8px}#xbar .xoff{display:none}#xbar .rb.on{background:var(--tint)}
+#xbar>i{width:1px;height:20px;flex:none;background:var(--line);margin:0 3px}#xbar .xv{overflow:hidden;text-overflow:ellipsis;text-align:left;flex:1}#xbar .xfont{width:80px}#xbar .xsize{width:44px}#xbar .xnf{width:80px}
+#xbar .xcol{position:relative}#xbar .xcol .ic:first-child{margin-top:-4px}#xbar .xcol:before{content:"";position:absolute;left:7px;bottom:4px;width:15px;height:3px;border-radius:2px;background:var(--xc);box-shadow:0 0 0 .5px var(--line)}
+.xpop{z-index:59;outline:0}.xpop button>span{flex:1;white-space:nowrap}.xpop button.on{background:var(--tint);color:var(--tint-ink)}.xpop button:disabled{opacity:.36}.xpop small{color:var(--soft);margin-left:18px}.xpop .xsub>.ic:last-child{width:13px;height:13px;color:var(--soft)}
+.xall{display:flex;gap:6px;padding:12px;max-width:calc(100vw - 16px)}.xall section{width:204px;flex:0 1 auto;min-width:0}.xall h4{margin:0 0 4px 9px;font-size:12px;font-weight:650;color:var(--soft)}.xall button+h4{margin-top:12px}.xall button{height:30px;padding:0 8px;gap:9px}.xall button>span{overflow:hidden;text-overflow:ellipsis}.xall .ic{width:16px;height:16px;flex:none}
+.xsw{display:grid;grid-template-columns:repeat(8,24px);gap:5px;padding:8px 9px}.xpop .xsw button{width:24px;height:24px;padding:0;border-radius:7px;box-shadow:inset 0 0 0 1px #0000002b}.xpop .xsw button.on,.xpop .xsw button:focus-visible{outline:2px solid var(--act);outline-offset:1px}
+.xother,.xnum{display:flex;align-items:center;gap:10px;padding:6px 10px}.xnum input{width:76px;height:29px;padding:0 7px}.xln{display:flex;gap:8px;padding:6px 8px 8px}.xln select{flex:1;height:31px}.xother input,.xln input{width:34px;height:29px;padding:2px;flex:none}.x2{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:1180px){.xall{gap:2px;padding:10px 8px}.xall section{width:182px}.xall button{height:28px;padding:0 6px;gap:7px;font-size:12.5px}}
