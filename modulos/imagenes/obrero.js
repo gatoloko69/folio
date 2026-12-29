@@ -28,7 +28,7 @@ async function procesar({ bytes, ext, r, giro = 0 }) {
   const g = (giro % 4 + 4) % 4; if (g % 2) [w, h] = [h, w]
   let rx = 0, ry = 0, rw = w, rh = h, W = w, H = h; const R = r.recorte || {}
   if (R.modo === 'recortar' || R.modo === 'borde') { let [a, b] = R.prop.split(':').map(Number); if (R.girar !== false && a !== b && (w > h) !== (a > b)) [a, b] = [b, a]; const p = a / b; if (R.modo === 'recortar') { if (w / h > p) { rw = h * p; rx = (w - rw) / 2 } else { rh = w / p; ry = (h - rh) / 2 } W = rw; H = rh } else if (w / h > p) H = w / p; else W = h * p }
-  const [fw, fh] = medida(W, H, r.tam), k = fw / W, f = r.salida.formato === 'igual' ? (/^jpe?g|jfif$/.test(ext) ? 'jpg' : ext === 'webp' ? 'webp' : 'png') : r.salida.formato
+  const [fw, fh] = medida(W, H, r.tam), k = fw / W, f = r.salida.formato === 'igual' ? (/^(jpe?g|jfif|hei[cf])$/.test(ext) ? 'jpg' : ext === 'webp' ? 'webp' : 'png') : r.salida.formato
   ;[c, x] = lienzo(rw * k, rh * k); x.save(); x.scale(k, k); x.translate(-rx, -ry); x.translate(w / 2, h / 2); x.rotate(g * Math.PI / 2); x.drawImage(bm, -bm.width / 2, -bm.height / 2); x.restore(); bm.close()
   let aj = r.aj || {}
   if (r.auto || !nada(aj)) { const d = x.getImageData(0, 0, c.width, c.height); if (r.auto) { const z = automatico(d.data); aj = { ...aj }; for (const [n, v] of Object.entries(z)) aj[n] = (aj[n] || 0) + v } ajustar(d.data, c.width, c.height, aj); x.putImageData(d, 0, 0) }

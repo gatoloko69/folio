@@ -63,6 +63,7 @@ function imagesToPdf(items, { size = 'auto', margin = 0 } = {}) {
   return out
 }
 function rawOpen(bytes, name, password) {
+  if (/\.hei[cf]$/i.test(name)) throw new UserError('heic', 'Las fotos de iPhone se abren en Imágenes. Guárdala ahí como JPG y ya podrás usarla en un PDF.')
   if (IMG.test(name)) return imagesToPdf([bytes])
   let d
   try { d = mu.Document.openDocument(bytes, /\.pdf$/i.test(name) ? 'application/pdf' : name) }

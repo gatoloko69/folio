@@ -1,4 +1,4 @@
-FOLIO 2.13 - Word, Excel y PDF en el mismo sitio
+FOLIO 2.15 - Word, Excel y PDF en el mismo sitio
 
 SI YA TENIAS FOLIO
 1. Cierra Folio.
@@ -18,3 +18,4 @@ Componentes: SuperDoc (AGPL-3.0; su motor @superdoc/docx-engine tiene licencia p
 MuPDF (AGPL-3.0), Tesseract.js, docx, JSZip y Electron. Se descargan de sus fuentes oficiales.
 La hoja de calculo usa Univer (Apache 2.0) y ExcelJS (MIT), que ya vienen incluidos:
 mira ui/vendor/LICENCIAS.txt.
+Las fotos de iPhone se leen con libheif y libde265 (LGPL-3.0), en modulos/imagenes/heif.
