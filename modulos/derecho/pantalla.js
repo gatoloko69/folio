@@ -14,11 +14,12 @@ export async function abrir(f) {
     caja.replaceChildren(el('div', { className: 'dto' },
       el('section', { className: 'panel diz' }, el('h1', { textContent: 'Folio en el botón derecho' }), el('p', { className: 'dsu', textContent: 'Señala unos archivos en tu carpeta, elige qué hacer y sigue con lo tuyo. No hace falta abrir Folio.' }),
         el('ul', { className: 'dli' }, ...ORDENES.map(o => el('li', {}, el('span', { className: 'mic', html: ic(o.icono) }), el('span', { className: 'dtx' }, el('b', { textContent: o.titulo }), el('small', { textContent: o.texto })), el('button', { type: 'button', className: 'btn', textContent: 'Usar ahora', title: `${o.titulo}: elegir archivos`, onclick: seguro(() => usar(o.clave)) }), el('input', { type: 'checkbox', className: 'sw', checked: e.puestas.includes(o.clave), disabled: !e.puede, 'aria-label': `${o.titulo} en el botón derecho`, onchange: x => seguro(() => pon([o], x.target.checked))() })))),
-        !e.puede ? el('p', { className: 'dno', textContent: 'El botón derecho solo se puede cambiar en Windows. «Usar ahora» funciona igual.' }) : n < ORDENES.length ? el('button', { type: 'button', className: 'btn pri', textContent: n ? 'Poner las que faltan' : 'Ponerlas todas', onclick: seguro(todas) }) : el('p', { className: 'dno', textContent: 'Puestas las cuatro. Apágalas aquí cuando quieras y desaparecen de Windows.' })),
-      el('section', { className: 'panel dde' }, el('h2', { textContent: 'Dónde aparecen' }), menu(), el('ol', { className: 'dpa' },
-        paso('1', 'La primera vez, pulsa el botón derecho sobre un archivo, elige ', fuerte('Personalizar menú'), ' y enciende ', fuerte('Enviar a'), '.'),
-        paso('2', 'Desde entonces: selecciona los archivos, botón derecho, ', fuerte('Enviar a'), ' y la orden de Folio.')),
-      el('p', { className: 'dno' }, '¿No ves «Personalizar menú»? Mantén pulsada la tecla ', fuerte('Mayús'), ' mientras pulsas el botón derecho: ahí también está «Enviar a».'),
+        !e.puede ? el('p', { className: 'dno', textContent: 'El botón derecho solo se puede cambiar en Windows. «Usar ahora» funciona igual.' }) : n < ORDENES.length ? el('button', { type: 'button', className: 'btn pri', textContent: n ? 'Poner las que faltan' : 'Ponerlas todas', onclick: seguro(todas) }) : el('p', { className: 'dsi', role: 'status', html: ic('circle-check') + '<span><b>Ya está puesto en Windows.</b> No tienes que hacer nada más aquí. Si alguna te sobra, apágala.</span>' })),
+      el('section', { className: 'panel dde' }, el('h2', { textContent: n ? 'Cómo se usa' : 'Dónde aparecerán' }), menu(), el('ol', { className: 'dpa' },
+        paso('1', 'En tu carpeta, selecciona uno o varios archivos.'),
+        paso('2', 'Mantén pulsada la tecla ', fuerte('Mayús'), ' y pulsa el botón derecho.'),
+        paso('3', 'Elige ', fuerte('Enviar a'), ' y la orden de Folio.')),
+      el('p', { className: 'dno' }, 'Para no usar Mayús: botón derecho, ', fuerte('Personalizar menú'), ' y enciende ', fuerte('Enviar a'), '. Se hace una sola vez, y solo si tu Windows lo trae.'),
       el('p', { className: 'dno', textContent: 'Si son cientos de archivos, envía la carpeta entera en vez de seleccionarlos uno a uno.' }))))
   }
   pinta()
