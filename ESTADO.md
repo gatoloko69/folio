@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.10.0, con la base de módulos, Renacer e Imágenes · **Actualizado:** 28 de diciembre de 2026
+**Versión entregada:** 2.11.0, con la base de módulos, Renacer, Imágenes y Botón derecho · **Actualizado:** 29 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -76,6 +76,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
 | 3 | Pulso | `modulos/pulso/` | Sin empezar. Es el siguiente |
 | 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Falta probarla en Windows |
+| 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
@@ -102,13 +103,18 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 - **Hecho y pendiente:** en `modulos/imagenes/ESTADO.md`.
 - **Cuidado con:** quitar el fondo de cualquier foto sigue sin hacerse. Sin internet irá lento en su equipo: hay que medirlo antes de prometerlo.
 
+### Botón derecho
+
+- **Pedido por el dueño:** unir, reducir o quitar el fondo desde la carpeta, sin abrir Folio antes.
+- **Hecho y pendiente:** en `modulos/derecho/ESTADO.md`.
+
 ## Cómo añadir un módulo
 
 ```
 node tools/nuevo-modulo.mjs pulso "Pulso" "Qué hace, en una frase"
 ```
 
-Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
+Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Con `"mini": true` y un `mini.js`, puede tener una ventana pequeña propia (mira Botón derecho). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
 
 **Si es una herramienta de Word, Excel o PDF**, no un módulo:
 
