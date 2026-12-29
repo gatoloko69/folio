@@ -1,9 +1,9 @@
 /* La ventana pequeña que sale al elegir una orden en el botón derecho: la lista, una o dos opciones y un botón */
-import { orden, NIVELES, RARA, destino } from './ordenes.js'
+import { orden, NIVELES, destino } from './ordenes.js'
 import { obrero } from '../imagenes/obra.js'
 const num = n => n.toLocaleString('es-ES'), son = (n, uno, mas) => `${num(n)} ${n === 1 ? uno : mas}`, LETRA = { pdf: ['pdf', 'P'], word: ['word', 'W'], excel: ['excel', 'X'], ppt: ['ppt', 'P'], foto: ['foto', 'F'] }
 export async function abrir(f) {
-  const { el, ic, esc, sistema, caja, base, stem, size } = f, o = orden(f.orden), fotos = f.otro('imagenes'), ext = p => (/\.([^.]+)$/.exec(p)?.[1] || '').toLowerCase()
+  const { el, ic, esc, sistema, caja, base, stem, size } = f, o = orden(f.orden), fotos = f.otro('imagenes'), lee = async ruta => (await fotos('leer', ruta)).bytes, ext = p => (/\.([^.]+)$/.exec(p)?.[1] || '').toLowerCase()
   let lista = [], no = [], nivel = localStorage.getItem('derecho-nivel') || 'medio', tol = 18, parar = false, trabaja = false, elegida = null, taller = null, turno = 0; if (!NIVELES[nivel]) nivel = 'medio'
   const pide = (fn, a, t) => (taller ||= obrero()).pide(fn, a, t)
   const bot = (texto, pulsar, clase = '', icono) => el('button', { type: 'button', className: 'btn ' + clase, html: (icono ? ic(icono) : '') + `<span>${esc(texto)}</span>`, onclick: () => Promise.resolve().then(pulsar).catch(f.error) })
@@ -14,9 +14,10 @@ export async function abrir(f) {
 
   /* ---------- la lista ---------- */
   const filas = el('ol', { className: 'mli panel', tabIndex: -1 }), opciones = el('div', { className: 'mop' }), aviso = el('p', { className: 'mav', hidden: true })
-  const mira = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) { mira.unobserve(x.target); mini(lista.find(p => p.fila === x.target)) } }, { root: filas, rootMargin: '120px' })
-  /** La miniatura se pide solo al verse. Si no se puede leer, se dirá al trabajar */
-  async function mini(p) { if (!p || p.tipo !== 'foto') return; try { const b = await sistema('leer', p.ruta), m = await pide('mini', { bytes: b.buffer, lado: 88 }, [b.buffer]), c = el('canvas', { width: m.bm.width, height: m.bm.height }); c.getContext('2d').drawImage(m.bm, 0, 0); m.bm.close(); p.fila.querySelector('.mmi').replaceChildren(c) } catch {} }
+  const mira = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) { mira.unobserve(x.target); cola.push(lista.find(p => p.fila === x.target)); saca() } }, { root: filas, rootMargin: '120px' })
+  /** La miniatura se pide solo al verse, y de una en una: las de iPhone cuestan y no deben retrasar el trabajo. Si no se puede leer, se dirá al trabajar */
+  const cola = []; let sacando = false; async function saca() { if (sacando) return; sacando = true; while (cola.length && !trabaja) await mini(cola.shift()); cola.length = 0; sacando = false }
+  async function mini(p) { if (!p || p.tipo !== 'foto') return; try { if (p.mini) return p.fila.querySelector('.mmi').replaceChildren(p.mini); const b = await lee(p.ruta), m = await pide('mini', { bytes: b.buffer, lado: 88 }, [b.buffer]), c = el('canvas', { width: m.bm.width, height: m.bm.height }); c.getContext('2d').drawImage(m.bm, 0, 0); m.bm.close(); p.mini = c; p.fila.querySelector('.mmi').replaceChildren(c) } catch {} }
   const mueve = (p, d) => { const i = lista.indexOf(p), j = i + d; if (j < 0 || j >= lista.length) return; lista.splice(i, 1); lista.splice(j, 0, p); ordena(); p.fila.querySelector(d < 0 ? '.sube' : '.baja').focus(); p.fila.scrollIntoView({ block: 'nearest' }) }
   const ordena = () => { filas.append(...lista.map(p => p.fila)); lista.forEach((p, i) => { p.fila.querySelector('.sube') && (p.fila.querySelector('.sube').disabled = !i, p.fila.querySelector('.baja').disabled = i === lista.length - 1) }) }
   let lleva = null
@@ -38,7 +39,7 @@ export async function abrir(f) {
   /* ---------- quitar el fondo: se ve antes de guardar ---------- */
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
   async function sinFondo(ruta, lado = 0) {
-    const b = await sistema('leer', ruta); let bm; try { bm = await createImageBitmap(new Blob([b])) } catch { throw new Error('No se puede leer esta foto. Puede estar dañada.') }
+    const b = await lee(ruta); let bm; try { bm = await createImageBitmap(new Blob([b])) } catch { throw new Error('No se puede leer esta foto. Puede estar dañada.') }
     const k = Math.min(1, lado ? lado / Math.max(bm.width, bm.height) : 1, Math.sqrt(64e6 / (bm.width * bm.height))), c = lienzo(Math.max(1, Math.round(bm.width * k)), Math.max(1, Math.round(bm.height * k))), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, c.width, c.height); bm.close()
     const d = x.getImageData(0, 0, c.width, c.height).data, m = await pide('fondo', { datos: d, w: c.width, h: c.height, tol }, [d.buffer]); let n = 0; const q = new ImageData(c.width, c.height); for (let i = 0; i < m.length; i++) if (m[i]) { q.data[i * 4 + 3] = 255; n++ }
     const l = lienzo(c.width, c.height); l.getContext('2d').putImageData(q, 0, 0); x.globalCompositeOperation = 'destination-out'; x.filter = 'blur(0.8px)'; x.drawImage(l, 0, 0); return { c, parte: n / m.length }
@@ -62,13 +63,13 @@ export async function abrir(f) {
   }
 
   /* ---------- el trabajo ---------- */
-  const enJpg = async p => { const b = await sistema('leer', p.ruta); return (await pide('procesar', { bytes: b.buffer, ext: ext(p.ruta), r: { salida: { formato: 'jpg', calidad: 92 }, datos: 'nada' } }, [b.buffer])).bytes }
+  const enJpg = async p => { const b = await lee(p.ruta); return (await pide('procesar', { bytes: b.buffer, ext: ext(p.ruta), r: { salida: { formato: 'jpg', calidad: 92 }, datos: 'nada' } }, [b.buffer])).bytes }
   const escribe = async (p, d, extension, bytes) => { const r = await fotos('escribirFoto', { de: p.ruta, carpeta: await sistema('sitio', { ruta: p.ruta, sub: d.sub }), nombre: stem(p.ruta) + d.cola, ext: extension, bytes, fecha: true }); await sistema('apuntar', r.ruta); return { ruta: r.ruta, bytes: bytes.length } }
   const HACE = {
-    pdf: async (p, d) => sistema('pasar', { ruta: p.ruta, sub: d.sub, ...(RARA.test(p.ruta) ? { jpg: await enJpg(p) } : {}) }),
+    pdf: async (p, d) => sistema('pasar', { ruta: p.ruta, sub: d.sub, ...(p.rara ? { jpg: await enJpg(p) } : {}) }),
     async reducir(p, d) {
       const v = NIVELES[nivel]; if (p.tipo === 'pdf') return sistema('reducirPdf', { ruta: p.ruta, clave: p.clave, nivel: v.pdf, ...d })
-      const b = await sistema('leer', p.ruta), r = await pide('procesar', { bytes: b.buffer, ext: ext(p.ruta), r: { tam: { modo: 'largo', v: v.lado }, salida: { formato: ext(p.ruta) === 'avif' ? 'jpg' : 'igual', calidad: v.calidad }, datos: 'sinlugar' } }, [b.buffer]); return r.bytes.length > p.bytes * 0.97 ? { igual: true } : escribe(p, d, r.ext, r.bytes)
+      const b = await lee(p.ruta), r = await pide('procesar', { bytes: b.buffer, ext: ext(p.ruta), r: { tam: { modo: 'largo', v: v.lado }, salida: { formato: ext(p.ruta) === 'avif' ? 'jpg' : 'igual', calidad: v.calidad }, datos: 'sinlugar' } }, [b.buffer]); return r.bytes.length > p.bytes * 0.97 ? { igual: true } : escribe(p, d, r.ext, r.bytes)
     },
     async fondo(p, d) { const r = await sinFondo(p.ruta), mal = MAL(r.parte); if (mal) throw new Error(mal); const b = await new Promise(ok => r.c.toBlob(ok, 'image/png')); if (!b) throw new Error('No hay memoria suficiente para esta foto.'); return escribe(p, d, 'png', new Uint8Array(await b.arrayBuffer())) }
   }
@@ -77,7 +78,7 @@ export async function abrir(f) {
     cuerpo.replaceChildren(el('div', { className: 'mtr' }, el('div', { className: 'mba' }, barra), texto)); const b = bot('Parar', () => { parar = true; b.disabled = true; texto.textContent = 'Parando…' }); pie.replaceChildren(b)
     try {
       if (o.clave === 'unir') {
-        const l = []; for (const [i, p] of lista.entries()) { if (parar) return; avanza(i * 0.6, 'Preparando ' + base(p.ruta)); l.push({ ruta: p.ruta, clave: p.clave, ...(RARA.test(p.ruta) ? { jpg: await enJpg(p) } : {}) }) }
+        const l = []; for (const [i, p] of lista.entries()) { if (parar) return; avanza(i * 0.6, 'Preparando ' + base(p.ruta)); l.push({ ruta: p.ruta, clave: p.clave, ...(p.rara ? { jpg: await enJpg(p) } : {}) }) }
         if (parar) return; b.disabled = true; avanza(total * 0.7, lista.some(p => !['pdf', 'foto'].includes(p.tipo)) ? 'Convirtiendo y uniendo. Con Word o Excel tarda un poco más.' : 'Uniendo'); hechas.push(await sistema('unir', { lista: l, nombre }))
       } else { const d = destino(o, total); for (const [i, p] of lista.entries()) { if (parar) break; avanza(i, total > 1 ? `${num(i + 1)} de ${num(total)}: ${base(p.ruta)}` : base(p.ruta)); try { const r = await HACE[o.clave](p, d); r.igual ? iguales.push(p) : hechas.push({ ...r, antes: p.bytes }) } catch (e) { fallos.push([p, e.message]); if (e.code === 'lleno' || /sitio en el disco/.test(e.message)) break } } }
     } catch (e) { fallos.push([null, e.message]) } finally { trabaja = false; if (o.clave === 'unir' && parar && !hechas.length && !fallos.length) prepara(); else fin(hechas, iguales, fallos, total) }

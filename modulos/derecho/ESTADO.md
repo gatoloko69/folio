@@ -4,11 +4,12 @@ Cuatro órdenes de Folio en el menú «Enviar a» de Windows: unir en un PDF, pa
 
 ## Qué funciona
 
-- **Ponerlo y quitarlo:** en el módulo, con un interruptor por orden. Son cuatro accesos directos en la carpeta «Enviar a» del usuario. Si se mueve la carpeta de Folio, se arreglan solos al abrir el módulo.
+- **Ponerlo y quitarlo:** en el módulo, con un interruptor por orden. Son cuatro accesos directos en la carpeta «Enviar a» del usuario. Si se mueve la carpeta de Folio, se arreglan solos al abrir el módulo. El icono nuevo se pone solo al arrancar (`ponIcono`, en `main.js`).
 - **Unir:** PDF, fotos, Word, Excel y PowerPoint. Se cambia el orden arrastrando o con las flechas. Los PDF con contraseña la piden en su fila.
 - **Pasar a PDF:** uno por archivo.
 - **Reducir:** fotos y PDF, con tres niveles. Lo que no ahorra un 3 % no se copia.
 - **Quitar fondo:** solo lisos. Se ve antes, con un mando de fuerza.
+- **Fotos de iPhone (HEIC):** en las cuatro órdenes, aunque se llamen `.jpg`. Las lee el módulo Imágenes. Salen en JPG o PDF, o en PNG al quitar el fondo.
 - **«Usar ahora»** hace lo mismo eligiendo los archivos desde Folio.
 
 ## Archivos
@@ -20,13 +21,13 @@ Cuatro órdenes de Folio en el menú «Enviar a» de Windows: unir en un PDF, pa
 | `pantalla.js` | Poner y quitar, y las instrucciones |
 | `sistema.mjs` | «Enviar a» y los archivos |
 
-Fuera de la carpeta: `ui/mini.html` y `ui/mini.js` (sirven a cualquier módulo con `"mini": true` y un `mini.js`), y en `main.js` `abreMini`, `argvOrden` y `abreFolio`. Las fotos usan `obra.js` y `escribirFoto` de Imágenes: si cambian, pasa también esta prueba.
+Fuera de la carpeta: `ui/mini.html` y `ui/mini.js` (sirven a cualquier módulo con `"mini": true` y un `mini.js`), y en `main.js` `abreMini`, `argvOrden` y `abreFolio`. Las fotos usan `obra.js`, `heic.mjs`, `leer` y `escribirFoto` de Imágenes: si cambian, pasa también esta prueba.
 
 ## Qué falta
 
 - **Sin probar en Windows:** crear los accesos, que lleguen los archivos elegidos, y convertir con Word o Excel desde la ventana pequeña.
 - Cientos de archivos sueltos pueden pasar del límite de Windows para una orden. Enviando la carpeta entera no ocurre.
-- Fotos HEIC y fondos que no sean lisos.
+- Fondos que no sean lisos.
 
 ## Decisiones
 
