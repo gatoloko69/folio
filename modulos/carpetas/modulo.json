@@ -1,0 +1,13 @@
+{
+  "nombre": "Carpetas",
+  "descripcion": "Metes fotos y salen listas ellas solas",
+  "icono": "folder-sync",
+  "color": "#a8445f",
+  "orden": 35,
+  "palabras": "carpeta automática sola vigilar fotos reducir renombrar marca agua lote",
+  "avisa": true,
+  "arranca": true,
+  "acciones": [
+    { "clave": "nueva", "corto": "Nueva carpeta", "titulo": "Una carpeta que trabaja sola", "descripcion": "Las fotos que metas salen reducidas, con nombre y con tu marca.", "palabras": "automatico vigilar reducir renombrar marca agua logo fotos" }
+  ]
+}
