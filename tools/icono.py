@@ -1,5 +1,5 @@
 """Monta los iconos de Folio a partir de los dibujos de tools/icono/, uno por tamaño:
-las tres motos en los grandes y la F (pequeno.svg) hasta 40.
+las tres motos en los grandes y la F hasta 40.
 Uso: python3 tools/icono.py   (necesita Pillow)"""
 import io, pathlib, struct
 from PIL import Image
@@ -31,8 +31,8 @@ for n, d in zip(tam, datos):
     ico += struct.pack('<BBBBHHII', n % 256, n % 256, 0, 0, 1, 32, len(d), pos)
     pos += len(d)
 ico += b''.join(datos)
-# folio.ico es el bueno. icon.ico es una copia: hay accesos directos antiguos que apuntan a ese nombre
-for f in ('folio.ico', 'icon.ico'):
+# folio2.ico es el bueno. icon.ico es una copia: hay accesos directos antiguos que apuntan a ese nombre
+for f in ('folio2.ico', 'icon.ico'):
     (A / f).write_bytes(ico)
 dib[256].save(A / 'icon.png', optimize=True)
-Image.open(R / 'icono' / 'logo.png').save(A / 'logo.png', optimize=True)  # el de dentro de Folio
+dib[24].resize((96, 96), Image.NEAREST).save(A / 'logo.png', optimize=True)  # el de dentro de Folio
