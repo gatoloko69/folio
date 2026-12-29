@@ -23,7 +23,7 @@ export async function addTab(info, name, path, dirty, { key } = {}) {
   return t
 }
 /** Las fotos van al módulo Imágenes. Con pdf, se abren como PDF: lo piden herramientas como firmar o reconocer texto */
-const FOTO = /\.(jpe?g|jfif|png|webp|gif|bmp|avif|foliofoto)$/i
+const FOTO = /\.(jpe?g|jfif|png|webp|gif|bmp|avif|hei[cf]|foliofoto)$/i
 async function openFiles(files, { pdf } = {}) {
   const fotos = pdf || !S.mods?.some(m => m.id === 'imagenes') ? [] : files.filter(f => FOTO.test(f))
   for (const f of files) {

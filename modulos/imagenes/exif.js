@@ -1,11 +1,13 @@
-/* Los datos escondidos de una foto JPG: fecha, cámara y ubicación. Al conservarlos se escriben de nuevo solo los conocidos */
+/* Los datos escondidos de una foto (JPG, o PNG como llegan las HEIC): fecha, cámara y ubicación. Al conservarlos se escriben de nuevo solo los conocidos */
 const TIPO = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 }
 const BUENOS = { ifd0: [0x010f, 0x0110, 0x0132, 0x013b, 0x8298], exif: [0x829a, 0x829d, 0x8827, 0x9003, 0x9004, 0x9010, 0x9011, 0x9204, 0x920a, 0xa405, 0xa433, 0xa434] }
 /** Trozos de cabecera de un JPG: [marca, inicio, fin] */
 function trozos(b) { const r = []; if (b[0] !== 0xff || b[1] !== 0xd8) return r; let p = 2; while (p + 4 < b.length && b[p] === 0xff) { const m = b[p + 1]; if (m === 0xda || m === 0xd9) break; const l = b[p + 2] << 8 | b[p + 3]; r.push([m, p, p + 2 + l]); p += 2 + l } return r }
+/** En un PNG van en su propio trozo, antes de la imagen */
+function dePng(b) { if (b[0] !== 0x89 || b[1] !== 0x50) return null; const v = new DataView(b.buffer, b.byteOffset, b.length); for (let p = 8; p + 12 < b.length;) { const n = v.getUint32(p), t = String.fromCharCode(...b.subarray(p + 4, p + 8)); if (t === 'eXIf' && n > 8) return b.slice(p + 8, p + 8 + n); if (t === 'IDAT') break; p += 12 + n } return null }
 export function leerExif(b) {
-  const t = trozos(b).find(([m, i]) => m === 0xe1 && String.fromCharCode(...b.subarray(i + 4, i + 8)) === 'Exif'); if (!t) return null
-  const s = b.slice(t[1] + 10, t[2]), v = new DataView(s.buffer), le = s[0] === 0x49; try { if (v.getUint16(2, le) !== 42) return null } catch { return null }
+  let s = dePng(b); if (!s) { const t = trozos(b).find(([m, i]) => m === 0xe1 && String.fromCharCode(...b.subarray(i + 4, i + 8)) === 'Exif'); if (!t) return null; s = b.slice(t[1] + 10, t[2]) }
+  const v = new DataView(s.buffer), le = s[0] === 0x49; try { if (v.getUint16(2, le) !== 42) return null } catch { return null }
   const ifd = p => { const r = new Map(); try { const n = v.getUint16(p, le); for (let i = 0; i < Math.min(n, 200); i++) { const e = p + 2 + i * 12, id = v.getUint16(e, le), tipo = v.getUint16(e + 2, le), num = v.getUint32(e + 4, le), l = (TIPO[tipo] || 0) * num; if (!l || l > 60000) continue; const o = l > 4 ? v.getUint32(e + 8, le) : e + 8; if (o + l > s.length) continue; r.set(id, { tipo, num, dato: s.slice(o, o + l) }) } } catch {} return r }
   const nu = (x, i = 0) => { if (!x) return; const d = new DataView(x.dato.buffer), k = TIPO[x.tipo]; if (k === 8) return d.getUint32(i * 8, le) / (d.getUint32(i * 8 + 4, le) || 1); return k === 2 ? d.getUint16(i * 2, le) : k === 4 ? d.getUint32(i * 4, le) : x.dato[i] }, tx = x => x ? new TextDecoder().decode(x.dato).replace(/\0[\s\S]*$/, '').trim() : ''
   let p0; try { p0 = v.getUint32(4, le) } catch { return null }
