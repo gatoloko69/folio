@@ -24,6 +24,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 app.commandLine.appendSwitch('lang', 'es-ES')
 app.setAppUserModelId('es.folio.pdf')
 const A = (...p) => path.join(__dirname, 'assets', ...p)
+const ICONO = A(process.platform === 'win32' ? 'folio.ico' : 'icon.png')
 const U = (...p) => path.join(app.getPath('userData'), ...p)
 const TMP = path.join(os.tmpdir(), 'folio-' + process.pid)
 // un fallo suelto no debe cerrar el programa con documentos sin guardar
@@ -67,7 +68,7 @@ const argvOrden = a => { const m = a.map(x => /^--folio=([a-z][a-z0-9-]{1,30}):(
 function abreMini(o) {
   if (!modList().some(m => m.id === o.id && m.mini)) return false
   const t = theme(), z = Math.max(0.7, Math.min(1.6, (t.theme?.zoom || 100) / 100)), w = new BrowserWindow({
-    width: Math.round(500 * z), height: Math.round(600 * z), minWidth: 400, minHeight: 420, show: false, maximizable: false, fullscreenable: false, title: 'Folio', icon: A('icon.png'), backgroundColor: '#e6ecea',
+    width: Math.round(500 * z), height: Math.round(600 * z), minWidth: 400, minHeight: 420, show: false, maximizable: false, fullscreenable: false, title: 'Folio', icon: ICONO, backgroundColor: '#e6ecea',
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: /^#[0-9a-f]{6}$/i.test(t.symbol || '') ? t.symbol : '#17211d', height: Math.round(43 * z) },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   }), id = w.webContents.id
@@ -81,7 +82,7 @@ function createWindow() {
   const st = readJson('window.json', { width: 1320, height: 860 })
   win = new BrowserWindow({
     width: st.width, height: st.height, minWidth: 940, minHeight: 600, show: false, ...(wantsWin(theme()) ? { backgroundColor: '#00000000', backgroundMaterial: 'acrylic' } : { backgroundColor: '#e6ecea' }), title: 'Folio',
-    icon: A('icon.png'), titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
+    icon: ICONO, titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#17211d', height: 43 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
   })
   if (st.max) win.maximize()
@@ -238,6 +239,15 @@ function backup(f) {
 }
 const lnk = () => path.join(app.getPath('desktop'), 'Folio.lnk')
 const canIcon = () => (process.platform === 'win32' || !!process.env.FOLIO_ICON_TEST) && !app.isPackaged && !fs.existsSync(lnk())
+/* los accesos directos de esta carpeta que ya existían (escritorio y barra) pasan al icono nuevo. Va con otro nombre de archivo porque Windows recuerda el dibujo del anterior */
+const ponIcono = () => {
+  for (const f of [lnk(), path.join(app.getPath('appData'), 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/Folio.lnk')]) try {
+    if (!fs.existsSync(f)) continue
+    const l = shell.readShortcutLink(f), mio = (l.args || '').replace(/"/g, '').toLowerCase() === __dirname.toLowerCase()
+    if (mio && l.icon !== A('folio.ico')) shell.writeShortcutLink(f, 'update', { target: l.target, icon: A('folio.ico'), iconIndex: 0 })
+  } catch {}
+}
+if (process.platform === 'win32') app.whenReady().then(ponIcono)
 const KEY = /^[\w-]+$/
 /* el aviso se escribe después de la copia: si falta, la copia no llegó a terminar */
 function note(key, d, copy) { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); copy?.(); fs.writeFileSync(U('recuperar', key + '.json'), JSON.stringify({ ...d, at: Date.now() })) }
@@ -288,7 +298,7 @@ const handlers = {
     try { if (fs.statSync(r.filePaths[0]).size > 4e5) throw 0; const t = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')); if (!t || typeof t !== 'object' || !t.accent) throw 0; return t } catch { throw Object.assign(new Error('Ese archivo no es un tema de Folio.'), { user: true }) }
   },
   shortcut: () => {
-    const ok = shell.writeShortcutLink(lnk(), { target: process.execPath, args: `"${__dirname}"`, cwd: __dirname, icon: A('icon.ico'), iconIndex: 0, description: 'Folio, editor de PDF', appUserModelId: 'es.folio.pdf' })
+    const ok = shell.writeShortcutLink(lnk(), { target: process.execPath, args: `"${__dirname}"`, cwd: __dirname, icon: A('folio.ico'), iconIndex: 0, description: 'Folio, editor de PDF', appUserModelId: 'es.folio.pdf' })
     if (!ok) throw Object.assign(new Error('Windows no ha dejado crear el icono en el escritorio.'), { user: true })
     return true
   },

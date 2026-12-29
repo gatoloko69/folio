@@ -14,7 +14,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #chrome{--ink:var(--bar-ink);--soft:var(--bar-soft);color:var(--bar-ink);position:fixed;inset:0 0 auto 0;z-index:40;background:var(--c-bar);backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
 #title{height:44px;display:flex;align-items:center;-webkit-app-region:drag;padding:0 150px 0 8px;gap:4px}
 #homeBtn{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 9px;-webkit-app-region:no-drag;font-size:14.5px}
-#homeBtn:hover{background:var(--fill)}#homeBtn.on{background:var(--fill)}#homeBtn b{font-weight:650;letter-spacing:-.01em}.logo{width:20px;height:20px;filter:drop-shadow(0 1px 1px #17211d40)}
+#homeBtn:hover{background:var(--fill)}#homeBtn.on{background:var(--fill)}#homeBtn b{font-weight:650;letter-spacing:-.01em}.logo{width:24px;height:24px}
 #tabs{display:flex;min-width:0;gap:3px;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .tab{display:flex;align-items:center;max-width:230px;min-width:84px;height:32px;padding:0 4px 0 12px;border-radius:calc(9px*var(--r));color:var(--soft);-webkit-app-region:no-drag;gap:7px}
 .tab:hover{background:var(--fill)}.tab.on{background:var(--glass2);color:var(--ink);box-shadow:var(--hair),0 1px 4px #17211d1f}
