@@ -2,6 +2,12 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.36.0
+
+- Vídeos cortos para aprender a usar Folio, uno para cada cosa. Los tienes siempre en el botón «?» de arriba.
+- Si abres la ayuda con un PDF, un Word o un Excel delante, te enseña los vídeos de eso.
+- Después de cada actualización, el inicio te cuenta lo nuevo.
+
 ## 2.35.0
 
 - Si un documento cambia desde otro programa mientras lo tienes abierto en Folio, te pregunta antes de reemplazarlo.

@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.35.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.36.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles, Mi día y Ayuda · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -97,6 +97,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | 10 | Papeles | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
 | 11 | Mi día | `modulos/dia/` | Primera versión hecha. Falta probar las pantallas en Windows |
+| 12 | Ayuda | `modulos/guia/`, `tools/videos/` | Primera versión hecha, con 20 vídeos. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
