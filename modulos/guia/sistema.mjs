@@ -20,8 +20,8 @@ export default s => {
     arrancar: empieza,
     estado: () => { empieza(); return { version, videos: videos(), novedades: novedades(), nuevas: nuevas().map(n => n.version), bienvenida: datos.bienvenida, vistos: datos.vistos } },
     visto: id => { if (!datos.vistos.includes(id)) apunta({ vistos: [...datos.vistos, String(id)] }) },
-    bienvenido: () => { if (datos.bienvenida) apunta({ bienvenida: false }) },
-    enterado: () => { if (datos.vista !== version) apunta({ vista: version }) },
+    bienvenido: () => { if (datos.bienvenida) { apunta({ bienvenida: false }); s.avisar('cartel') } },
+    enterado: () => { if (datos.vista !== version) { apunta({ vista: version }); s.avisar('cartel') } },
     /** La X de la tira: no vuelve a salir hasta la próxima versión. Los vídeos siguen en el botón de ayuda */
     luego: () => apunta(datos.bienvenida ? { bienvenida: false } : { vista: version }),
     cartel: () => {

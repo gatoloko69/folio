@@ -4,6 +4,7 @@
   "icono": "circle-question-mark",
   "orden": 95,
   "oculto": true,
+  "ventana": 1040,
   "arranca": true,
   "cartel": true,
   "avisa": false,

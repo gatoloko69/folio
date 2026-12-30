@@ -16,6 +16,6 @@ export default {
     await k.dice('De noche, la luna lo pone oscuro para que no te canse la vista.')
     await k.pulsa('#nightBtn'); await k.espera(1500); await k.pulsa('#nightBtn')
     await k.dice('Y aquí tienes siempre los vídeos y las novedades.')
-    await k.va('#ayuda')
+    await k.pulsa('#ayuda'); await k.espera(1800)
   }
 }

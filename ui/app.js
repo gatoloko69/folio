@@ -531,7 +531,7 @@ const nextTab = d => { if (S.tabs.length) show(S.tabs[(S.tabs.indexOf(S.cur) + d
 /* aspecto: el contenido pasa por debajo de las barras, así que todos necesitan saber cuánto ocupan */
 new ResizeObserver(() => { document.documentElement.style.setProperty('--top', topH() + 'px'); for (const t of S.tabs) if (t.frame) sizeFrame(t) }).observe($('#chrome'))
 /* con algo abierto, el vídeo de eso */
-const ayuda = () => { const c = S.cur, k = !c ? '' : c.kind === 'mod' ? c.id : { doc: 'word', sheet: 'excel' }[c.kind] || 'pdf'; return Md.open('guia', k && k !== 'guia' ? 'sobre:' + k : 'videos') }
+const ayuda = () => { const c = S.cur, k = !c ? '' : c.kind === 'mod' ? c.id : { doc: 'word', sheet: 'excel' }[c.kind] || 'pdf'; return Md.open('guia', k ? 'sobre:' + k : 'videos') }
 $('#extra').append(el('button', { title: 'Buscar una acción (Ctrl+K)', 'aria-label': 'Buscar una acción', html: '<kbd>Ctrl K</kbd>', onclick: safe(X.palette) }), el('button', { id: 'ayuda', title: 'Ayuda: vídeos y novedades', 'aria-label': 'Ayuda: vídeos y novedades', html: ic('circle-question-mark'), onclick: safe(ayuda) }), el('button', { title: 'Chuleta de atajos (F1)', html: ic('keyboard'), onclick: cheatSheet }), el('button', { id: 'nightBtn', title: 'Modo noche', 'aria-label': 'Modo noche', html: ic('moon'), onclick: () => Th.toggleNight() }), el('button', { title: 'Personalizar (Ctrl+coma)', html: ic('palette'), onclick: () => Th.toggle() }))
 let depth = 0; const ext = e => e.dataTransfer?.types.includes('Files')
 addEventListener('dragenter', e => { if (ext(e)) { depth++; $('#dropmsg').hidden = false } }); addEventListener('dragleave', e => { if (ext(e) && --depth <= 0) { depth = 0; $('#dropmsg').hidden = true } })
