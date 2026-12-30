@@ -1,18 +1,24 @@
 /* Ayuda: vídeos cortos de cada parte y las novedades. Un vídeo solo está en memoria mientras se ve */
+/* En este orden las filas quedan llenas en una ventana normal, que es de cuatro columnas */
+const PARTES = [['folio', 'Para empezar'], ['word', 'Word'], ['papeles', 'Papeles'], ['excel', 'Excel'], ['imagenes', 'Imágenes'], ['pdf', 'PDF'], ['dia', 'Mi día'], ['capturas', 'Capturas'], ['renacer', 'Renacer'], ['pulso', 'Pulso']]
 export async function abrir(f) {
   const { el, ic, caja, sistema } = f, bien = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(f.error), corta = v => v.replace(/\.0$/, '')
   const E = await sistema('estado'), V = E.videos, vistos = new Set(E.vistos), nuevas = new Set(E.nuevas), dura = s => s < 60 ? `${Math.round(s)} segundos` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`
-  let vista = '', todas = false, quita = () => {}, turno = 0
+  let vista = '', todas = false, solo = '', quita = () => {}, turno = 0
 
   const pon = (k, ...hijos) => { quita(); quita = () => {}; turno++; vista = k; caja.replaceChildren(...hijos); caja.scrollTop = 0; barra() }
-  const barra = () => f.barra([{ icono: 'circle-play', texto: 'Vídeos', activo: vista === 'videos', pulsar: lista }, { icono: 'sparkles', texto: 'Novedades', activo: vista === 'novedades', pulsar: novedades }])
+  const barra = () => f.barra([{ icono: 'circle-play', texto: 'Vídeos', activo: vista === 'videos', pulsar: () => lista() }, { icono: 'sparkles', texto: 'Novedades', activo: vista === 'novedades', pulsar: novedades }])
 
   const ficha = v => el('button', { className: 'vd', onclick: bien(() => ver(v)) },
     el('span', { className: 'por' }, el('img', { src: `folio://app/modulos/guia/videos/${v.id}.jpg`, alt: '', draggable: false }), el('span', { className: 'pl', html: ic('play') })),
     el('b', { textContent: v.titulo }), el('small', { html: vistos.has(v.id) ? ic('check') : '' }, dura(v.dura) + (vistos.has(v.id) ? ', visto' : '')))
-  function lista() {
-    pon('videos', el('div', { className: 'gui' }, el('h1', { textContent: 'Cómo se usa Folio' }), el('p', { className: 'gsu', textContent: 'Vídeos cortos y sin sonido. Lo que pasa se cuenta debajo, y puedes ir a tu ritmo.' }),
-      V.length ? el('div', { className: 'vds' }, ...V.map(ficha)) : el('p', { textContent: 'Aún no hay vídeos.' })))
+  /** Los vídeos por partes de Folio; con una parte, solo los suyos */
+  function lista(parte = '') {
+    solo = parte; const hay = PARTES.filter(([id]) => (!parte || id === parte) && V.some(v => v.parte === id)), nombre = parte && hay[0]?.[1]
+    pon('videos', el('div', { className: 'gui' }, el('div', { className: 'cabv' }, nombre ? el('button', { className: 'btn', html: ic('arrow-left'), onclick: () => lista() }, 'Todos los vídeos') : null, el('h1', { textContent: nombre ? 'Vídeos de ' + nombre : 'Cómo se usa Folio' })),
+      nombre ? null : el('p', { className: 'gsu', textContent: 'Un vídeo corto y sin sonido para cada cosa. Lo que pasa se cuenta debajo, y puedes ir a tu ritmo.' }),
+      el('div', { className: 'ptes' }, ...hay.map(([id, t]) => { const l = V.filter(v => v.parte === id); return el('section', { className: 'pte n' + Math.min(l.length, 4) }, nombre ? null : el('h2', { textContent: t }), ...l.map(ficha)) })),
+      V.length ? null : el('p', { textContent: 'Aún no hay vídeos.' })))
   }
 
   function novedades() {
@@ -37,7 +43,7 @@ export async function abrir(f) {
     fin.append(el('button', { className: 'btn', html: ic('rotate-ccw'), onclick: alterna }, 'Ver otra vez'), sig ? el('button', { className: 'btn pri', onclick: bien(() => ver(sig)) }, 'Siguiente: ' + sig.titulo) : el('button', { className: 'btn pri', textContent: 'Ir al inicio', onclick: () => f.inicio() }))
     for (const e of ['timeupdate', 'play', 'pause', 'ended', 'seeked']) video['on' + e] = pinta
     juega.onclick = video.onclick = alterna; va.oninput = () => { video.currentTime = +va.value; pinta() }
-    pon('ver', el('div', { className: 'gui' }, el('div', { className: 'cabv' }, el('button', { className: 'btn', html: ic('arrow-left'), onclick: lista }, 'Todos los vídeos'), el('h1', { textContent: v.titulo })),
+    pon('ver', el('div', { className: 'gui' }, el('div', { className: 'cabv' }, el('button', { className: 'btn', html: ic('arrow-left'), onclick: () => lista(solo) }, 'Volver a los vídeos'), el('h1', { textContent: v.titulo })),
       el('div', { className: 'vis' }, el('div', { className: 'pan' }, el('div', { className: 'mar' }, video, fin), el('div', { className: 'man' }, juega, va), dice), el('nav', { className: 'pas', 'aria-label': 'Pasos del vídeo' }, el('h2', { textContent: 'Paso a paso' }), pasos))))
     const yo = turno; let url, reloj = 0; const cada = () => { pinta(); reloj = requestAnimationFrame(cada) }
     quita = () => { cancelAnimationFrame(reloj); video.pause(); video.removeAttribute('src'); video.load(); if (url) URL.revokeObjectURL(url) }
@@ -46,7 +52,7 @@ export async function abrir(f) {
     vistos.add(v.id); await sistema('visto', v.id)
   }
 
-  const teclas = e => { if (vista !== 'ver' || !caja.offsetParent || e.ctrlKey || e.altKey || e.target.matches('button,input') || !document.querySelector('#modal').hidden) return; if (e.key === ' ') { e.preventDefault(); caja.querySelector('.jue').click() } else if (e.key === 'Escape') lista() }
+  const teclas = e => { if (vista !== 'ver' || !caja.offsetParent || e.ctrlKey || e.altKey || e.target.matches('button,input') || !document.querySelector('#modal').hidden) return; if (e.key === ' ') { e.preventDefault(); caja.querySelector('.jue').click() } else if (e.key === 'Escape') lista(solo) }
   addEventListener('keydown', teclas)
   /* al irse a otra pestaña, el vídeo se para */
   const ojo = new IntersectionObserver(l => { if (!l.at(-1).isIntersecting) caja.querySelector('video')?.pause() }); ojo.observe(caja)
@@ -54,8 +60,8 @@ export async function abrir(f) {
   /* Al abrir sin pedir nada concreto (desde la tira del inicio), lo que toque: la bienvenida o lo nuevo */
   setTimeout(bien(async () => { if (vista) return; if (E.bienvenida && V.length) { await sistema('bienvenido'); return ver(V[0]) } if (nuevas.size || !V.length) return novedades(); lista() }))
   return {
-    /** «sobre:excel» abre el vídeo de lo que se tenga delante; si no lo hay, la lista */
-    accion: k => { const de = /^sobre:(.*)/.exec(k)?.[1]; if (k === 'novedades') return novedades(); if (de === undefined) return lista(); const v = V.find(v => v.sobre === de); return v ? bien(ver)(v) : lista() },
+    /** «sobre:excel» enseña los vídeos de lo que se tenga delante; si no los hay, todos */
+    accion: k => { const de = /^sobre:(.*)/.exec(k)?.[1]; if (k === 'novedades') return novedades(); if (de === undefined) return lista(); return lista(V.some(v => v.parte === de) ? de : '') },
     cerrar: () => { quita(); removeEventListener('keydown', teclas); ojo.disconnect() }
   }
 }

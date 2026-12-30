@@ -1,5 +1,5 @@
 export default {
-  titulo: 'Folio en un minuto', desde: '1.0.0', portada: 0.5,
+  titulo: 'Conoce Folio', parte: 'folio', desde: '1.0.0', portada: 0.5,
   recientes: cp => [cp('test/datos/contrato.pdf', 'Contrato de alquiler.pdf'), cp('assets/hojas/Mi dinero.xlsx'), cp('assets/plantillas/Presupuesto.docx', 'Presupuesto cocina.docx')],
   graba: async k => {
     await k.dice('Esto es Folio: Word, Excel, PDF y más, todo en el mismo sitio.')
