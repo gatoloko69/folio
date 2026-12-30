@@ -2,6 +2,14 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.34.0
+
+- «Mi dinero» te dice cuánto puedes gastar al día hasta fin de mes, con el ahorro ya apartado.
+- Reparte tu sueldo en fijos, ocio y ahorro. Empieza en 70, 20 y 10, y lo cambias en «Ajustar».
+- Tu colchón, en meses: cuánto aguantarías sin cobrar y cuándo llegas a tu meta.
+- Recibos fijos: los pones una vez y, cuando llega su día, los apuntas con un clic.
+- Los Excel de «Mi dinero» que ya tengas siguen valiendo. Solo se les añade algo si usas lo nuevo.
+
 ## 2.33.0
 
 - La plantilla «Mi dinero» ahora se puede ver como un panel: cuánto te queda, en qué te has pasado y cómo van tus metas.

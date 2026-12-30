@@ -71,7 +71,7 @@ for i,r in enumerate(range(10,25)):
     if i<len(CAT): s[f'A{r}']=CAT[i]
     s[f'C{r}']='=IF($A%d="","",%s)'%(r,sm('Gasto',f',Movimientos!$C$5:$C$2000,$A{r}')); s[f'D{r}']=f'=IF(OR($A{r}="",B{r}=""),"",B{r}-C{r})'; s[f'E{r}']=f'=IF(OR($A{r}="",B{r}=""),"",IF(B{r}=0,0,C{r}/B{r}))'
 s.conditional_formatting.add('E10:E24',FormulaRule(formula=['AND(ISNUMBER($E10),$E10>1)'],fill=RED)); s.conditional_formatting.add('E10:E24',FormulaRule(formula=['AND(ISNUMBER($E10),$E10>0.8)'],fill=YEL))
-m=sheet(wb,'Movimientos',[13,38,18,12,14]); title(m,'Movimientos','Apunta aquí todo lo que entra y sale.'); head(m,4,1,['Fecha','Concepto','Categoría','Tipo','Importe']); body(m,5,2000,1,[D,None,None,None,E],{0,1,2,3,4}); lst(m,'C5:C2000',"='Este mes'!$A$10:$A$24"); lst(m,'D5:D2000','"Gasto,Ingreso"'); m.freeze_panes='A5'; m.auto_filter.ref='A4:E2000'
+m=sheet(wb,'Movimientos',[13,38,18,12,14]); title(m,'Movimientos','Apunta aquí todo lo que entra y sale.'); head(m,4,1,['Fecha','Concepto','Categoría','Tipo','Importe']); body(m,5,2000,1,[D,None,None,None,E],{0,1,2,3,4}); lst(m,'C5:C2000',"='Este mes'!$A$10:$A$24"); lst(m,'D5:D2000','"Gasto,Ingreso,Ahorro"'); m.freeze_panes='A5'; m.auto_filter.ref='A4:E2000'
 for i,x in enumerate((date(2027,1,1),'Ejemplo (bórralo)','Comida','Gasto',35.5),1): m.cell(5,i).value=x
 y=sheet(wb,'Año',[14,15,15,15]); title(y,'Mes a mes','Usa el año que hayas puesto en «Este mes».'); head(y,4,1,['Mes','Ingresos','Gastos','Ahorro']); body(y,5,17,1,[None,E,E,E],set())
 for i in range(12):
@@ -85,7 +85,18 @@ for k in 'ABCD':
 ch=BarChart(); ch.title='Ingresos y gastos'; ch.add_data(Reference(y,min_col=2,max_col=3,min_row=4,max_row=16),titles_from_data=True); ch.set_categories(Reference(y,min_col=1,min_row=5,max_row=16)); y.add_chart(ch,'F4')
 t=sheet(wb,'Metas',[28,14,14,14,10,14,16]); title(t,'Metas de ahorro','Pon la fecha y te dice cuánto apartar cada mes.'); head(t,4,1,['Meta','Necesito','Ya tengo','Falta','Llevo','Para cuándo','Aparta al mes']); body(t,5,16,1,[None,E,E,E,P,D,E],{0,1,2,5})
 for r in range(5,17): t[f'D{r}']=f'=IF(B{r}="","",MAX(0,B{r}-C{r}))'; t[f'E{r}']=f'=IF(B{r}="","",IF(B{r}=0,0,C{r}/B{r}))'; t[f'G{r}']=f'=IF(OR(B{r}="",F{r}=""),"",IF(F{r}<=TODAY(),D{r},D{r}/MAX(1,ROUNDUP((F{r}-TODAY())/30.4,0))))'
-t['A5']='Ejemplo (bórralo)'; t['B5']=600; t['C5']=150; t['F5']=date(2027,7,1); save(wb,'Mi dinero')
+t['A5']='Ejemplo (bórralo)'; t['B5']=600; t['C5']=150; t['F5']=date(2027,7,1)
+# «Plan» y «Recibos»: el panel los lee y los rellena (ui/dinero-cuentas.mjs busca estos títulos)
+q=sheet(wb,'Plan',[26,16,18,18,16]); title(q,'Plan','Tu reparto y tu colchón. Se cambia aquí, en azul, o en el panel con «Ajustar».')
+for r,n,v,f,x in [(4,'Sueldo al mes',None,E,'Si lo dejas vacío, se usa lo que haya entrado ese mes.'),(5,'Ya tenía guardado',None,E,'Lo que tenías antes de apuntar ahorros en «Movimientos».'),(6,'Meses de colchón',3,'0','Cuántos meses de gasto quieres tener guardados.')]: put(q,f'A{r}',n); put(q,f'B{r}',v,color='1F4FD8',fmt=f,h='left'); put(q,f'C{r}',x,i=True,color='7A8582')
+head(q,8,1,['Parte','Del sueldo','Como mucho','Llevas este mes','Te queda']); body(q,9,11,1,[None,P,E,E,E],{1})
+for r,n,v,f in [(9,'Fijos',.7,'=SUMIF($B$15:$B$34,"Fijo",$C$15:$C$34)'),(10,'Ocio',.2,"='Este mes'!$B$7-D9"),(11,'Ahorro',.1,'='+sm('Ahorro').replace('$D$4',"'Este mes'!$D$4").replace('$B$4',"'Este mes'!$B$4"))]: q[f'A{r}']=n; q[f'B{r}']=v; q[f'C{r}']=f"=B{r}*MAX($B$4,'Este mes'!$A$7)"; q[f'D{r}']=f; q[f'E{r}']=f'=C{r}-D{r}'
+head(q,14,1,['Categoría','Es','Gastado este mes']); body(q,15,34,1,[None,None,E],{0,1}); lst(q,'B15:B34','"Fijo,Ocio"')
+for i,r in enumerate(range(15,35)):
+    if i<len(CAT): q[f'A{r}']=CAT[i]; q[f'B{r}']='Ocio' if CAT[i] in ('Ocio','Ropa','Regalos') else 'Fijo'
+    q[f'C{r}']=f'=IF(A{r}="","",SUMIF(\'Este mes\'!$A$10:$A$24,A{r},\'Este mes\'!$C$10:$C$24))'
+z=sheet(wb,'Recibos',[32,18,14,14]); title(z,'Recibos fijos','Lo que pagas todos los meses. El panel te propone apuntarlos.'); head(z,4,1,['Recibo','Categoría','Importe','Día del mes']); body(z,5,44,1,[None,None,E,'0'],{0,1,2,3}); lst(z,'B5:B44',"='Este mes'!$A$10:$A$24"); z.freeze_panes='A5'
+save(wb,'Mi dinero')
 
 # ---------------- Clientes y cobros
 wb=Workbook(); s=sheet(wb,'Cobros',[24,32,13,14,13,13,13,12],True); title(s,'Clientes y cobros','Pon la fecha de cobro cuando te paguen. El estado cambia solo.')

@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.33.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.34.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -60,7 +60,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
 - **Barra de Excel:** una sola fila. Lo de cada día a la vista, «Herramientas» con las de Folio y «Más» con las 55 del motor. Lo que no cabe se esconde solo, pero sigue en esos menús. Las órdenes se piden a Univer por su nombre (`tool`, en `ui/hoja.js`): si una versión nueva trae otra herramienta, `barra-excel` avisa.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
-- **Panel de «Mi dinero»:** solo para esa plantilla, que se reconoce por sus hojas y títulos («Este mes», «Movimientos» y «Metas»). Suma desde los movimientos, igual que las fórmulas, y no escribe en la hoja. Una plantilla recién creada empieza en «Hoja»; al abrir una guardada se recuerda la última vista. Lo que trabaja sobre celdas (herramientas, buscar) vuelve solo a la hoja (`aHoja`).
+- **Panel de «Mi dinero»:** solo para esa plantilla, que se reconoce por sus hojas y títulos («Este mes», «Movimientos» y «Metas»). Suma desde los movimientos, igual que las fórmulas, y solo escribe si se pulsa un botón. Reparto, colchón y recibos se guardan en las hojas «Plan» y «Recibos»; a un Excel de antes de la 2.34 se le añaden la primera vez que se usan (`asegura`), copiadas de la plantilla. Lo ahorrado se apunta en «Movimientos» con el tipo «Ahorro». Un recibo cuenta como apuntado si ese mes hay un gasto con su mismo nombre. Una plantilla recién creada empieza en «Hoja»; al abrir una guardada se recuerda la última vista. Lo que trabaja sobre celdas (herramientas, buscar) vuelve solo a la hoja (`aHoja`).
 - **Excel sin pérdidas:** si el archivo trae algo que Folio no maneja (fotos, tablas dinámicas, macros, botones, segmentaciones, protección…), al abrirlo se guarda una copia en `originales`, y al guardar se escribe sobre ella: solo se cambian las celdas y lo que se haya tocado (`graft`, en `src/conserva.mjs`). Cada fila y columna lleva una marca con su sitio de origen, así fotos, gráficos y tablas se mueven con ellas. Si algo no se puede conservar, `sheetSave` no escribe y devuelve la lista, y Folio pregunta. Las macros solo caben en `.xlsm` y nunca se ejecutan.
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
