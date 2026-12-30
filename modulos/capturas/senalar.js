@@ -1,5 +1,6 @@
 /* La captura recién hecha: flechas, recuadros, texto y tapar. Luego se copia o se guarda */
 import { lienzoDe } from './mini.js'
+import { paraLeer } from './leer.js'
 import { COLORES, GROSORES, dibuja, caja as cajaDe, puntos, toca, letra, renglon } from './marcas.js'
 const UTILES = [['flecha', 'move-up-right', 'Flecha', 'f'], ['recuadro', 'square', 'Recuadro', 'r'], ['tapar', 'eye-off', 'Tapar', 't'], ['texto', 'type', 'Texto', 'e']]
 export async function abrir(f) {
@@ -14,7 +15,7 @@ export async function abrir(f) {
   const utiles = el('div', { className: 'sut', role: 'toolbar', 'aria-label': 'Herramientas' }, ...UTILES.map(([k, i, t, l]) => el('button', { type: 'button', title: `${t} (${l.toUpperCase()})`, html: ic(i) + `<span>${t}</span>`, onclick: () => pon(k) }))), atras = bi('undo-2', 'Deshacer (Ctrl+Z)', () => deshaz()), alante = bi('redo-2', 'Rehacer (Ctrl+Y)', () => rehaz()), borra = bi('trash-2', 'Quitar lo elegido (Supr)', () => quita())
   const colores = el('div', { className: 'sco', role: 'group', 'aria-label': 'Color' }, ...COLORES.map(([c, t]) => el('button', { type: 'button', title: t, 'aria-label': t, style: { background: c }, onclick: () => estilo({ c }) }))), grosores = el('div', { className: 'sgr', role: 'group', 'aria-label': 'Grosor' }, ...GROSORES.map(([g, t]) => el('button', { type: 'button', title: t, 'aria-label': t, html: `<i style="width:${g + 4}px;height:${g + 4}px"></i>`, onclick: () => estilo({ g }) })))
   const nota = el('span', { className: 'sno', textContent: 'Lo tapado no va en la imagen que copias o guardas.' })
-  caja.classList.add('senalar'); caja.append(el('header', { className: 'sca' }, utiles, el('span', { className: 'sra' }), atras, alante, borra), medio, el('footer', { className: 'spi' }, colores, grosores, nota, el('span', { className: 'saq' }), bot('copy', 'Copiar', 'Copiar (Ctrl+C). Con Intro, copia y cierra', () => copia()), bot('save', 'Guardar', 'Guardar (Ctrl+S)', () => aDisco(), 'pri')))
+  caja.classList.add('senalar'); caja.append(el('header', { className: 'sca' }, utiles, el('span', { className: 'sra' }), atras, alante, borra), medio, el('footer', { className: 'spi' }, colores, grosores, nota, el('span', { className: 'saq' }), bot('scan-text', 'Copiar texto', 'Copiar lo que pone en la captura (Ctrl+Mayús+C)', () => leeTexto(), 'slt'), bot('copy', 'Copiar', 'Copiar (Ctrl+C). Con Intro, copia y cierra', () => copia()), bot('save', 'Guardar', 'Guardar (Ctrl+S)', () => aDisco(), 'pri')))
 
   /* ---------- pintar ---------- */
   let z = 1; const k = () => devicePixelRatio || 1
@@ -71,14 +72,24 @@ export async function abrir(f) {
   async function png() { cierraTexto(); const c = document.createElement('canvas'); c.width = W; c.height = H; const t = texto(); pintaEn(c.getContext('2d')); const b = await new Promise(ok => c.toBlob(ok, 'image/png')); if (!b) throw new Error('no hay memoria suficiente.'); return { t, b: new Uint8Array(await b.arrayBuffer()) } }
   const copia = async callada => { const { t, b } = await png(); await sistema('copiar', b); sacada = t; if (!callada) toast('Copiada. Pégala donde quieras con Ctrl+V') }
   const aDisco = async () => { const { t, b } = await png(), g = await sistema('guardar', b); sacada = t; toast(`Guardada en «${g.carpeta}»`, { action: 'Ver en la carpeta', fn: seguro(() => sistema('ensenar', g.ruta)) }) }
+  /** Se lee la captura con lo tapado ya puesto, y sin flechas ni recuadros, que estorban */
+  let leyendo = false; async function leeTexto() {
+    if (leyendo) return; leyendo = true; cierraTexto(); caja.classList.add('leyendo'); toast('Leyendo el texto…', { ms: 60000 })
+    try {
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.drawImage(foto, 0, 0); for (const m of marcas) if (m.t === 'tapar') dibuja(q, m)
+      const { texto: t } = await sistema('leer', await paraLeer(c)); if (!t) return toast('No he encontrado texto en esta captura.', { bad: true })
+      await sistema('copiarTexto', t); callan(); const i = el('textarea', { className: 'stx', value: t, spellcheck: false, 'aria-label': 'Texto de la captura' })
+      preguntando = true; f.modal({ title: 'Texto copiado', width: 560, onclose: () => { preguntando = false; guia.focus({ focusVisible: false }) }, body: el('div', {}, el('p', { textContent: 'Pégalo donde quieras con Ctrl+V. Repasa los números y los nombres: puede fallar alguna letra.' }), i), buttons: [{ label: 'Cerrar' }, { label: 'Copiar corregido', cls: 'pri', fn: seguro(async cierra => { await sistema('copiarTexto', i.value); cierra(); toast('Texto copiado') }) }] })
+    } finally { leyendo = false; caja.classList.remove('leyendo') }
+  }
   const sal = () => { saliendo = true; f.cerrar() }
   let preguntando = false; async function pregunta() { if (preguntando) return; preguntando = true; callan(); try { const v = await f.ask('¿Cerrar la captura?', 'Lo que has señalado no está copiado ni guardado.', [{ label: 'Cerrar sin más', value: 'no' }, { label: 'Seguir aquí' }, { label: 'Copiar y cerrar', cls: 'pri', value: 'si' }]); if (v === 'si') await copia(true); if (v) sal() } finally { preguntando = false } }
   addEventListener('beforeunload', e => { cierraTexto(); if (saliendo || !marcas.length || texto() === sacada) return; e.preventDefault(); e.returnValue = false; setTimeout(seguro(pregunta)) })
   document.onkeydown = e => {
     if (preguntando) return; const c = e.ctrlKey, l = e.key.toLowerCase(), va = fn => { e.preventDefault(); seguro(fn)() }
-    if (c && l === 'z') return va(e.shiftKey ? rehaz : deshaz); if (c && l === 'y') return va(rehaz); if (c && l === 'c') return va(() => copia()); if (c && l === 's') return va(aDisco); if (c || e.altKey) return
+    if (c && l === 'z') return va(e.shiftKey ? rehaz : deshaz); if (c && l === 'y') return va(rehaz); if (c && l === 'c') return va(() => e.shiftKey ? leeTexto() : copia()); if (c && l === 's') return va(aDisco); if (c || e.altKey) return
     if (l === 'delete' || l === 'backspace') return va(quita); if (l === 'escape') return va(() => { if (sel) { sel = null; pinta() } else f.cerrar() }); if (l === 'enter' && !e.target.closest?.('button')) return va(async () => { await copia(true); sal() })
     const u = UTILES.find(q => q[3] === l); if (u) va(() => pon(u[0]))
   }
-  ajusta(); guia.focus({ focusVisible: false })
+  ajusta(); guia.focus({ focusVisible: false }); if (f.orden === 'texto') seguro(leeTexto)()
 }

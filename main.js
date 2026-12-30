@@ -187,10 +187,24 @@ async function htmlPdf(html, { landscape } = {}) {
 }
 
 /* OCR sin conexión */
-let ocrWorker, cancelOcr = false
-async function ocr({ id, pages }, tell) {
+let lector = null, lecturas = 0, descanso, cancelOcr = false
+/** Un minuto sin leer nada y se cierra, para devolver su memoria */
+async function conLector(fn) {
+  clearTimeout(descanso); lecturas++
+  try { lector ||= require('tesseract.js').createWorker(['spa', 'eng'], 1, { langPath: A('tess'), gzip: true, cacheMethod: 'none', errorHandler: e => console.error(e) }); lector.catch(() => { lector = null }); return await fn(await lector) }
+  finally { if (!--lecturas) { descanso = setTimeout(() => { const l = lector; lector = null; l?.then(w => w.terminate()).catch(() => {}) }, 60000); descanso.unref() } }
+}
+/** Lo que pone en una imagen, renglón a renglón. Lo que no se lee con un mínimo de seguridad se deja fuera: suelen ser iconos */
+const leerTexto = imagen => conLector(async w => {
+  const { data } = await w.recognize(Buffer.from(imagen), {}, { blocks: true }), partes = []; let suma = 0, n = 0
+  for (const b of data.blocks || []) for (const q of b.paragraphs) {
+    const l = q.lines.map(l => { const p = l.words.filter(x => x.text.trim() && x.confidence > 35); for (const x of p) { suma += x.confidence * x.text.length; n += x.text.length } return p.map(x => x.text).join(' ').replace(/^[|¦\s]+|[|¦\s]+$/g, '') }).filter(t => /[\p{L}\p{N}]/u.test(t)); if (l.length) partes.push(l.join('\n'))
+  }
+  return { texto: partes.join('\n').replace(/\bn[*"](?=\s?\d)/g, 'nº'), letras: n, confianza: n ? suma / n : 0 }
+})
+const ocr = (a, tell) => conLector(w => reconoce(w, a, tell))
+async function reconoce(ocrWorker, { id, pages }, tell) {
   cancelOcr = false
-  if (!ocrWorker) ocrWorker = await require('tesseract.js').createWorker(['spa', 'eng'], 1, { langPath: A('tess'), gzip: true, cacheMethod: 'none', errorHandler: e => console.error(e) })
   let words = 0, done = 0
   for (const p of pages) {
     if (cancelOcr) break
@@ -279,7 +293,7 @@ function modTools(id) {
     avisar: (evento, datos) => win?.webContents.send('modulo', { id, evento, datos }),
     elegirCarpeta: async titulo => { const r = await dialog.showOpenDialog(win, { title: titulo, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0] },
     elegirArchivos: async (titulo, filtros) => { const r = await dialog.showOpenDialog(win, { title: titulo, filters: filtros, properties: ['openFile', 'multiSelections'] }); return r.canceled ? [] : r.filePaths },
-    motor, aPdf: officeToPdf, programa: __dirname, copias: () => U('copias'), abrirEnFolio: f => abreFolio(f), ventana: (orden, archivos, mas) => abreMini({ id, orden, archivos }, mas),
+    motor, leerTexto, reconocer: ocr, pararReconocer: () => { cancelOcr = true }, aPdf: officeToPdf, programa: __dirname, copias: () => U('copias'), abrirEnFolio: f => abreFolio(f), ventana: (orden, archivos, mas) => abreMini({ id, orden, archivos }, mas),
     error: m => Object.assign(new Error(m), { user: true }), electron: require('electron') }
 }
 async function modCall(id, fn, args) {
