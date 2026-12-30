@@ -22,6 +22,7 @@ Que una persona que no programa instale Folio desde GitHub con doble clic, y que
 
 - `prueba.mjs`: el aviso, la descarga y los fallos, con un GitHub de mentira.
 - `.github/workflows/probar-windows.yml`: instala, actualiza, estropea una versión a propósito y desinstala, en un Windows de GitHub.
+- `test/windows-salto.mjs`, en ese mismo aviso de GitHub: una versión vieja ya publicada (la 2.27) salta a la última con su propio botón, en una carpeta de Documentos.
 
 ## Qué falta
 
