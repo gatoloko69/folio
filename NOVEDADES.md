@@ -2,11 +2,19 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
-## 2.36.0
+## 2.38.0
 
 - Vídeos cortos para aprender a usar Folio, uno para cada cosa. Los tienes siempre en el botón «?» de arriba.
-- Si abres la ayuda con un PDF, un Word o un Excel delante, te enseña los vídeos de eso.
+- La ayuda se abre encima de lo que estés haciendo. Con un PDF, un Word o un Excel delante, empieza por los vídeos de eso.
 - Después de cada actualización, el inicio te cuenta lo nuevo.
+
+## 2.37.0
+
+- Las fotos de un Excel ya se ven dentro de Folio, cada una en su sitio. También las que van dentro de una celda.
+- Las tablas dinámicas se ven con sus colores, títulos y totales.
+- Las fotos salen también al guardar la hoja como PDF.
+- Si ensanchas una columna, la foto que tiene encima ya no se estira al guardar.
+- Si cambias los datos de una tabla dinámica, Folio te avisa: se pondrá al día cuando el archivo se abra en Excel.
 
 ## 2.35.0
 

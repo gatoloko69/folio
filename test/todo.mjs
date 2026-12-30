@@ -2,7 +2,7 @@
 // npm test excel inicio  solo las que empiecen por esas palabras
 import { spawnSync } from 'child_process'
 import fs from 'fs'
-const FIJAS = ['inicio', 'encaje', 'guardar', 'modo-noche', 'personalizar', 'word-escribir', 'word-foco', 'word-teclas', 'pdf-imagenes', 'pdf-herramientas', 'firma-certificado', 'plantillas-y-recetas', 'comparar-y-buscador', 'excel-herramientas', 'excel-casos', 'excel-conserva', 'excel-dinero', 'barra-excel', 'modulos'], PROPIAS = fs.readdirSync('modulos').filter(m => fs.existsSync(`modulos/${m}/prueba.mjs`))
+const FIJAS = ['inicio', 'encaje', 'guardar', 'modo-noche', 'personalizar', 'word-escribir', 'word-foco', 'word-teclas', 'pdf-imagenes', 'pdf-herramientas', 'firma-certificado', 'plantillas-y-recetas', 'comparar-y-buscador', 'excel-herramientas', 'excel-casos', 'excel-conserva', 'excel-fotos', 'excel-dinero', 'barra-excel', 'modulos'], PROPIAS = fs.readdirSync('modulos').filter(m => fs.existsSync(`modulos/${m}/prueba.mjs`))
 const TODAS = [...FIJAS, ...PROPIAS] // cada módulo trae su prueba
 const pide = process.argv.slice(2), lista = pide.length ? TODAS.filter(t => pide.some(p => t.startsWith(p))) : TODAS, ANTIGUO = /plantillas|comparar|excel|pdf-herr/
 if (!lista.length) { console.log('No hay ninguna prueba así. Hay: ' + TODAS.join(', ')); process.exit(1) }

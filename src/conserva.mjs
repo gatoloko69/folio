@@ -2,6 +2,8 @@
    Se parte del archivo original y solo se cambian las piezas que Folio conoce: celdas, estilos, anchos, notas, filtros y gráficos editados.
    Las filas y columnas llevan una marca con su sitio de origen, así se sabe adónde ha ido a parar cada cosa. */
 import JSZip from 'jszip'
+import { axis } from '../ui/sitios.mjs'
+import { sinEstirar } from './vista.mjs'
 const NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PKG = 'http://schemas.openxmlformats.org/package/2006/', HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 const unx = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([\da-f]+);/gi, (m, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10))).replace(/&amp;/g, '&'), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const nope = m => { throw Object.assign(new Error(m), { conserva: true }) }
@@ -41,13 +43,6 @@ const colName = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s 
 const quote = n => /^[\p{L}_][\p{L}\d_.]*$/u.test(n) && !/^[A-Z]{1,3}\d+$/i.test(n) ? n : `'${n.replace(/'/g, "''")}'`
 /** deja en cada fila y columna usada una marca con su número: el motor de la hoja la mueve con ella */
 export function mark(sheet, rows, cols) { for (let r = 0; r < Math.min(rows, 60000); r++) (sheet.rowData[r] ||= {}).custom = { f: r }; for (let c = 0; c < Math.min(cols, 702); c++) (sheet.columnData[c] ||= {}).custom = { f: c } }
-function axis(data, n) {
-  const to = new Map(); for (const [k, v] of Object.entries(data || {})) { const f = v?.custom?.f; if (Number.isInteger(f) && (!to.has(f) || +k < to.get(f))) to.set(f, +k) }
-  let same = to.size >= n, last = [0, 0]; for (const q of to) { if (q[0] !== q[1]) same = false; if (q[0] > last[0]) last = q }
-  /** v → sitio nuevo. dir dice hacia dónde buscar si esa fila ya no está */
-  const at = (v, dir = 1) => { if (same) return v; if (to.has(v)) return to.get(v); if (v > last[0]) return to.size ? last[1] + v - last[0] : v; for (let i = v; dir > 0 ? i <= last[0] : i >= 0; i += dir) if (to.has(i)) return to.get(i); return null }
-  return { same, at, has: v => same || to.has(v) || v > last[0], back: () => new Map([...to].map(([a, b]) => [b, a])) }
-}
 function places(d, base) {
   const S = {}; for (const [key, b] of Object.entries(base.sheets)) { const s = d.sheetOrder.includes(key) && d.sheets[key]; S[key] = s ? { key, old: b.name, name: s.name, rows: axis(s.rowData, b.rows), cols: axis(s.columnData, b.cols) } : { key, old: b.name, gone: true } }
   const byOld = new Map(Object.values(S).map(s => [s.old.toLowerCase(), s])), same = Object.values(S).every(s => !s.gone && s.name === s.old && s.rows.same && s.cols.same)
@@ -206,8 +201,9 @@ export async function graft(original, nuevo, d, tools) {
       if (v) { const to = `${dir}drawings/notasFolio${i + 1}.vml`; O.put(to, v); if (vr) O.setRels(to, await O.rels(vr.to)); R.push({ id: 'rIdVml', type: NS + '/vmlDrawing', to }); parts.push({ n: 'legacyDrawing', x: '<legacyDrawing r:id="rIdVml"/>' }) }
     }
     /* dibujos, botones, tablas dinámicas y demás: se mueven con sus celdas */
+    const quietas = base.ver?.fotos?.[s.key]?.some(q => q.fin) && R.find(r => kind(r, 'drawing')); if (quietas && P.same) O.put(quietas.to, sinEstirar(await O.text(quietas.to), base.ver.fotos[s.key]))
     if (!P.same) {
-      for (const r of R) if (kind(r, 'drawing')) O.put(r.to, drawingRefs(anchors(await O.text(r.to), s), q => P.formula(q, s))); else if (kind(r, 'pivotTable')) { const x = await O.text(r.to); O.put(r.to, plain(x).replace(/<location\b[^>]*>/, m => { const o = rect(attr(m, 'ref')), a = [s.cols.at(o.c0) ?? o.c0, s.rows.at(o.r0) ?? o.r0]; return setAttr(m, 'ref', refOf({ c0: a[0], r0: a[1], c1: a[0] + o.c1 - o.c0, r1: a[1] + o.r1 - o.r0 })) })) } else if (kind(r, 'ctrlProp')) { const x = await O.text(r.to); O.put(r.to, x.replace(/\b(fmlaLink|fmlaRange|fmlaTxbx|fmlaGroup)="([^"]*)"/g, (m, a, q) => `${a}="${esc(ref(unx(q)))}"`)) }
+      for (const r of R) if (kind(r, 'drawing')) O.put(r.to, sinEstirar(drawingRefs(anchors(await O.text(r.to), s), q => P.formula(q, s)), base.ver?.fotos?.[s.key])); else if (kind(r, 'pivotTable')) { const x = await O.text(r.to); O.put(r.to, plain(x).replace(/<location\b[^>]*>/, m => { const o = rect(attr(m, 'ref')), a = [s.cols.at(o.c0) ?? o.c0, s.rows.at(o.r0) ?? o.r0]; return setAttr(m, 'ref', refOf({ c0: a[0], r0: a[1], c1: a[0] + o.c1 - o.c0, r1: a[1] + o.r1 - o.r0 })) })) } else if (kind(r, 'ctrlProp')) { const x = await O.text(r.to); O.put(r.to, x.replace(/\b(fmlaLink|fmlaRange|fmlaTxbx|fmlaGroup)="([^"]*)"/g, (m, a, q) => `${a}="${esc(ref(unx(q)))}"`)) }
       for (const k of parts) if (rank(k) >= ORDER.indexOf('protectedRanges') && k.n !== 'sheetData' && !OURS.has(k.n)) { k.x = anchors(k.x, s); if (k.n === 'scenarios') { k.x = ''; lost.push('los escenarios') } if (k.n === 'protectedRanges' || k.n === 'ignoredErrors') k.x = k.x.replace(/sqref="([^"]*)"/g, (m, q) => `sqref="${P.sq(q, s)}"`); if (k.n === 'rowBreaks' || k.n === 'colBreaks') k.x = k.x.replace(/(<brk\b[^>]*?\bid=")(\d+)"/g, (m, a, q) => `${a}${(k.n[0] === 'r' ? s.rows : s.cols).at(+q) ?? q}"`); if (/controls|oleObjects|AlternateContent/.test(k.n)) k.x = k.x.replace(/\b(linkedCell|listFillRange)="([^"]*)"/g, (m, a, q) => `${a}="${esc(ref(unx(q)))}"`) }
     }
     /* extras de versiones modernas: minigráficos, segmentaciones, listas que miran a otra hoja. Los formatos condicionales nuevos, solo los que Folio no hace */

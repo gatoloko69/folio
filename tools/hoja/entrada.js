@@ -26,7 +26,9 @@ import '@univerjs/preset-sheets-note/lib/index.css'
 import { AFTER_CELL_EDIT, BEFORE_CELL_EDIT, INTERCEPTOR_POINT, SheetInterceptorService } from '@univerjs/sheets'
 import { IDescriptionService, LexerTreeBuilder } from '@univerjs/engine-formula'
 import { LocaleService, CellValueType, IUndoRedoService } from '@univerjs/core'
+import { Shape, IRenderManagerService } from '@univerjs/engine-render'
+import { SheetSkeletonManagerService } from '@univerjs/sheets-ui'
 import { defaultTheme } from '@univerjs/themes'
 // Motor de hojas para Folio: Univer (Apache-2.0). Se regenera con tools/hoja/build.sh
-window.Uni = { AFTER_CELL_EDIT, BEFORE_CELL_EDIT, INTERCEPTOR_POINT, SheetInterceptorService, IDescriptionService, LexerTreeBuilder, LocaleService, CellValueType, IUndoRedoService, defaultTheme, createUniver, LocaleType, mergeLocales, ICommandService, IUniverInstanceService, locale: mergeLocales(L1, L2, L3, L4, L5, L6, L7, L8),
+window.Uni = { Shape, IRenderManagerService, SheetSkeletonManagerService, AFTER_CELL_EDIT, BEFORE_CELL_EDIT, INTERCEPTOR_POINT, SheetInterceptorService, IDescriptionService, LexerTreeBuilder, LocaleService, CellValueType, IUndoRedoService, defaultTheme, createUniver, LocaleType, mergeLocales, ICommandService, IUniverInstanceService, locale: mergeLocales(L1, L2, L3, L4, L5, L6, L7, L8),
   presets: core => [UniverSheetsCorePreset(core), UniverSheetsFilterPreset(), UniverSheetsSortPreset(), UniverSheetsFindReplacePreset(), UniverSheetsConditionalFormattingPreset(), UniverSheetsDataValidationPreset({ showEditOnDropdown: true }), UniverSheetsHyperLinkPreset(), UniverSheetsNotePreset()] }
