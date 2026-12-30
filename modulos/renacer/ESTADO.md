@@ -16,7 +16,7 @@ Guarda lo tuyo en un USB antes de formatear.
 
 ## Qué falta
 
-- **Sin probar en Windows:** la lista de discos, los certificados, las redes wifi, el aviso de OneDrive, abrir la carpeta de la copia y el reinicio al recuperar. Las respuestas de Windows se han probado con ejemplos.
+- **Probado en el Windows del dueño** el 30 de diciembre de 2026, con archivos inventados y a una carpeta del disco: certificados, redes wifi, aviso de OneDrive, copiar, detectar un archivo dañado y actualizar. **Falta** un USB de verdad, y el reinicio al recuperar los ajustes.
 - Lista de programas instalados y devolver las carpetas a su sitio con un botón.
 - Las carpetas vacías y los accesos directos internos de Windows no se copian.
 - La primera comprobación puede leer de la memoria del portátil y no del USB. Por eso la lista pide desenchufarlo y comprobar otra vez.

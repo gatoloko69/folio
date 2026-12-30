@@ -25,7 +25,7 @@ Fuera de la carpeta: `"arranca": true` en `modulo.json` hace que `main.js` llame
 
 ## Qué falta
 
-- **Sin probar en Windows:** copiar muchas fotos de golpe con el explorador, un USB que se quita, y OneDrive.
+- **Probado en el Windows del dueño** el 30 de diciembre de 2026: 20 fotos de golpe en 9 segundos. Falta un USB que se quita, y OneDrive.
 - Trabajar con Folio cerrado. Habría que dejarlo abierto de fondo desde que se enciende el portátil, y eso gasta memoria.
 - Avisar con una notificación de Windows al terminar.
 
