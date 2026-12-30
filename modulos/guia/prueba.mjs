@@ -1,0 +1,35 @@
+import { launch } from '../../test/abrir.mjs'
+import fs from 'fs'
+import path from 'path'
+import { mayor, secciones } from './sistema.mjs'
+const D = '/tmp/fdata', C = '/tmp/pruebas', E = D + '/modulos/guia/estado.json', YA = JSON.parse(fs.readFileSync('package.json')).version; fs.mkdirSync(C, { recursive: true })
+const paso = async (n, fn) => { try { console.log('OK  ', n, JSON.stringify(await fn()) ?? '') } catch (e) { console.log('FALLA', n, e.message.split('\n').slice(0, 2).join(' ')) } }, igual = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(JSON.stringify(a) + ' no es ' + JSON.stringify(b)); return a }, cierto = (x, m) => { if (!x) throw new Error(m); return x }
+const V = JSON.parse(fs.readFileSync('modulos/guia/videos/lista.json')), N = secciones(fs.readFileSync('NOVEDADES.md', 'utf8'))
+let app, w; const abre = async (...a) => { ({ app, w } = await launch(...a)); w.setDefaultTimeout(8000) }, cierra = () => app.evaluate(({ app }) => app.exit(0)).catch(() => {}), limpia = () => fs.rmSync(D, { recursive: true, force: true }), lee = () => JSON.parse(fs.readFileSync(E)), pon = x => { fs.mkdirSync(path.dirname(E), { recursive: true }); fs.writeFileSync(E, JSON.stringify(x)) }
+const h1 = () => w.locator('.mod-guia h1').innerText(), foto = n => w.screenshot({ path: `${C}/guia-${n}.png` }), carteles = () => w.locator('.cartel').count()
+
+await paso('versiones y novedades', () => { igual([mayor('2.10.0', '2.9.0'), mayor('2.9.0', '2.10.0'), mayor('2.9.0', '2.9.0')], [true, false, false]); return cierto(N.length > 3 && N[0].puntos.length, 'no lee NOVEDADES.md') && N.length })
+await paso('cada vídeo tiene su archivo, su portada y sus pasos', () => { let kb = 0; for (const v of V) { for (const x of ['webm', 'jpg']) kb += fs.statSync(`modulos/guia/videos/${v.id}.${x}`).size / 1024; cierto(v.titulo && v.dura > 5 && v.dura < 61 && v.pasos.length > 1 && v.pasos.every((p, i) => p.texto && p.t < v.dura && (!i || p.t > v.pasos[i - 1].t)), v.id) } igual(V[0].id, 'bienvenida'); cierto(kb / V.length < 1300, 'pesan demasiado'); return Math.round(kb) + ' KB' })
+
+limpia()
+await paso('quien estrena Folio recibe la bienvenida', async () => { await abre(); await w.locator('.cartel').waitFor(); await foto('bienvenida'); igual([await carteles(), await w.locator('.cartel b').innerText()], [1, 'Te damos la bienvenida a Folio']); await w.locator('.cartel .btn').click(); await w.locator('.mod-guia video').waitFor(); return igual(await h1(), V[0].titulo) })
+await paso('el vídeo se ve de verdad y cuenta los pasos', async () => { await w.waitForTimeout(2500); await foto('video'); const r = await w.locator('.mod-guia video').evaluate(v => [v.videoWidth, v.currentTime > 1, v.error?.message ?? null]); igual(r, [1680, true, null]); return igual(await w.locator('.dic').innerText(), V[0].pasos[0].texto) })
+await paso('parar, saltar a un paso y seguir', async () => { await w.locator('.pas li button').nth(2).click(); await w.waitForTimeout(500); igual(await w.locator('.dic').innerText(), V[0].pasos[2].texto); await w.locator('.jue').click(); const t = () => w.locator('.mod-guia video').evaluate(v => v.currentTime), a = await t(); await w.waitForTimeout(500); igual(await t(), a); return cierto(a >= V[0].pasos[2].t, 'no ha saltado: ' + a) })
+await paso('al irse a otra pestaña se para', async () => { await w.locator('.jue').click(); await w.waitForTimeout(300); await w.click('#homeBtn'); await w.waitForTimeout(600); igual(await w.locator('.mod-guia video').evaluate(v => v.paused), true); return igual(await carteles(), 0) })
+await paso('al acabar propone el siguiente', async () => { await w.click('#ayuda'); await w.locator('.vd').first().click(); await w.waitForTimeout(500); await w.locator('.mod-guia video').evaluate(v => { v.currentTime = v.duration - 0.3 }); await w.locator('.fin:visible').waitFor(); await foto('fin'); const n = w.locator('.fin .pri'); igual(await n.innerText(), 'Siguiente: ' + V[1].titulo); await n.click(); await w.waitForTimeout(500); return igual(await h1(), V[1].titulo) })
+await paso('la lista dice cuáles se han visto', async () => { await w.click('#ayuda'); await foto('lista'); igual(await w.locator('.vd').count(), V.length); return igual(await w.locator('.vd small', { hasText: 'visto' }).count(), 2) })
+await paso('no se repite otro día', async () => { await cierra(); await abre(); await w.waitForTimeout(500); return igual(await carteles(), 0) })
+await cierra()
+
+pon({ bienvenida: false, vista: N[2].version, vistos: [] })
+await paso('tras actualizar, avisa de lo nuevo', async () => { await abre(); await w.locator('.cartel').waitFor(); await foto('aviso'); cierto((await w.locator('.cartel').innerText()).includes(N[0].puntos[0]), 'no cuenta lo nuevo'); await w.locator('.cartel .btn').click(); await w.waitForTimeout(500); await foto('novedades'); igual([await h1(), await w.locator('.nue').count()], ['Novedades', 2]); await w.click('#homeBtn'); await w.waitForTimeout(400); igual(await carteles(), 0); return igual(lee().vista, YA) })
+await paso('ver las anteriores', async () => { await w.keyboard.press('Control+k'); await w.locator('#cmd input').fill('novedades de folio'); await w.keyboard.press('Enter'); await w.waitForTimeout(500); await w.locator('.btn', { hasText: 'Ver las anteriores' }).click(); return igual(await w.locator('.nov').count(), N.length) })
+await cierra()
+pon({ bienvenida: false, vista: N[1].version, vistos: [] })
+await paso('la X lo quita hasta la próxima versión', async () => { await abre(); await w.locator('.cartel .mini').click(); await w.waitForTimeout(300); igual(await carteles(), 0); return igual(lee().vista, YA) })
+await cierra(); limpia(); fs.mkdirSync(D); fs.writeFileSync(D + '/usos.json', '{}')
+await paso('a quien ya usaba Folio no se le da la bienvenida', async () => { await abre(); await w.locator('.cartel').waitFor(); return cierto(await w.locator('.cartel b').innerText().then(t => t.startsWith('Folio se ha actualizado') && t), 'otra cosa') })
+await paso('con un PDF abierto, la ayuda va a su vídeo, y no da lo nuevo por visto', async () => { await cierra(); await abre('test/datos/contrato.pdf'); await w.locator('#modes button', { hasText: 'Leer' }).waitFor(); await w.click('#ayuda'); await w.locator('.mod-guia video').waitFor(); igual(await h1(), V.find(v => v.sobre === 'pdf').titulo); return cierto(lee().vista !== YA, 'lo ha dado por visto') })
+await paso('cerrar la pestaña suelta el vídeo', async () => { await w.keyboard.press('Control+w'); await w.waitForTimeout(400); return igual(await w.locator('video').count(), 0) })
+await paso('noche y ventana pequeña', async () => { await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(940, 640)); await w.click('#homeBtn'); await w.click('#nightBtn'); await w.click('#ayuda'); await w.waitForTimeout(500); await foto('noche-lista'); await w.locator('.vd').nth(1).click(); await w.waitForTimeout(1500); await foto('noche-video'); return igual(await w.locator('.mod-guia').evaluate(e => e.scrollWidth <= e.clientWidth), true) })
+await cierra(); process.exit(0)

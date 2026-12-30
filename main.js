@@ -13,7 +13,7 @@ const SERVED = ['ui', 'assets', 'node_modules/superdoc/dist-cdn', 'node_modules/
 const MODS = [path.join(__dirname, 'modulos'), process.env.FOLIO_MODULOS].filter(Boolean), MOD_ID = /^[a-z][a-z0-9-]{1,30}$/
 const modDir = id => { const d = MOD_ID.test(id) && MODS.map(m => path.join(m, id)).find(d => fs.existsSync(path.join(d, 'modulo.json'))); if (!d) throw new Error('No existe ese módulo.'); return d }
 const serve = r => {
-  const m = /^\/modulos\/([^/]+)\/(.+\.(?:js|css|json|svg|png|jpg|woff2))$/.exec(decodeURIComponent(new URL(r.url).pathname))
+  const m = /^\/modulos\/([^/]+)\/(.+\.(?:js|css|json|svg|png|jpg|woff2|webm))$/.exec(decodeURIComponent(new URL(r.url).pathname))
   if (m) { try { const d = modDir(m[1]), f = path.normalize(path.join(d, m[2])); if (f.startsWith(d + path.sep) && fs.existsSync(f)) return net.fetch(pathToFileURL(f).href) } catch {} return new Response('', { status: 404 }) }
   if (new URL(r.url).pathname === '/user/fondo') return fs.existsSync(U('fondo.jpg')) ? net.fetch(pathToFileURL(U('fondo.jpg')).href) : new Response('', { status: 404 })
   const f = path.normalize(path.join(__dirname, decodeURIComponent(new URL(r.url).pathname)))

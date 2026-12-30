@@ -1,0 +1,100 @@
+[
+ {
+  "id": "bienvenida",
+  "titulo": "Folio en un minuto",
+  "desde": "1.0.0",
+  "dura": 30.8,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Esto es Folio: Word, Excel, PDF y más, todo en el mismo sitio."
+   },
+   {
+    "t": 4.52,
+    "texto": "Cada tarjeta es una parte. En «Más» está todo lo que sabe hacer."
+   },
+   {
+    "t": 9.15,
+    "texto": "¿No sabes dónde está algo? Escribe arriba lo que quieres hacer."
+   },
+   {
+    "t": 13.73,
+    "texto": "Lo último que abriste te espera aquí. Un clic y sigues."
+   },
+   {
+    "t": 17.89,
+    "texto": "Con «Folio», arriba a la izquierda, vuelves al inicio."
+   },
+   {
+    "t": 22,
+    "texto": "De noche, la luna lo pone oscuro para que no te canse la vista."
+   },
+   {
+    "t": 26.58,
+    "texto": "Y aquí tienes siempre los vídeos y las novedades."
+   }
+  ]
+ },
+ {
+  "id": "pdf",
+  "titulo": "Corregir y firmar un PDF",
+  "sobre": "pdf",
+  "desde": "1.0.0",
+  "dura": 28.5,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Abre el PDF desde el inicio, o suéltalo encima de Folio."
+   },
+   {
+    "t": 4.21,
+    "texto": "Pulsa «Editar» y luego el párrafo que quieras cambiar."
+   },
+   {
+    "t": 8.32,
+    "texto": "Escribe como en Word. Cuando acabes, pulsa «Listo»."
+   },
+   {
+    "t": 12.27,
+    "texto": "Para firmar, pulsa «Firma» y dibújala con el ratón."
+   },
+   {
+    "t": 20.38,
+    "texto": "Arrástrala hasta su sitio."
+   },
+   {
+    "t": 23.94,
+    "texto": "Guarda, y listo. Folio hace antes una copia del original."
+   }
+  ]
+ },
+ {
+  "id": "dia",
+  "titulo": "Mi día: citas y tareas",
+  "sobre": "dia",
+  "desde": "2.32.0",
+  "dura": 22.2,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Mi día junta tu calendario, tus tareas, tus hábitos y tus listas."
+   },
+   {
+    "t": 4.68,
+    "texto": "Escribe lo que sea como lo dirías. Folio entiende el día y la hora."
+   },
+   {
+    "t": 9.67,
+    "texto": "¿Hecho? Un clic y tachado."
+   },
+   {
+    "t": 12.32,
+    "texto": "En «Mes» lo ves todo de un vistazo."
+   },
+   {
+    "t": 15.44,
+    "texto": "Y en «Semana», hora a hora. Arrastra una cita y cambia sola."
+   }
+  ]
+ }
+]
