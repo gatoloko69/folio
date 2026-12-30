@@ -33,5 +33,5 @@ Una hoja escaneada llena de texto: unos 2,5 segundos de lectura, más el descans
 ## Qué falta
 
 - Probar las pantallas en el portátil del dueño. Leer, buscar y olvidar ya va bien en un Windows de GitHub. Con OneDrive de verdad, falta ver que no descargue lo que está solo en la nube.
-- Probar los papeles en el portátil del dueño: cuánto tarda y si se nota.
+- Probar los papeles en el portátil del dueño: cuánto tarda y si se nota. Leer y señalar ya va bien en un Windows de GitHub.
 - Las fotos sueltas de papeles (JPG, HEIC) no se leen: solo los PDF. La letra a mano tampoco.
