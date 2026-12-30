@@ -23,5 +23,9 @@ if(Get-ScheduledTask -TaskName ${comilla(TAREA)} -ErrorAction SilentlyContinue){
 const PS = () => process.env.FOLIO_TAREAS || path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') // FOLIO_TAREAS: uno de mentira, para las pruebas
 const args = g => ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(g, 'utf16le').toString('base64')]
 export const lanza = g => new Promise((ok, no) => execFile(PS(), args(g), { windowsHide: true, timeout: 60000 }, (e, o) => e || !/bien/.test(o) ? no(e || new Error('sin respuesta')) : ok()))
-/** Al cerrar Folio no se puede esperar: se deja en marcha */
-export const suelta = g => { try { spawn(PS(), args(g), { detached: true, stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref() } catch {} }
+/** Al cerrar Folio no se puede esperar: se deja en marcha. En Windows va con «start», porque PowerShell no arranca suelto si no tiene consola */
+export const suelta = g => { try {
+  const o = { detached: true, stdio: 'ignore', windowsHide: true }
+  const p = process.env.FOLIO_TAREAS ? spawn(PS(), args(g), o) : spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', '"start "Folio" /min powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand %FOLIO_GUION%"'], { ...o, windowsVerbatimArguments: true, env: { ...process.env, FOLIO_GUION: args(g).at(-1) } })
+  p.on('error', () => {}).unref()
+} catch {} }

@@ -37,8 +37,8 @@ export default s => {
   const pon = () => { clearTimeout(reloj); const [t] = futuros(2); reloj = setTimeout(mira, Math.max(500, Math.min(t ? t - ahora() : 36e5, 36e5))); reloj.unref?.() }
   function ensena(l) {
     cola = [...cola.filter(a => !l.some(b => b.clave === a.clave)), ...l].slice(-6); if (ventana && !ventana.isDestroyed()) { ventana.webContents.send('modulo', { id: s.id, evento: 'avisos', datos: cola }); coloca(); return }
-    ventana = s.ventana('avisar', [], { espera: true, ventana: { ...sitio(), frame: false, titleBarStyle: 'default', titleBarOverlay: false, resizable: false, minimizable: false, alwaysOnTop: true, minWidth: 0, minHeight: 0, title: 'Avisos de Folio' } }); const w = ventana
-    w.once('ready-to-show', () => w.showInactive()); w.on('closed', () => { if (ventana === w) { ventana = null; cola = [] } })
+    ventana = s.ventana('avisar', [], { espera: true, ventana: { ...sitio(), frame: false, titleBarStyle: 'default', titleBarOverlay: false, resizable: false, minimizable: false, alwaysOnTop: true, skipTaskbar: true, minWidth: 0, minHeight: 0, title: 'Avisos de Folio' } }); const w = ventana
+    w.on('page-title-updated', e => e.preventDefault()); w.once('ready-to-show', () => w.showInactive()); w.on('closed', () => { if (ventana === w) { ventana = null; cola = [] } })
   }
   /** Abajo a la derecha, donde Windows enseña los suyos */
   const sitio = (alto = 60 + 118 * Math.max(1, cola.length)) => { const a = screen.getPrimaryDisplay().workArea, w = Math.min(400, a.width), h = Math.min(alto, a.height - 24); return { x: a.x + a.width - w - 14, y: a.y + a.height - h - 14, width: w, height: h } }
@@ -50,8 +50,10 @@ export default s => {
   const firma = l => l.map(t => Math.floor(t / 6e4)).join()
   const plan = () => { const l = futuros().slice(0, 40); return { l, firma: firma(l), guion: guion(l, process.execPath, s.programa) } }
   function programa() { pon(); if (!puede || !fondo.si) return; clearTimeout(espera); espera = setTimeout(() => { espera = null; pasa().catch(e => console.error('Mi día, tarea:', e.message)) }, 1500) }
-  async function pasa() { const p = plan(); if (p.firma === fondo.puesto) return; await lanza(p.guion); fondo = { ...fondo, puesto: p.firma }; s.guardar('fondo', fondo) }
-  app.on('before-quit', () => { if (!espera) return; clearTimeout(espera); espera = null; const p = plan(); if (p.firma !== fondo.puesto) { suelta(p.guion); try { s.guardar('fondo', { ...fondo, puesto: p.firma }) } catch {} } })
+  /** De una en una: si no, quitar la tarea podría cruzarse con ponerla al día, y volvería a aparecer */
+  let fila = Promise.resolve(); const enFila = fn => fila = fila.catch(() => {}).then(fn)
+  const pasa = () => enFila(async () => { const p = plan(); if (!fondo.si || p.firma === fondo.puesto) return; await lanza(p.guion); fondo = { ...fondo, puesto: p.firma }; s.guardar('fondo', fondo) })
+  app.on('before-quit', () => { if (!espera) return; clearTimeout(espera); espera = null; const p = plan(); if (p.firma !== fondo.puesto) { suelta(p.guion); try { s.guardar('fondo', { ...fondo, puesto: '' }) } catch {} } }) // sin apuntar como puesto: al abrir otra vez se repasa
 
   return {
     arrancar: () => { powerMonitor?.on?.('resume', () => setTimeout(mira, 2000)); mira(); programa() },
@@ -61,11 +63,11 @@ export default s => {
     datos: () => { const d = datos(), r = d.recuperado; delete d.recuperado; return { datos: d, recuperado: r || null, fondo: { puede, si: fondo.si } } },
     /** Si los datos han cambiado por otro lado (un aviso marcado como hecho), no se pisan: se devuelven los buenos */
     guardar: ({ rev, datos: n }) => rev === datos().rev ? { datos: escribe(n) } : { choque: true, datos: datos() },
-    fondo: async si => {
+    fondo: si => enFila(async () => {
       if (!puede) throw s.error('Esto solo funciona en Windows.'); clearTimeout(espera); espera = null
       if (si) { const p = plan(); try { await lanza(p.guion) } catch { throw s.error('Windows no ha dejado activar los avisos con Folio cerrado.') } fondo = { si: true, puesto: p.firma } } else { try { await lanza(quitar()) } catch { throw s.error('Windows no ha dejado quitar los avisos. Prueba otra vez.') } fondo = { si: false, puesto: '' } }
       s.guardar('fondo', fondo); return { puede, si: fondo.si }
-    },
+    }),
     /* la ventana de avisos */
     avisos: () => cola, alto: n => coloca(Math.max(80, Math.min(900, +n || 0))),
     visto: ({ clave }) => quitaDe(clave),
