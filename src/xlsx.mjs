@@ -1,6 +1,7 @@
 /* Excel y CSV <-> modelo de la hoja (formato de Univer) */
 import { createRequire } from 'node:module'
 import JSZip from 'jszip'
+import { prepara } from './dinamicas.mjs'
 import { graft, mark, canon, FOTO } from './conserva.mjs'
 import { vista } from './vista.mjs'
 const X = createRequire(import.meta.url)('./vendor/exceljs.cjs')
@@ -118,7 +119,8 @@ export async function read(bytes, name = 'Libro', { keep } = {}) {
     if (lost.has('algún gráfico complejo')) list.push('gráficos especiales'); if (!has(/^xl\/media\//) && Object.keys(fotos).length) list.unshift('fotos')
     const base = out.custom.base = { sheets: {}, charts: {}, list, macros: has(/vbaProject\.bin$/) || /macroEnabled/.test(await zip.file('[Content_Types].xml').async('string')), names: Object.values(DN).filter(n => glob.has(n.name) && ONE.test(n.formulaOrRefString)).map(n => n.name) }
     const ver = base.ver = await vista(zip, sheetIds, th, tinted).catch(e => (console.error('No se han podido situar las fotos:', e), { fotos: {}, celdas: {}, dinamicas: {}, sin: 1 }))
-    for (const p of Object.values(ver.dinamicas).flat()) { const t = !p.ref && tables.find(q => q.name === p.from); if (t) { p.from = t.sheet; p.ref = refOf(t.ref) } }
+    for (const p of Object.values(ver.dinamicas).flat()) { const t = !p.ref && tables.find(q => q.name === p.from), n = !p.ref && !t && Object.values(DN).find(q => q.name === p.from), m = n && /^(?:'((?:[^']|'')+)'|([^'!]+))!([$A-Z\d:]+)$/.exec(n.formulaOrRefString.replace(/^=/, '')); if (t) { p.from = t.sheet; p.ref = refOf({ ...t.ref, endRow: t.ref.endRow - (t.totals || 0) }); if (!t.totals) p.tabla = t.name; else p.lleno = 1 } else if (m) { p.from = m[1]?.replace(/''/g, "'") ?? m[2]; p.ref = m[3]; p.lleno = 1 } }
+    await prepara(zip, out, ver)
     for (const [k, l] of Object.entries(ver.fotos)) for (const q of l) { const s = out.sheets[k], z = q.b || q.a; if (z && z[0] < 6e4 && z[2] < 702) { s.rowCount = Math.max(s.rowCount, z[0] + 20); s.columnCount = Math.max(s.columnCount, z[2] + 3) } }
     for (const k of out.sheetOrder) { const s = out.sheets[k], rows = Math.min(s.rowCount, 60000), cols = Math.min(s.columnCount, 702); mark(s, rows, cols); base.sheets[k] = { name: s.name, rows, cols } }
     const RW = await relsOf(zip, 'xl/workbook.xml'); base.xf = {}; for (const m of wbx.matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)) { // qué estilo de Folio le toca a cada estilo del archivo

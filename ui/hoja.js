@@ -90,7 +90,7 @@ window.FolioHoja = {
     hooks = h; dark(h.dark); const r = U.createUniver({ locale: U.LocaleType.ES_ES, locales: { [U.LocaleType.ES_ES]: U.locale }, theme: theme(h.accent || '#1b6a53'), darkMode: false, presets: U.presets({ container: 'h', ribbonType: 'classic' }) })
     api = r.univerAPI; inj = r.univer.__getInjector()
     wb = api.createWorkbook(data); spanish(); wb.setNumfmtLocal?.('es')
-    try { fotos = monta({ U, inj, wb, base: data.custom?.base, pide: p => hooks.foto?.(p), vieja: n => live && hooks.vieja?.(n) }) } catch (e) { console.error('Fotos:', e) } // sin ellas la hoja se usa igual
+    try { fotos = monta({ U, inj, wb, base: data.custom?.base, pide: p => hooks.foto?.(p), vieja: n => live && hooks.vieja?.(n), avisa: (n, que) => live && hooks.dinamica?.(n, que) }) } catch (e) { console.error('Fotos:', e) } // sin ellas la hoja se usa igual
     const E = api.Event; api.addEvent(E.SheetEditStarted, () => { editing = true }); api.addEvent(E.SheetEditEnded, () => { editing = false })
     const skip = /selection|scroll|zoom|hover|pointer|activate|editor|operation|formula-calculation|set-formula|other-formula|array-formula|image-formula|feature-calculation|cell-edit|doc\./i
     api.addEvent(E.CommandExecuted, c => { if (live && c.type === 2 && !c.options?.fromFormula && !skip.test(c.id)) hooks.dirty?.(c.id) })
@@ -115,7 +115,7 @@ window.FolioHoja = {
   focus() { window.focus(); document.querySelector('#h canvas')?.focus?.() },
   dark, tool, fotos: () => fotos,
   api: () => api, book: () => wb, inj: () => inj, es: { toES, toEN },
-  save: () => wb.save(), run: m => m === 'undo' ? api.undo() : m === 'redo' ? api.redo() : m === 'find' ? find() : null, can: m => !!un[m]
+  save: () => { fotos?.dia(); return wb.save() }, run: m => m === 'undo' ? api.undo() : m === 'redo' ? api.redo() : m === 'find' ? find() : null, can: m => !!un[m]
 }
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (k === 'f1' || (e.ctrlKey && k === 'tab')) { e.preventDefault(); e.stopPropagation(); return hooks.key?.(k, e.shiftKey) }

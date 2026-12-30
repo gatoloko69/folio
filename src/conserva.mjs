@@ -4,6 +4,7 @@
 import JSZip from 'jszip'
 import { axis } from '../ui/sitios.mjs'
 import { sinEstirar } from './vista.mjs'
+import { alDia } from './dinamicas.mjs'
 const NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PKG = 'http://schemas.openxmlformats.org/package/2006/', HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 const unx = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([\da-f]+);/gi, (m, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10))).replace(/&amp;/g, '&'), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const nope = m => { throw Object.assign(new Error(m), { conserva: true }) }
@@ -13,7 +14,7 @@ const ATR = new Map()
 export const attr = (t, k) => { let r = ATR.get(k); if (!r) ATR.set(k, r = new RegExp(`(?:^|\\s)${k}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`)); const m = r.exec(t); return m ? unx(m[1] ?? m[2]) : null }
 export const setAttr = (tag, k, v) => { const r = new RegExp(`\\s${k}\\s*=\\s*(?:"[^"]*"|'[^']*')`), x = ` ${k}="${v === null ? '' : esc(v)}"`; return v === null ? tag.replace(r, '') : r.test(tag) ? tag.replace(r, () => x) : tag.replace(/^<[\w:.-]+/, a => a + x) }
 /** parte un documento en su etiqueta principal y sus hijos directos; las celdas van de golpe porque pueden ser muchísimas */
-function kids(xml) {
+export function kids(xml) {
   const out = []; let depth = 0, at = 0, open = null, name = ''; TAG.lastIndex = 0; let m
   while ((m = TAG.exec(xml))) {
     if (!m[2]) continue; const [all, end, n, , self] = m
@@ -23,9 +24,9 @@ function kids(xml) {
   }
   return { open, kids: out, name }
 }
-const join = k => HEAD + k.open + k.kids.map(q => q.x).join('') + `</${k.name}>`
+export const join = k => HEAD + k.open + k.kids.map(q => q.x).join('') + `</${k.name}>`
 /** algunos programas escriben <x:row> en vez de <row> */
-const plain = xml => { const m = /^\ufeff?(?:\s|<\?[\s\S]*?\?>|<!--[\s\S]*?-->)*<(\w+):\w+/.exec(xml.slice(0, 3000)); xml = xml.replace(/^\ufeff/, ''); return m ? xml.replace(new RegExp(`(</?)${m[1]}:`, 'g'), '$1').replace(`xmlns:${m[1]}=`, 'xmlns=') : xml }
+export const plain = xml => { const m = /^\ufeff?(?:\s|<\?[\s\S]*?\?>|<!--[\s\S]*?-->)*<(\w+):\w+/.exec(xml.slice(0, 3000)); xml = xml.replace(/^\ufeff/, ''); return m ? xml.replace(new RegExp(`(</?)${m[1]}:`, 'g'), '$1').replace(`xmlns:${m[1]}=`, 'xmlns=') : xml }
 const nsJoin = (a, b) => { for (const m of b.matchAll(/\sxmlns:(\w+)="[^"]*"/g)) if (!new RegExp(`\\sxmlns:${m[1]}=`).test(a)) a = a.replace(/\s*\/?>$/, m[0] + '>'); const i = [...new Set([...(attr(a, 'mc:Ignorable') || '').split(/\s+/), ...(attr(b, 'mc:Ignorable') || '').split(/\s+/)])].filter(p => p && new RegExp(`\\sxmlns:${p}=`).test(a)); return i.length && /xmlns:mc=/.test(a) ? setAttr(a, 'mc:Ignorable', i.join(' ')) : a }
 /* ---------- piezas y enlaces entre ellas ---------- */
 const relPath = f => f.replace(/([^/]*)$/, '_rels/$1.rels'), absOf = (from, to) => decodeURI(new URL(to, 'http://x/' + from).pathname.slice(1))
@@ -139,6 +140,7 @@ export async function graft(original, nuevo, d, tools) {
     const wsTables = [], gone = new Set(), forced = new Map(), merges = [...(wx.kids.find(k => k.n === 'mergeCells')?.x || '').matchAll(/ref="([^"]+)"/g)].map(m => rect(m[1])), data = d.sheets[key].cellData || {}, wFilter = rect(attr(parts.find(k => k.n === 'autoFilter')?.x || '', 'ref')); let firstTable = true
     for (const r of R.filter(r => kind(r, 'table'))) {
       const t = kids(plain(await O.text(r.to))), o = rect(attr(t.open, 'ref')), at = P.same ? o : rect(ref(attr(t.open, 'ref'))), head = attr(t.open, 'headerRowCount') !== '0', tot = +(attr(t.open, 'totalsRowCount') || 0), totIn = tot && s.rows.has(o.r1)
+      { const mas = !tot && Math.max(0, ...Object.values(base.ver?.dinamicas || {}).flat().filter(p => p.nueva && p.mas && p.tabla === attr(t.open, 'name')).map(p => p.mas)); if (mas && at) at.r1 += mas } // las filas añadidas debajo entran en la tabla
       if (!at || head && !s.rows.has(o.r0) || merges.some(m => over(m, at))) { gone.add(r.id); if (at) lost.push('el diseño de alguna tabla con formato'); continue }
       if (at.r1 - at.r0 < (head ? 1 : 0) + (totIn ? 1 : 0)) at.r1 = at.r0 + (head ? 1 : 0) + (totIn ? 1 : 0); wsTables.push(at); 
       const back = s.cols.same ? null : s.cols.back(), tc = kids(t.kids.find(k => k.n === 'tableColumns').x).kids.map(k => k.x), used = new Set(), cols = []; let id = Math.max(...tc.map(x => +attr(x, 'id'))) + 1
@@ -236,8 +238,10 @@ export async function graft(original, nuevo, d, tools) {
   const pc = []; for (const r of rels.filter(r => kind(r, 'pivotCacheDefinition'))) pc.push(r.to)
   for (const f of pc) {
     let x = plain(await O.text(f)), ok = false; x = x.replace(/<worksheetSource\b[^>]*>/, m => { if (attr(m, 'r:id')) return m; const sh = attr(m, 'sheet'), s = sh && P.byOld.get(sh.toLowerCase()), r = attr(m, 'ref'); if (!sh) { ok = true; return m } if (!s || s.gone) return m; ok = true; const n = r && P.formula(r, s); if (n && /#REF/.test(n)) { ok = false; return m } return setAttr(n ? setAttr(m, 'ref', n) : m, 'sheet', s.name) })
+    const mas = Math.max(0, ...Object.values(base.ver?.dinamicas || {}).flat().filter(p => p.nueva && p.mas && p.cache === f).map(p => p.mas)); if (mas) x = x.replace(/<worksheetSource\b[^>]*>/, m => { const q = rect(attr(m, 'ref')); return q ? setAttr(m, 'ref', refOf({ ...q, r1: q.r1 + mas })) : m })
     if (ok) x = x.replace(/<pivotCacheDefinition\b[^>]*>/, m => setAttr(m, 'refreshOnLoad', '1')); O.put(f, x)
   }
+  await alDia(O, d, base, S, refOf)
   /* libro */
   const all = new Set(kids(wbk('definedNames')?.x || '<definedNames></definedNames>').kids.map(k => attr(k.x, 'name').toLowerCase())), nm = kids(wWb.kids.find(k => k.n === 'definedNames')?.x || '<definedNames></definedNames>').kids.map(k => k.x), names = [], wAt = i => order.findIndex(o => o.name === wSheets[i]?.name), had = new Set((base.names || []).map(n => n.toLowerCase())), seen = new Set()
   for (const k of kids(wbk('definedNames')?.x || '<definedNames></definedNames>').kids) { const n = attr(k.x, 'name'), l = attr(k.x, 'localSheetId'); if (/^_xlnm\._FilterDatabase$/i.test(n) || l === null && had.has(n.toLowerCase())) continue; const old = l !== null && oSheets[+l], at = old ? order.findIndex(o => o.rel === old.rel) : null; if (old && at < 0) continue; const m = /^(<definedName\b(?:"[^"]*"|[^">])*>)([\s\S]*)<\/definedName>$/.exec(k.x); if (!m) continue; const s = old && Object.values(S).find(q => q.old === old.name), f = cols(P.formula(unx(m[2]), s || null)) ?? '#REF!'; if (/^_xlnm\./.test(n) && /#REF/.test(f)) continue; seen.add(n.toLowerCase() + '|' + (at ?? '')); names.push(`${at === null ? m[1] : setAttr(m[1], 'localSheetId', at)}${esc(f)}</definedName>`) }

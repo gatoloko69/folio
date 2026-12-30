@@ -7,6 +7,13 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 - Pasar la foto de un papel a PDF está ahora dentro de PDF: pulsa «Foto» en su tarjeta. Papeles ya no ocupa una tarjeta propia.
 - Hace lo mismo que antes, y también sale en el buscador. El vídeo de ayuda ya lo enseña en su sitio nuevo.
 
+## 2.41.0
+
+- Las tablas dinámicas de un Excel se ponen al día solas cuando cambias sus datos, sin necesitar Excel.
+- Si escribes una fila nueva justo debajo de los datos, también entra en la tabla.
+- Si deshaces el cambio, la tabla también vuelve atrás. Y si al crecer fuera a tapar algo que has escrito, no lo tapa: te avisa.
+- Alguna muy especial Folio no la sabe calcular. Esa no se toca y te lo dice.
+
 ## 2.40.0
 
 - Los Excel antiguos (.xls) y las hojas de LibreOffice (.ods) se abren en Folio sin tener instalado ni Excel ni LibreOffice.
