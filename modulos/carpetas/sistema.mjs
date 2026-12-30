@@ -109,7 +109,7 @@ export default s => {
     ensenar(i) { const x = diario[i]; if (!x || !fs.existsSync(x.ruta)) throw s.error('Esa foto ya no está ahí.'); shell.showItemInFolder(x.ruta) },
     aviso() {
       const m = reglas.filter(r => r.activa).map(r => [r, de(r.id)]), f = m.find(([, v]) => v.falta); if (f) return `No encuentro «${path.basename(f[0].carpeta)}»`; if (m.some(([, v]) => v.problema)) return 'Una carpeta no puede guardar'
-      if (cuenta.dia === hoy()) return cuenta.n === 1 ? '1 foto lista hoy' : `${cuenta.n} fotos listas hoy`; return m.length ? (m.length === 1 ? '1 carpeta en marcha' : `${m.length} carpetas en marcha`) : null
+      if (cuenta.dia === hoy()) return cuenta.n === 1 ? '1 foto lista hoy en tus carpetas' : `${cuenta.n} fotos listas hoy en tus carpetas`; return null
     }
   }
 }

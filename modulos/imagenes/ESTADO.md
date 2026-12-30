@@ -8,6 +8,7 @@ Retoca una foto o edita muchas a la vez. Todo se hace en el ordenador, sin inter
 - **Guardar:** JPG, PNG, WebP con el peso a la vista, o proyecto `.foliofoto` con sus capas. Al guardar encima deja copia (las 20 últimas, en `modulos/imagenes/copias` de los datos del programa). Cada minuto aparta una copia por si se apaga el ordenador.
 - **Muchas fotos:** tamaño, recorte o borde, mejora, filtro y ajustes, marca de agua de texto o imagen, marco, formato, calidad, peso máximo, nombre y datos escondidos. Prueba real con la foto elegida, recetas propias, y parar a medias.
 - **Fotos de iPhone (HEIC):** se abren en las dos partes, de pie, con sus colores, fecha y cámara, aunque tengan el nombre cambiado a `.jpg`. Se guardan como JPG, PNG o WebP: la HEIC original no se toca nunca.
+- **Carpetas solas:** una tercera parte, al lado de «Una foto» y «Muchas fotos». Está en `modulos/carpetas/`.
 - **Desde fuera:** abrir una foto en Folio la trae aquí, y varias van a «Muchas fotos». Si quedó una a medias, pregunta antes. Lo abierto y lo guardado sale en «Sigue por donde ibas». El buscador de Folio lleva directo a quitar el fondo liso, recortar, girar, cambiar el tamaño y quitar manchas.
 
 ## Archivos

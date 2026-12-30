@@ -47,21 +47,21 @@ let cardBox, tray, part = null
 const opens = k => { part = part === k ? null : k; drawTray() }
 function drawTray() {
   for (const c of cardBox.children) { const on = c.k === part, b = $('.mas', c); c.classList.toggle('on', on); if (b) { b.setAttribute('aria-expanded', String(on)); b.lastElementChild.replaceWith(el('span', { html: ic(on ? 'chevron-up' : 'chevron-down') })) } }
-  const p = [...PARTS, ...S.mods.map(partOf)].find(x => x.k === part); tray.hidden = !p; if (!p) return tray.replaceChildren()
+  const p = [...PARTS, ...S.mods.filter(m => !Md.madre(m)).map(partOf)].find(x => x.k === part); tray.hidden = !p; if (!p) return tray.replaceChildren()
   const h = t => el('h2', { textContent: t }), title = h('Todo lo de ' + p.t)
-  if (p.mod) return tray.replaceChildren(el('div', {}, title, el('div', { className: 'hg' }, ...p.mod.acciones.map(a => el('button', { className: 'tool', html: ic(a.icono || p.icon), onclick: again(() => Md.open(p.mod.id, a.clave)) }, el('span', {}, el('b', { textContent: a.titulo }), el('small', { textContent: a.descripcion || '' })))))))
+  if (p.mod) return tray.replaceChildren(el('div', {}, title, el('div', { className: 'hg' }, ...[p.mod, ...Md.hijos(p.mod)].flatMap(m => (m.acciones || []).map(a => [m, a])).map(([m, a]) => el('button', { className: 'tool', html: ic(a.icono || m.icono), onclick: again(() => Md.open(m.id, a.clave)) }, el('span', {}, el('b', { textContent: a.titulo }), el('small', { textContent: a.descripcion || '' })))))))
   const l = shown().filter(t => isIn[p.k](t) && !p.off.includes(t.key)), tpl = el('div', { className: 'tpls' })
   tray.replaceChildren(el('div', {}, title, !l.length ? el('p', { className: 'none', textContent: 'Has ocultado todas las de este grupo. Puedes volver a mostrarlas en Personalizar, en el apartado Inicio.' }) : p.k === 'pdf' ? columns(groups(l)) : el('div', { className: 'hg' }, ...l.map(t => tool(t, true)))),
     p.k === 'pdf' ? '' : el('div', { className: 'side' }, el('div', { className: 'hh' }, h('Con algo hecho'), p.k === 'word' ? el('button', { className: 'lnk', textContent: 'Gestionar', title: 'Cambiar, borrar o añadir plantillas de Word', onclick: again(() => app.templates()) }) : null), tpl))
   if (p.k !== 'pdf') drawTemplates(tpl, p.k)
 }
 function card(p) {
-  const note = p.mod?.avisa ? el('em', { hidden: true }) : null, small = el('small', { textContent: p.d }), dp = el('span', { className: 'dp', html: ic(p.icon) }); if (p.color) dp.style.setProperty('--k', p.color)
+  const avisan = p.mod ? [p.mod, ...Md.hijos(p.mod)].filter(m => m.avisa) : [], note = avisan.length ? el('em', { hidden: true }) : null, small = el('small', { textContent: p.d }), dp = el('span', { className: 'dp', html: ic(p.icon) }); if (p.color) dp.style.setProperty('--k', p.color)
   const main = p.mod ? again(() => Md.open(p.mod.id)) : () => opens(p.k)
   const c = el('div', { className: 'cd ' + (p.mod ? 'mdk' : p.k), onclick: e => { if (!e.target.closest('button')) main() } },
     el('button', { className: 'cab', onclick: main, title: p.mod ? 'Abrir ' + p.t : 'Todo lo de ' + p.t }, dp, el('span', {}, el('b', { textContent: p.t }), small, note)),
     el('div', { className: 'ac' }, ...p.go.map(([t, d, fn]) => el('button', { textContent: t, title: d, 'aria-label': d, onclick: again(fn) })), !p.mod || p.more ? el('button', { id: 'z-' + p.k, className: 'mas', 'aria-expanded': 'false', 'aria-controls': 'tray', 'aria-label': 'Más de ' + p.t, onclick: () => opens(p.k) }, 'Más', el('span')) : null))
-  c.k = p.k; if (note) Md.notice(p.mod.id).then(x => { if (x) { note.textContent = x; note.hidden = false; small.hidden = true } }).catch(e => console.error(e))
+  c.k = p.k; for (const m of avisan) Md.notice(m.id).then(x => { if (x && note.hidden) { note.textContent = x; note.hidden = false; small.hidden = true } }).catch(e => console.error(e))
   return c
 }
 
@@ -118,7 +118,7 @@ async function drawTemplates(box, k) {
 
 let ro
 export function draw() {
-  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...S.mods.map(partOf)].map(card))
+  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...S.mods.filter(m => !Md.madre(m)).map(partOf)].map(card))
   $('#home').replaceChildren(el('div', { className: 'panel tools' },
     hm.title || hm.text ? el('div', { className: 'start' }, hm.title ? el('h1', { textContent: hm.title }) : null, hm.text ? el('p', { textContent: hm.text }) : null) : '',
     el('div', { className: 'itop' }, el('button', { className: 'ask', html: ic('search') + '<span>¿Qué quieres hacer? Escribe «firmar», «quitar fondo», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }), el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }),
