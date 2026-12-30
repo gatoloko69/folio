@@ -10,27 +10,27 @@
     "texto": "Esto es Folio: Word, Excel, PDF y más, todo en el mismo sitio."
    },
    {
-    "t": 4.52,
+    "t": 4.53,
     "texto": "Cada tarjeta es una parte. En «Más» está todo lo que sabe hacer."
    },
    {
-    "t": 9.15,
+    "t": 9.16,
     "texto": "¿No sabes dónde está algo? Escribe arriba lo que quieres hacer."
    },
    {
-    "t": 13.73,
+    "t": 13.74,
     "texto": "Lo último que abriste te espera aquí. Un clic y sigues."
    },
    {
-    "t": 17.89,
+    "t": 17.9,
     "texto": "Con «Folio», arriba a la izquierda, vuelves al inicio."
    },
    {
-    "t": 22,
+    "t": 22.01,
     "texto": "De noche, la luna lo pone oscuro para que no te canse la vista."
    },
    {
-    "t": 26.58,
+    "t": 26.59,
     "texto": "Y aquí tienes siempre los vídeos y las novedades."
    }
   ]
@@ -40,7 +40,7 @@
   "titulo": "Corregir y firmar un PDF",
   "sobre": "pdf",
   "desde": "1.0.0",
-  "dura": 28.5,
+  "dura": 27.2,
   "pasos": [
    {
     "t": 0,
@@ -59,11 +59,11 @@
     "texto": "Para firmar, pulsa «Firma» y dibújala con el ratón."
    },
    {
-    "t": 20.38,
+    "t": 19.42,
     "texto": "Arrástrala hasta su sitio."
    },
    {
-    "t": 23.94,
+    "t": 22.66,
     "texto": "Guarda, y listo. Folio hace antes una copia del original."
    }
   ]
@@ -73,7 +73,7 @@
   "titulo": "Mi día: citas y tareas",
   "sobre": "dia",
   "desde": "2.32.0",
-  "dura": 22.2,
+  "dura": 22.1,
   "pasos": [
    {
     "t": 0,
@@ -84,15 +84,15 @@
     "texto": "Escribe lo que sea como lo dirías. Folio entiende el día y la hora."
    },
    {
-    "t": 9.67,
+    "t": 9.66,
     "texto": "¿Hecho? Un clic y tachado."
    },
    {
-    "t": 12.32,
+    "t": 12.31,
     "texto": "En «Mes» lo ves todo de un vistazo."
    },
    {
-    "t": 15.44,
+    "t": 15.43,
     "texto": "Y en «Semana», hora a hora. Arrastra una cita y cambia sola."
    }
   ]
