@@ -1,6 +1,7 @@
 /* Excel y CSV <-> modelo de la hoja (formato de Univer) */
 import { createRequire } from 'node:module'
 import JSZip from 'jszip'
+import { graft, mark, canon, FOTO } from './conserva.mjs'
 const X = createRequire(import.meta.url)('./vendor/exceljs.cjs')
 const err = m => Object.assign(new Error(m), { user: true, code: 'xlsx' })
 export const colName = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s }
@@ -42,26 +43,36 @@ const serial = (d, d1904) => +(d.getTime() / 864e5 + (d1904 ? 24107 : 25569)).to
 /* ---------- leer ---------- */
 /** El lector falla con algunos dibujos: se quitan de una copia. De las tablas se guarda su rango para traducir Tabla1[Importe] */
 async function lighten(zip) {
-  const z = await JSZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' })), tables = [], notes = {}, wbx = await z.file('xl/workbook.xml').async('string'), R = await relsOf(z, 'xl/workbook.xml')
+  const z = await JSZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' })), tables = [], notes = {}, fotos = {}, wbx = await z.file('xl/workbook.xml').async('string'), R = await relsOf(z, 'xl/workbook.xml')
   for (const m of wbx.matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)) {
     const name = unx(/name="([^"]*)"/.exec(m[0])?.[1] || ''), f = R.find(r => r.id === /r:id="([^"]+)"/.exec(m[0])?.[1])?.to, file = f && z.file(f); if (!file) continue
     for (const r of (await relsOf(z, f)).filter(r => /\/table$/.test(r.type))) { const x = await z.file(r.to)?.async('string'); if (!x) continue; const g = k => unx(new RegExp(`<table\\b[^>]*\\b${k}="([^"]*)"`).exec(x)?.[1] || ''), ref = parseRef(g('ref')); if (ref) tables.push({ name: g('displayName') || g('name'), sheet: name, ref, totals: +g('totalsRowCount') || 0, cols: [...x.matchAll(/<tableColumn\b[^>]*\bname="([^"]*)"/g)].map(q => unx(q[1]).replace(/_x000a_/gi, '\n')) }) }
     for (const r of (await relsOf(z, f)).filter(r => /\/comments$/.test(r.type))) { const x = await z.file(r.to)?.async('string'); for (const q of x?.matchAll(/<comment\b[^>]*\bref="([A-Z]+\d+)"[^>]*>([\s\S]*?)<\/comment>/g) || []) (notes[name] ||= {})[q[1]] = unx([...q[2].matchAll(/<t\b[^>]*>([^<]*)<\/t>/g)].map(k => k[1]).join('')) }
-    const x = await file.async('string'); z.file(f, x.replace(/<(?:\w+:)?(drawing|picture|legacyDrawing|legacyDrawingHF)\b[^>]*\/>/g, '').replace(/<(?:\w+:)?tableParts\b[\s\S]*?(?:<\/(?:\w+:)?tableParts>|\/>(?!\s*<(?:\w+:)?tablePart\b))/g, ''))
+    const x = await file.async('string'); for (const q of x.matchAll(/<(?:\w+:)?c\b[^>]*\bvm="\d+"[^>]*>(?:<v>#VALUE!<\/v>)?<\/(?:\w+:)?c>/g)) (fotos[name] ||= new Set()).add(/\br="([A-Z]+\d+)"/.exec(q[0])?.[1]); z.file(f, x.replace(/<(?:\w+:)?(drawing|picture|legacyDrawing|legacyDrawingHF)\b[^>]*\/>/g, '').replace(/<(?:\w+:)?tableParts\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?tableParts>)/g, ''))
     const rf = f.replace(/([^/]+)$/, '_rels/$1.rels'), rx = await z.file(rf)?.async('string'); if (rx) z.file(rf, rx.replace(/<Relationship\b[^>]*Type="[^"]*\/(drawing|vmlDrawing|comments|threadedComment|table|pivotTable|image|slicer|ctrlProp|control|oleObject)"[^>]*\/>/g, ''))
   }
   for (const f of Object.keys(z.files)) if (/^xl\/(drawings|comments|threadedComments|persons|charts|tables|pivot|slicer|media)/.test(f)) z.remove(f)
-  return { tables, notes, bytes: await z.generateAsync({ type: 'nodebuffer', compression: 'STORE' }) }
+  return { tables, notes, fotos, bytes: await z.generateAsync({ type: 'nodebuffer', compression: 'STORE' }) }
 }
 const untable = (f, tables, sheet, row) => !tables.length || !f.includes('[') ? f : f.replace(/([\p{L}_][\p{L}\d_.]*)?\[(\[#(?:This Row|Esta fila)\],\s*)?(@)?\[?(#?[^\[\]]*)\]?\]/gu, (m, n, tr, at, col) => {
   const t = n ? tables.find(q => q.name.toLowerCase() === n.toLowerCase()) : tables.find(q => q.sheet === sheet && row >= q.ref.startRow && row <= q.ref.endRow); if (!t) return m
   const q = t.sheet === sheet ? '' : quote(t.sheet) + '!', last = t.ref.endRow - t.totals; if (!col || col === '#Data') return q + refOf({ ...t.ref, startRow: t.ref.startRow + 1, endRow: last }, true); if (col === '#All') return q + refOf(t.ref, true); const i = t.cols.findIndex(c => c.toLowerCase() === col.toLowerCase()); if (i < 0) return m; const c = t.ref.startColumn + i
   return q + refOf(at || tr ? { startRow: row, endRow: row, startColumn: c, endColumn: c } : { startRow: t.ref.startRow + 1, endRow: last, startColumn: c, endColumn: c }, true)
 })
-export async function read(bytes, name = 'Libro') {
+/** lo que un archivo puede traer y Folio no enseña. Al guardar se conserva desde el original (conserva.mjs) */
+const TRAE = [[/^xl\/media\//, 'fotos'], [/^xl\/pivotTables\//, 'tablas dinámicas'], [/vbaProject\.bin$/, 'macros'], [/^xl\/slicers?\//, 'segmentaciones'], [/^xl\/(ctrlProps|activeX|embeddings)\//, 'botones u objetos'], [/^xl\/chartsheets\//, 'hojas de gráfico'], [/^xl\/externalLinks\//, 'enlaces a otros archivos'], [/^xl\/threadedComments\//, 'hilos de comentarios']]
+const SIMPLE = /^(\[Content_Types\]\.xml|_rels\/|docProps\/|xl\/(workbook|styles|sharedStrings|calcChain)\.xml|xl\/_rels\/|xl\/theme\/|xl\/worksheets\/)/
+/** ¿hay algo que se perdería al escribirlo desde cero? */
+async function special(zip) {
+  for (const f of Object.keys(zip.files)) {
+    if (zip.files[f].dir) continue; if (!SIMPLE.test(f)) return true; const x = /worksheets\/[^/]+\.xml$|workbook\.xml$|sharedStrings\.xml$|Content_Types/.test(f) && await zip.file(f).async('string'); if (!x) continue
+    if (/sharedStrings/.test(f) ? /<(?:\w+:)?r>/.test(x) : /Content_Types/.test(f) ? /macroEnabled/.test(x) : /workbook/.test(f) ? /<definedName\b[^>]*(localSheetId|hidden)=|<workbookProtection\b|<fileSharing\b/.test(x) : /<(?:\w+:)?(sheetProtection|protectedRanges|headerFooter|pageSetup|printOptions|rowBreaks|colBreaks|extLst|scenarios|ignoredErrors)\b|\soutlineLevel="|\slocation="|\st="array"|type="(iconSet|beginsWith|endsWith|notContainsText|containsErrors|notContainsErrors|timePeriod)"/.test(x)) return true
+  } return false
+}
+export async function read(bytes, name = 'Libro', { keep } = {}) {
   let wb, zip; const lost = new Set()
   try { zip = await JSZip.loadAsync(bytes) } catch { throw err(bytes[0] === 0xd0 ? `«${name}» está protegido con contraseña o es un Excel antiguo (.xls). Ábrelo en Excel, quítale la contraseña y guárdalo como .xlsx.` : `«${name}» está dañado o no es un archivo de Excel.`) }
-  let tables = [], memo = {}; try { const c = await lighten(zip); tables = c.tables; memo = c.notes; wb = new X.Workbook(); await wb.xlsx.load(c.bytes) } catch (e) { throw Object.assign(err(`No se puede leer «${name}». Puede que esté dañado.`), { cause: e }) }
+  let tables = [], memo = {}, fotos = {}; try { const c = await lighten(zip); tables = c.tables; memo = c.notes; fotos = c.fotos; wb = new X.Workbook(); await wb.xlsx.load(c.bytes) } catch (e) { throw Object.assign(err(`No se puede leer «${name}». Puede que esté dañado.`), { cause: e }) }
   const files = Object.keys(zip.files), has = r => files.some(f => r.test(f))
   if (has(/^xl\/pivotTables\//)) lost.add('tablas dinámicas'); if (has(/vbaProject\.bin$/)) lost.add('macros'); if (has(/^xl\/slicers?\//)) lost.add('segmentaciones'); if (has(/^xl\/media\//)) lost.add('imágenes'); if (has(/^xl\/externalLinks\//)) lost.add('enlaces a otros archivos'); if (has(/^xl\/tables\//)) lost.add('el diseño de las tablas con formato'); if (has(/^xl\/threadedComments\//)) lost.add('hilos de comentarios')
   const th = themeColors(wb._themes?.theme1), d1904 = !!wb.properties?.date1904, styles = {}, seen = new Map(), out = { id: 'libro', name, appVersion: '1.7.0', locale: 'esES', styles, sheetOrder: [], sheets: {}, resources: [], custom: { charts: [] } }
@@ -74,7 +85,7 @@ export async function read(bytes, name = 'Libro') {
     ws.eachRow({ includeEmpty: true }, (row, n) => {
       const r = n - 1; if (row.height || row.hidden) rowData[r] = { ...(row.height ? { h: Math.round(row.height * 4 / 3), ia: 0 } : {}), ...(row.hidden ? { hd: 1 } : {}) }
       row.eachCell({ includeEmpty: true }, (cell, m) => {
-        const c = m - 1, o = {}, slave = cell.isMerged && cell.master !== cell, v = slave ? null : cell.value; if ((v === null || v === undefined) && !slave && !Object.values(cell.style || {}).some(Boolean)) return; o.s = sid(cell)
+        const c = m - 1, o = {}, slave = cell.isMerged && cell.master !== cell, v = slave ? null : fotos[ws.name]?.has(cell.address) ? FOTO : cell.value; if ((v === null || v === undefined) && !slave && !Object.values(cell.style || {}).some(Boolean)) return; o.s = sid(cell)
         const put = x => { if (x instanceof Date) { o.v = serial(x, d1904); o.t = 2 } else if (typeof x === 'number') { o.v = x; o.t = 2 } else if (typeof x === 'boolean') { o.v = x ? 1 : 0; o.t = 3 } else if (x?.error) { o.v = x.error; o.t = 1 } else if (x?.richText) { o.v = x.richText.map(z => z.text).join(''); o.t = 1 } else if (x !== null && x !== undefined && typeof x !== 'object') { o.v = String(x); o.t = 1 } }
         if (v !== null && v !== undefined) {
           if (cell.type === X.ValueType.Formula) { o.f = '=' + String(cell.formula ?? '').replace(/_xlfn\.(_xlws\.)?|_xlpm\./g, ''); o.f = untable(o.f, tables, ws.name, r); put(cell.result) }
@@ -98,8 +109,32 @@ export async function read(bytes, name = 'Libro') {
   const R = (n, d) => { if (Object.keys(d).length) out.resources.push({ name: n, data: JSON.stringify(d) }) }
   R('SHEET_CONDITIONAL_FORMATTING_PLUGIN', CF); R('SHEET_DATA_VALIDATION_PLUGIN', DV); R('SHEET_FILTER_PLUGIN', FI); R('SHEET_NOTE_PLUGIN', NO); R('SHEET_DEFINED_NAME_PLUGIN', DN)
   if (has(/^xl\/charts\/chart/)) { const c = await chartsIn(zip); out.custom.charts = c.list; if (c.lost) lost.add('algún gráfico complejo'); else if (c.simple) lost.add('el formato propio de los gráficos') }
+  if (keep && await special(zip)) {
+    const xs = (await Promise.all(files.filter(f => /^xl\/worksheets\/[^/]+\.xml$/.test(f)).map(f => zip.file(f).async('string')))), wbx = await zip.file('xl/workbook.xml')?.async('string') || '', list = TRAE.filter(([r]) => has(r)).map(q => q[1]), glob = new Set([...wbx.matchAll(/<(?:\w+:)?definedName\b([^>]*)>/g)].filter(m => !/localSheetId=/.test(m[1])).map(m => unx(/\bname="([^"]*)"/.exec(m[1])?.[1] || '')))
+    if (lost.has('algún gráfico complejo')) list.push('gráficos especiales'); if (!has(/^xl\/media\//) && Object.keys(fotos).length) list.unshift('fotos')
+    const base = out.custom.base = { sheets: {}, charts: {}, list, macros: has(/vbaProject\.bin$/) || /macroEnabled/.test(await zip.file('[Content_Types].xml').async('string')), names: Object.values(DN).filter(n => glob.has(n.name) && ONE.test(n.formulaOrRefString)).map(n => n.name) }
+    for (const k of out.sheetOrder) { const s = out.sheets[k], rows = Math.min(s.rowCount, 60000), cols = Math.min(s.columnCount, 702); mark(s, rows, cols); base.sheets[k] = { name: s.name, rows, cols } }
+    const RW = await relsOf(zip, 'xl/workbook.xml'); base.xf = {}; for (const m of wbx.matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)) { // qué estilo de Folio le toca a cada estilo del archivo
+      const k = sheetIds.get(unx(/name="([^"]*)"/.exec(m[0])?.[1] || '')), f = RW.find(r => r.id === /r:id="([^"]+)"/.exec(m[0])?.[1])?.to, x = k && await zip.file(f)?.async('string'); if (!x) continue
+      const slaves = new Set(); for (const g of out.sheets[k].mergeData) if ((g.endRow - g.startRow + 1) * (g.endColumn - g.startColumn + 1) < 5e4) for (let i = g.startRow; i <= g.endRow; i++) for (let j = g.startColumn; j <= g.endColumn; j++) if (i !== g.startRow || j !== g.startColumn) slaves.add(i + ',' + j)
+      for (const q of x.matchAll(/<(?:\w+:)?c\b([^>]*)>/g)) { const i = +(/\ss="(\d+)"/.exec(q[1])?.[1] || 0); if (base.xf[i] !== undefined) continue; const a = /\sr="([A-Z]+)(\d+)"/.exec(q[1]); if (!a) continue; const c = colIndex(a[1]), o = out.sheets[k].cellData[a[2] - 1]?.[c]; if (o?.s && !slaves.has(a[2] - 1 + ',' + c)) base.xf[i] = canon(styles[o.s]) }
+    }
+    for (const k of out.sheetOrder) { if (CF[k]) base.sheets[k].cf = CF[k].map(cfKey); if (DV[k]) base.sheets[k].dv = DV[k].map(dvKey) }
+    for (const { id: _, part, ...c } of out.custom.charts) base.charts[part] = { key: sheetIds.get(c.sheet), c }
+    return { data: out, kept: list, lost: xs.some(x => /<(?:\w+:)?f\b[^>]*t="dataTable"/.test(x)) ? ['las tablas de datos de hipótesis'] : [] }
+  }
   return { data: out, lost: [...lost] }
 }
+/** Lo escribe partiendo del original. Si algo no encaja no se calla: dice qué se perdería */
+export async function writeOver(d, original, { macros } = {}) {
+  const base = d.custom.base, res = Object.fromEntries((d.resources || []).map(r => [r.name, safe(r.data)])), charts = (d.custom.charts || []).filter(c => d.sheetOrder.some(k => d.sheets[k].name === c.sheet)), d2 = { ...d, custom: { ...d.custom, charts } }
+  try {
+    if (!original) throw new Error('falta la copia del original'); const { tables, notes } = await lighten(await JSZip.loadAsync(original)), r = await graft(original, await write({ ...d, custom: {} }), d2, { tables, notes, untable, fxOut, cfKey, dvKey, chartXml, chartsOut, res: n => res[n], macros })
+    return { bytes: r.bytes, lost: [...r.lost, ...base.macros && !macros ? ['las macros'] : []] }
+  } catch (e) { console.error('No se ha podido conservar el original:', e); return { bytes: await write(d), lost: base.list.length ? base.list : ['parte del formato original'] } }
+}
+const at = l => l.map(q => refOf({ startRow: q.startRow || 0, startColumn: q.startColumn || 0, endRow: q.endRow ?? 1048575, endColumn: q.endColumn ?? 16383 })).join(' '), cfKey = r => [at(r.ranges), r.rule], dvKey = v => [at(v.ranges), [v.type, v.operator, v.formula1, v.formula2, v.allowBlank !== false, v.errorStyle, v.error]]
+const ONE = /^=?('[^']+'|[^!]+)!\$?[A-Z]+\$?\d+(:\$?[A-Z]+\$?\d+)?$/i
 const link = (t, url) => ({ id: 'd', documentStyle: {}, body: { dataStream: t + '\r\n', textRuns: [{ st: 0, ed: t.length, ts: { cl: { rgb: '#1463b8' }, ul: { s: 1 } } }], paragraphs: [{ startIndex: t.length }], customRanges: [{ startIndex: 0, endIndex: t.length - 1, rangeId: id(), rangeType: 0, properties: { url } }] } })
 const OP = ['greaterThan', 'greaterThanOrEqual', 'lessThan', 'lessThanOrEqual', 'equal', 'notEqual', 'between', 'notBetween']
 function cfIn(g, th, lost) {
@@ -150,8 +185,9 @@ export async function write(d, { values } = {}) {
     for (const v of res.SHEET_DATA_VALIDATION_PLUGIN?.[key] || []) { const o = dvOut(v); if (o) for (const q of v.ranges) ws.dataValidations.add(refOf({ ...q, startRow: q.startRow || 0, startColumn: q.startColumn || 0, endRow: Math.min(q.endRow ?? s.rowCount - 1, 1048575), endColumn: q.endColumn ?? s.columnCount - 1 }), o) }
     const f = res.SHEET_FILTER_PLUGIN?.[key]?.ref; if (f) ws.autoFilter = refOf(f)
   }
-  for (const n of Object.values(res.SHEET_DEFINED_NAME_PLUGIN || {})) if (n?.name && /^=?('[^']+'|[^!]+)!\$?[A-Z]+\$?\d+(:\$?[A-Z]+\$?\d+)?$/i.test(n.formulaOrRefString)) try { wb.definedNames.add(n.formulaOrRefString.replace(/^=/, ''), n.name) } catch {}
-  const b = Buffer.from(await wb.xlsx.writeBuffer()), ch = (d.custom?.charts || []).filter(c => d.sheetOrder.some(k => d.sheets[k].name === c.sheet))
+  for (const n of Object.values(res.SHEET_DEFINED_NAME_PLUGIN || {})) if (n?.name && ONE.test(n.formulaOrRefString)) try { wb.definedNames.add(n.formulaOrRefString.replace(/^=/, ''), n.name) } catch {}
+  let b = Buffer.from(await wb.xlsx.writeBuffer()); if (/dataBar/.test(d.resources?.find(r => r.name === 'SHEET_CONDITIONAL_FORMATTING_PLUGIN')?.data)) { const z = await JSZip.loadAsync(b); for (const f of Object.keys(z.files)) if (/worksheets\/[^/]+\.xml$/.test(f)) z.file(f, (await z.file(f).async('string')).replace(/<extLst><ext\b[^>]*><x14:id(?:\/>|><\/x14:id>)<\/ext><\/extLst>/g, '')); b = await z.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) } // una barra sin su pareja: Excel la daría por mala
+  const ch = (d.custom?.charts || []).filter(c => d.sheetOrder.some(k => d.sheets[k].name === c.sheet))
   return ch.length ? chartsOut(b, ch, d) : b
 }
 const safe = s => { try { return JSON.parse(s) || {} } catch { return {} } }
@@ -177,7 +213,7 @@ async function chartsIn(zip) {
       const x = await zip.file(c.to)?.async('string'), k = x && /<(?:c:)?(bar|line|area|pie|doughnut|bar3D|line3D|pie3D|area3D)Chart>/.exec(x); if (!k || (x.match(/<(?:c:)?\w+Chart>/g) || []).length > 1) { lost++; continue }
       const g = (s, t) => { const q = new RegExp(`<(?:c:)?${t}>[\\s\\S]*?<(?:c:)?f>([^<]+)</`).exec(s); return q ? unx(q[1]) : null }, series = [...x.matchAll(/<(?:c:)?ser>([\s\S]*?)<\/(?:c:)?ser>/g)].map(s => ({ name: g(s[1], 'tx'), ref: g(s[1], 'val'), cats: g(s[1], 'cat') })).filter(s => parseRef(s.ref || '')); if (!series.length) { lost++; continue }
       const T = /<(?:c:)?title>([\s\S]*?)<\/(?:c:)?title>/.exec(x), title = T ? [...T[1].matchAll(/<a:t>([^<]*)</g)].map(q => unx(q[1])).join('') : '', kind = k[1].replace('3D', ''), h = /barDir val="bar"/.test(x)
-      if (!/folio/i.test(x.slice(0, 400))) simple++; list.push({ id: id(), type: kind === 'bar' ? h ? 'hbar' : 'bar' : kind === 'doughnut' ? 'pie' : kind, title, sheet: name, cats: series[0].cats, series: series.map(({ name, ref }) => ({ name, ref })), stack: /grouping val="stacked"/.test(x) })
+      if (!/folio/i.test(x.slice(0, 400))) simple++; list.push({ id: id(), part: c.to, type: kind === 'bar' ? h ? 'hbar' : 'bar' : kind === 'doughnut' ? 'pie' : kind, title, sheet: name, cats: series[0].cats, series: series.map(({ name, ref }) => ({ name, ref })), stack: /grouping val="stacked"/.test(x) })
     }
   }
   return { list, lost, simple }
@@ -194,12 +230,18 @@ function chartXml(c, d) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<!--Folio--><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart>${title}<c:plotArea><c:layout/>${plot}${axes}</c:plotArea>${pie || c.series.length > 1 ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : ''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>`
 }
 async function chartsOut(bytes, charts, d) {
-  const zip = await JSZip.loadAsync(bytes), wbx = await zip.file('xl/workbook.xml').async('string'), R = await relsOf(zip, 'xl/workbook.xml'); let n = 0, dn = 0, types = await zip.file('[Content_Types].xml').async('string'), add = ''; const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  const zip = await JSZip.loadAsync(bytes), wbx = await zip.file('xl/workbook.xml').async('string'), R = await relsOf(zip, 'xl/workbook.xml'); let types = await zip.file('[Content_Types].xml').async('string'), add = ''; const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+  let n = 0, dn = 0; const free = (r, i) => { while (zip.file(r(i))) i++; return i }
   for (const m of wbx.matchAll(/<sheet\b[^>]*>/g)) {
     const name = unx(/name="([^"]*)"/.exec(m[0])[1]), mine = charts.filter(c => c.sheet === name); if (!mine.length) continue; const f = R.find(r => r.id === /r:id="([^"]+)"/.exec(m[0])[1]).to, s = Object.values(d.sheets).find(q => q.name === name)
     let last = 0; for (const row of Object.values(s.cellData || {})) for (const [c, v] of Object.entries(row || {})) if (v && (v.v !== undefined || v.f)) last = Math.max(last, +c)
-    dn++; let an = '', dr = ''
-    mine.forEach((c, i) => { n++; zip.file(`xl/charts/chart${n}.xml`, chartXml(c, d)); add += `<Override PartName="/xl/charts/chart${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`; dr += `<Relationship Id="rId${i + 1}" Type="${REL}/chart" Target="../charts/chart${n}.xml"/>`; const top = 1 + i * 17; an += `<xdr:twoCellAnchor><xdr:from><xdr:col>${last + 2}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${top}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${last + 9}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${top + 16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Gráfico ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>` })
+    const own = (await relsOf(zip, f)).find(r => /\/drawing$/.test(r.type))?.to, ownX = own && await zip.file(own)?.async('string'), pre = ownX ? 'rIdF' : 'rId'; for (const q of (ownX || '').matchAll(/<xdr:to>\s*<xdr:col>(\d+)/g)) last = Math.max(last, +q[1])
+    dn = free(i => `xl/drawings/drawingFolio${i}.xml`, dn + 1); let an = '', dr = ''
+    mine.forEach((c, i) => { n = free(i => `xl/charts/chart${i}.xml`, n + 1); zip.file(`xl/charts/chart${n}.xml`, chartXml(c, d)); add += `<Override PartName="/xl/charts/chart${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`; dr += `<Relationship Id="${pre}${i + 1}" Type="${REL}/chart" Target="/xl/charts/chart${n}.xml"/>`; const top = 1 + i * 17; an += `<xdr:twoCellAnchor><xdr:from><xdr:col>${last + 2}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${top}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${last + 9}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${top + 16}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + (ownX ? 90001 : 2)}" name="Gráfico ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="${pre}${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>` })
+    if (ownX) { // ya hay dibujos en esta hoja: los nuevos se añaden a los suyos
+      const rn = own.replace(/([^/]+)$/, '_rels/$1.rels'), rx = await zip.file(rn)?.async('string'), NSX = `xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}"`, open = (ownX.match(/<(?:\w+:)?wsDr\b[^>]*?>/) || [''])[0], anc = an.replace(/<xdr:twoCellAnchor>/g, `<xdr:twoCellAnchor ${NSX}>`)
+      zip.file(own, /\/>$/.test(open) ? ownX.replace(open, () => `<xdr:wsDr ${NSX}>${anc}</xdr:wsDr>`) : ownX.replace(/<\/(?:\w+:)?wsDr>\s*$/, q => anc + q)); zip.file(rn, rx ? rx.replace(/<Relationships\b([^>]*?)\/>/, '<Relationships$1></Relationships>').replace('</Relationships>', dr + '</Relationships>') : `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${dr}</Relationships>`); continue
+    }
     const D = `xl/drawings/drawingFolio${dn}.xml`; zip.file(D, `${H}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}">${an}</xdr:wsDr>`); zip.file(`xl/drawings/_rels/drawingFolio${dn}.xml.rels`, `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${dr}</Relationships>`); add += `<Override PartName="/${D}" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`
     const rf = f.replace(/([^/]+)$/, '_rels/$1.rels'), rel = `<Relationship Id="rIdFolio" Type="${REL}/drawing" Target="../drawings/drawingFolio${dn}.xml"/>`, old = await zip.file(rf)?.async('string'); zip.file(rf, old && /<\/Relationships>/.test(old) ? old.replace('</Relationships>', rel + '</Relationships>') : `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel}</Relationships>`)
     let x = await zip.file(f).async('string'); const at = x.search(/<(legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)\b|<\/worksheet>/); x = x.slice(0, at) + '<drawing r:id="rIdFolio"/>' + x.slice(at); if (!/xmlns:r=/.test(x)) x = x.replace('<worksheet ', `<worksheet xmlns:r="${REL}" `); zip.file(f, x)

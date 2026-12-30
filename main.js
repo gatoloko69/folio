@@ -246,7 +246,7 @@ const FILTERS = {
   image: [{ name: 'Imágenes', extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp'] }],
   word: [{ name: 'Documentos de texto', extensions: ['docx', 'doc', 'odt', 'rtf', 'txt'] }],
   office: [{ name: 'Word, Excel y PowerPoint', extensions: ['docx', 'doc', 'odt', 'rtf', 'txt', 'xlsx', 'xls', 'pptx', 'ppt'] }],
-  docx: [{ name: 'Documento de Word', extensions: ['docx'] }], xlsx: [{ name: 'Libro de Excel', extensions: ['xlsx'] }], txt: [{ name: 'Texto', extensions: ['txt'] }]
+  docx: [{ name: 'Documento de Word', extensions: ['docx'] }], xlsx: [{ name: 'Libro de Excel', extensions: ['xlsx'] }], xlsm: [{ name: 'Excel con macros', extensions: ['xlsm'] }, { name: 'Excel sin macros', extensions: ['xlsx'] }], txt: [{ name: 'Texto', extensions: ['txt'] }]
 }
 let fonts
 function backup(f) {
@@ -274,6 +274,14 @@ const tplPath = name => { const n = String(name).replace(/[<>:"/\\|?*\u0000-\u00
 /** Las de ejemplo se copian una sola vez: si las borras, no vuelven */
 function seedTemplates() { if (fs.existsSync(U('plantillas'))) return; fs.mkdirSync(U('plantillas'), { recursive: true }); for (const f of fs.readdirSync(A('plantillas'))) fs.copyFileSync(A('plantillas', f), U('plantillas', f)) }
 const known = new Set() // solo se abren fuera rutas que han pasado por el programa
+/* de cada Excel con fotos, macros y demás se guarda el original mientras está abierto. Al arrancar solo hacen falta los de lo que se vaya a recuperar */
+function tidyOriginals() {
+  try {
+    const need = new Set(), dir = U('originales'); if (!fs.existsSync(dir)) return
+    try { for (const f of fs.readdirSync(U('recuperar'))) if (f.endsWith('.json')) need.add(JSON.parse(fs.readFileSync(U('recuperar', f), 'utf8')).original + '.xlsx') } catch (e) { if (e.code !== 'ENOENT') return }
+    for (const f of fs.readdirSync(dir)) if (!need.has(f)) fs.rmSync(path.join(dir, f), { force: true })
+  } catch (e) { console.error(e) }
+}
 /* ---------- módulos ---------- */
 const loaded = new Map()
 function modList() {
@@ -304,7 +312,7 @@ const handlers = {
   modulos: () => modList(),
   mini: e => { const o = minis.get(e.sender.id); return o && { ...o, tema: theme().theme || null, modulo: modList().find(m => m.id === o.id) } },
   modulo: (e, id, fn, args) => modCall(id, String(fn), args),
-  ready: () => { ready = true; for (const m of modList()) if (m.arranca) modCall(m.id, 'arrancar').catch(x => console.error('Módulo ' + m.id + ':', x.message)); const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
+  ready: () => { if (!ready) tidyOriginals(); ready = true; for (const m of modList()) if (m.arranca) modCall(m.id, 'arrancar').catch(x => console.error('Módulo ' + m.id + ':', x.message)); const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
   theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t) },
   wall: (e, b) => { if (b[0] !== 0xff || b[1] !== 0xd8 || b.length > 3e7) throw new Error('imagen no válida'); fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U('fondo.jpg'), b) },
   themeExport: async (e, t) => {
@@ -321,7 +329,7 @@ const handlers = {
     return true
   },
   engine: async (e, method, args) => {
-    if (method === 'save' || method === 'sheetSave') args.backupDir = U('copias')
+    if (method === 'save' || method === 'sheetSave') args.backupDir = U('copias'); if (method === 'sheetOpen' || method === 'sheetSave') args.keepDir = args.keep || method === 'sheetSave' ? U('originales') : null
     const r = await engine(method, args)
     if (args?.path) known.add(args.path); for (const x of Array.isArray(r) ? r : []) if (x?.path) known.add(x.path)
     return r
@@ -361,7 +369,7 @@ const handlers = {
   },
   /* recuperación si el programa o el ordenador se apagan sin guardar */
   keep: (e, { key, name, path: p, bytes }) => { note(key, { name, path: p, kind: 'doc' }, () => fs.writeFileSync(U('recuperar', key + '.docx'), bytes)) },
-  keepSheet: async (e, { key, name, path: p, data }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); fs.writeFileSync(U('recuperar', key + '.hoja'), JSON.stringify(data)); note(key, { name, path: p, kind: 'sheet' }) },
+  keepSheet: async (e, { key, name, path: p, data }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); fs.writeFileSync(U('recuperar', key + '.hoja'), JSON.stringify(data)); note(key, { name, path: p, kind: 'sheet', original: data.custom?.base?.hash }) },
   keepPdf: async (e, { key, id, name, path: p }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); if (await engine('keep', { id, path: U('recuperar', key + '.pdf') })) note(key, { name, path: p, kind: 'pdf' }) },
   unkeep: (e, key) => { if (KEY.test(key)) for (const x of ['.docx', '.pdf', '.hoja', '.json']) fs.rmSync(U('recuperar', key + x), { force: true }) },
   kept: () => { let l = []; try { l = fs.readdirSync(U('recuperar')).filter(f => f.endsWith('.json')) } catch {} return l.map(f => { try { const key = f.slice(0, -5), d = JSON.parse(fs.readFileSync(U('recuperar', f), 'utf8')); return { key, ...d, bytes: fs.readFileSync(U('recuperar', key + (d.kind === 'pdf' ? '.pdf' : d.kind === 'sheet' ? '.hoja' : '.docx'))) } } catch {} }).filter(Boolean) },
@@ -378,7 +386,7 @@ const handlers = {
   ocrCancel: () => { cancelOcr = true },
   print: (e, a) => print(a),
   reveal: (e, f) => { if (known.has(f) || readJson('recents.json', []).some(r => r.path === f)) shell.showItemInFolder(f) },
-  openOutside: (e, f) => { if (known.has(f) && /\.(docx|xlsx|csv|txt|pdf)$/i.test(f)) return shell.openPath(f) },
+  openOutside: (e, f) => { if (known.has(f) && /\.(docx|xlsx|xlsm|csv|txt|pdf)$/i.test(f)) return shell.openPath(f) },
   openLink: async (e, u) => {
     if (!/^(https?|mailto):/i.test(u)) return
     const r = await dialog.showMessageBox(win, { type: 'question', message: '¿Abrir este enlace en el navegador?', detail: u, buttons: ['Abrir', 'Cancelar'], cancelId: 1 })
