@@ -77,7 +77,7 @@ export async function abrir(f) {
     if (leyendo) return; leyendo = true; cierraTexto(); caja.classList.add('leyendo'); toast('Leyendo el texto…', { ms: 60000 })
     try {
       const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.drawImage(foto, 0, 0); for (const m of marcas) if (m.t === 'tapar') dibuja(q, m)
-      const { texto: t } = await sistema('leer', await paraLeer(c)); if (!t) return toast('No he encontrado texto en esta captura.', { bad: true })
+      const { texto: t } = await sistema('leer', await paraLeer(c, E)); if (!t) return toast('No he encontrado texto en esta captura.', { bad: true })
       await sistema('copiarTexto', t); callan(); const i = el('textarea', { className: 'stx', value: t, spellcheck: false, 'aria-label': 'Texto de la captura' })
       preguntando = true; f.modal({ title: 'Texto copiado', width: 560, onclose: () => { preguntando = false; guia.focus({ focusVisible: false }) }, body: el('div', {}, el('p', { textContent: 'Pégalo donde quieras con Ctrl+V. Repasa los números y los nombres: puede fallar alguna letra.' }), i), buttons: [{ label: 'Cerrar' }, { label: 'Copiar corregido', cls: 'pri', fn: seguro(async cierra => { await sistema('copiarTexto', i.value); cierra(); toast('Texto copiado') }) }] })
     } finally { leyendo = false; caja.classList.remove('leyendo') }
