@@ -3,6 +3,7 @@ COMPONENTES INCLUIDOS EN ESTA CARPETA
 hoja.js y hoja.css: Univer 1.7.0 (https://github.com/dream-num/univer), Copyright DreamNum Co., Ltd., licencia Apache 2.0, sin modificar y empaquetado. Texto completo mas abajo.
 
 src/vendor/exceljs.cjs: ExcelJS (https://github.com/exceljs/exceljs), licencia MIT.
+src/vendor/sheetjs.cjs: SheetJS Community Edition 0.20.3 (https://sheetjs.com), Copyright (C) 2012-present SheetJS LLC, licencia Apache 2.0, sin modificar.
 
 The MIT License (MIT)
 

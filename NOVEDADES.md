@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.40.0
+
+- Los Excel antiguos (.xls) y las hojas de LibreOffice (.ods) se abren en Folio sin tener instalado ni Excel ni LibreOffice.
+- Se ven con sus colores, fórmulas, notas, fotos y gráficos.
+- El archivo original no se toca: al guardar se crea un Excel nuevo a su lado. Si algo no puede pasar, como las macros, Folio te lo dice al abrirlo.
+- También sirven para unir, comparar y dividir hojas.
+
 ## 2.39.0
 
 - El buscador encuentra también lo que pone en tus PDF escaneados, y al abrirlos te señala la palabra en la hoja.

@@ -1,6 +1,8 @@
 * text=auto eol=lf
 *.docx binary
 *.xlsx binary
+*.xls binary
+*.ods binary
 *.pdf binary
 *.ttf binary
 *.woff2 binary
