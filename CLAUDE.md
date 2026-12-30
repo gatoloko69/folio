@@ -60,6 +60,10 @@ Están en `.claude/skills/`. Si no se cargan solas, lee su `SKILL.md`.
 - Nada que haga perder datos: al guardar encima se hace copia, y lo que Folio no sepa conservar se avisa antes.
 - Los textos de la interfaz van en español, cortos y sin tecnicismos.
 
-## Entregar una versión al usuario
+## Entregar una versión
 
-Sube el número en `package.json`, `package-lock.json` y la primera línea de `LEEME.txt`. Se le entrega un `.zip` de la carpeta con `modulos/` dentro, y sin `node_modules`, `test`, `tools`, `.claude` ni `.git`. No le mandes un `.exe`: Windows Defender lo marcó como virus por no estar firmado.
+Sube el número en `package.json`, `package-lock.json` y la primera línea de `LEEME.txt`, y cuenta qué trae en `NOVEDADES.md`, con frases que entienda cualquiera. Compruébalo con `node tools/publicar.mjs`.
+
+**Juntar en `main` un número nuevo lo publica:** GitHub lo cuelga solo y Folio avisa a todos los que lo tengan, no solo al usuario. Por eso hace falta su sí antes. Sin número nuevo no se publica nada. El detalle, en `modulos/actualizar/ESTADO.md`.
+
+No hagas un `.exe`: Windows Defender lo marcó como virus por no estar firmado.

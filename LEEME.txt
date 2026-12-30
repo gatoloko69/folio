@@ -1,18 +1,15 @@
 FOLIO 2.27 - Word, Excel y PDF en el mismo sitio
 
-SI YA TENIAS FOLIO
-1. Cierra Folio.
-2. Copia el contenido de esta carpeta encima de tu carpeta Folio y acepta reemplazar.
-3. Abre la carpeta Folio, escribe  cmd  en la barra de direcciones y pulsa Intro.
-4. Escribe:  npm install   (si ya tenias la 2.3 o una posterior puedes saltarte los pasos 3 y 4)
-5. Abre Folio con tu icono de siempre (o con  npm start).
+INSTALARLO
+Descarga Instalar-Folio.zip de  github.com/gatoloko69/folio , abrelo y haz doble clic
+en "Instalar Folio". No hace falta nada mas.
 
-SI ES LA PRIMERA VEZ
-1. Instala Node.js (version LTS) desde nodejs.org
-2. Deja esta carpeta en un sitio fijo, por ejemplo Documentos.
-3. Abre la carpeta, escribe  cmd  en la barra de direcciones y pulsa Intro.
-4. Escribe:  npm install   y despues:  npm start
-5. En Folio pulsa "Crear icono en el escritorio".
+ACTUALIZARLO
+Folio avisa en el inicio cuando hay una version nueva y la pone con un boton.
+
+SI TENIAS UNA CARPETA DE FOLIO ANTERIOR A LA 2.27
+Cierra Folio y copia el contenido de esta carpeta encima de la tuya. Tus ajustes se quedan.
+Desde ahi ya se actualiza solo.
 
 Componentes: SuperDoc (AGPL-3.0; su motor @superdoc/docx-engine tiene licencia propia),
 MuPDF (AGPL-3.0), Tesseract.js, docx, JSZip y Electron. Se descargan de sus fuentes oficiales.

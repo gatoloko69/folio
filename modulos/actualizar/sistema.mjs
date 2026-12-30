@@ -22,7 +22,7 @@ export default s => {
   const estado = () => ({ version, puede, avisar: datos.avisar !== false, mirado: datos.mirado || 0, nueva: nueva() && { version: nueva().version, novedades: nueva().novedades.filter(n => masNueva(n.version, version)) }, lista: lista(), bajando: !!bajando, fallo: datos.fallo || null })
 
   const pide = async (url, signal) => { const r = await net.fetch(url, { signal, credentials: 'omit', cache: 'no-store', headers: { 'User-Agent': 'Folio' } }); if (!r.ok) throw Object.assign(new Error('respuesta ' + r.status), { status: r.status }); return r }
-  const claro = e => e.user ? e : e.name === 'AbortError' ? s.error('Descarga parada. No se ha cambiado nada.') : e.code === 'ENOSPC' ? s.error('No queda sitio en el disco. No se ha cambiado nada.') : ['EACCES', 'EPERM', 'EBUSY'].includes(e.code) ? s.error('Windows no deja escribir en la carpeta de Folio. No se ha cambiado nada.') : s.error('No se ha podido conectar con GitHub. Mira si tienes internet y vuelve a intentarlo.')
+  const claro = e => e.user ? e : e.code === 'ENOSPC' ? s.error('No queda sitio en el disco. No se ha cambiado nada.') : ['EACCES', 'EPERM', 'EBUSY'].includes(e.code) ? s.error('Windows no deja escribir en la carpeta de Folio. No se ha cambiado nada.') : s.error('No se ha podido conectar con GitHub. Mira si tienes internet y vuelve a intentarlo.')
   async function mirar() {
     let m; try { const r = await pide(ORIGEN, AbortSignal.timeout(20000)); m = await r.json() } catch (e) { if (e.status === 404) { apunta({ mirado: Date.now() }); return estado() } throw claro(e.name === 'TimeoutError' ? new Error() : e) }
     if (!revisa(m, PRUEBA && new URL('.', PRUEBA).href)) throw s.error('La información de la versión nueva no es válida. No se ha cambiado nada.')
@@ -57,7 +57,7 @@ export default s => {
       const l = [...m.programa.archivos, ...sueltas(faltan.map(p => p.ruta))]; for (const f of l) if (!fs.existsSync(path.join(N, f))) throw s.error('A la descarga le falta algo. No se ha cambiado nada.')
       if (lee(path.join(N, 'package.json'))?.version !== m.version) throw s.error('La descarga no es de la versión que toca. No se ha cambiado nada.')
       fs.rmSync(path.join(N, '_bajado'), { recursive: true, force: true }); fs.writeFileSync(path.join(N, 'lista.json'), JSON.stringify({ version: m.version, cambios: l })) // lo último: si falta, no está entera
-    } catch (e) { fs.rmSync(N, { recursive: true, force: true }); throw claro(e) } finally { bajando = null }
+    } catch (e) { fs.rmSync(N, { recursive: true, force: true }); if (e.name === 'AbortError') { bajando = null; return { ...estado(), parada: true } } throw claro(e) } finally { bajando = null }
     s.avisar('cartel'); return estado()
   }
 

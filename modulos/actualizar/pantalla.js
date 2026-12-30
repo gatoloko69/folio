@@ -5,7 +5,7 @@ export async function abrir(f) {
   const cuando = at => { if (!at) return ''; const d = new Date(at), hoy = new Date().toDateString() === d.toDateString(); return `Mirado ${hoy ? 'hoy' : 'el ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.` }
   const boton = (t, fn, pri = true) => el('button', { type: 'button', className: 'btn' + (pri ? ' pri' : ''), textContent: t, onclick: seguro(fn) })
   const mirar = async () => { ocupado = 'mira'; pinta(); try { e_ = await sistema('mirar') } finally { ocupado = '' } pinta() }
-  const bajar = async () => { ocupado = 'baja'; parte = 0; pinta(); try { e_ = await sistema('bajar') } finally { ocupado = '' } pinta() }
+  const bajar = async () => { ocupado = 'baja'; parte = 0; pinta(); try { e_ = await sistema('bajar') } finally { ocupado = '' } pinta(); if (e_.parada) toast('Descarga parada. No se ha cambiado nada.') }
   function pinta() {
     const n = e_.nueva, baja = ocupado === 'baja' || e_.bajando
     barra = el('progress', { max: 1, value: parte, 'aria-label': 'Descarga' })
