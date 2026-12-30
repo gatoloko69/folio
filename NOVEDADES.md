@@ -2,6 +2,15 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.32.0
+
+- Nuevo: Mi día. Tu calendario, tus tareas, tus hábitos y tus listas, juntos y sin salir de Folio.
+- Escribe «dentista el martes a las 10» y se apunta solo en su sitio, con su aviso.
+- Míralo por día, por semana o por mes, y arrastra una cita para cambiarla de sitio.
+- Una cuenta atrás para lo que estés esperando, con sus preparativos.
+- Si algo no lo usas, se esconde. Todo se queda en tu ordenador.
+- Un tema de colores nuevo: Azul noche.
+
 ## 2.31.0
 
 - Firma tus PDF con tu certificado digital, sin salir de Folio: el mismo que usas para los trámites.
