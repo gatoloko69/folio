@@ -116,14 +116,22 @@ async function drawTemplates(box, k) {
   box.replaceChildren(...l.map(n => el('button', { className: 'tr1', title: k === 'excel' ? 'Abre una hoja nueva ya montada' : 'Rellena los huecos y sale el documento', html: badge(k), onclick: again(() => k === 'excel' ? sheetFrom(n) : app.template(n)) }, el('b', { textContent: n }))))
 }
 
+/* ---------- carteles: con "cartel": true en modulo.json, un módulo puede poner una tira arriba del todo ---------- */
+let cartBox
+async function carteles() {
+  const box = cartBox, l = await Promise.all(S.mods.filter(m => m.cartel).map(async m => { try { return [m, await call('modulo', m.id, 'cartel')] } catch (e) { console.error(e); return [m] } })); if (!box?.isConnected) return
+  box.replaceChildren(...l.filter(([, c]) => c).map(([m, c]) => el('div', { className: 'cartel', role: 'status' }, el('span', { className: 'cti', html: ic(m.icono) }), el('span', { className: 'ctt' }, el('b', { textContent: c.titulo }), el('small', { textContent: c.texto })), el('button', { className: 'btn pri', textContent: c.boton, onclick: again(() => Md.open(m.id)) }), el('button', { className: 'mini', title: 'Luego', 'aria-label': 'Luego', html: ic('x'), onclick: again(async () => { await call('modulo', m.id, 'luego'); await carteles() }) }))))
+}
+window.folio.on('modulo', x => { if (x.evento === 'cartel') carteles() })
+
 let ro
 export function draw() {
-  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...Md.conTarjeta().map(partOf)].map(card))
+  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); cartBox = el('div'); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...Md.conTarjeta().map(partOf)].map(card))
   $('#home').replaceChildren(el('div', { className: 'panel tools' },
     hm.title || hm.text ? el('div', { className: 'start' }, hm.title ? el('h1', { textContent: hm.title }) : null, hm.text ? el('p', { textContent: hm.text }) : null) : '',
     el('div', { className: 'itop' }, el('button', { className: 'ask', html: ic('search') + '<span>¿Qué quieres hacer? Escribe «firmar», «quitar fondo», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }), el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }),
-      S.icon ? el('button', { className: 'btn', html: ic('plus') + 'Crear icono en el escritorio', onclick: again(async () => { await call('shortcut'); S.icon = false; draw(); toast('Icono creado. Ya puedes cerrar la terminal y abrir Folio desde el escritorio.', { ms: 8000 }) }) }) : null),
-    cardBox, tray, hm.recents ? recBox : '', hm.tools ? toolBox : ''))
-  if (hm.recents) drawRecents(); if (hm.tools) drawTools(); drawTray()
+      S.icon ? el('button', { className: 'btn', html: ic('plus') + 'Crear icono en el escritorio', onclick: again(async () => { await call('shortcut'); S.icon = false; draw(); toast('Icono creado. Ya puedes abrir Folio desde el escritorio.', { ms: 8000 }) }) }) : null),
+    cartBox, cardBox, tray, hm.recents ? recBox : '', hm.tools ? toolBox : ''))
+  if (hm.recents) drawRecents(); if (hm.tools) drawTools(); drawTray(); carteles()
   ro?.disconnect(); let last = recBox.clientWidth; ro = new ResizeObserver(() => { const w = recBox.clientWidth; if (w && Math.abs(w - last) > 20) { last = w; drawRecents() } }); if (hm.recents) ro.observe(recBox)
 }

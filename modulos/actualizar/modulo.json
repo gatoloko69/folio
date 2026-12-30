@@ -1,0 +1,14 @@
+{
+  "nombre": "Actualizar Folio",
+  "descripcion": "Saber si hay una versión nueva y ponerla",
+  "icono": "refresh-cw",
+  "orden": 90,
+  "oculto": true,
+  "arranca": true,
+  "cartel": true,
+  "avisa": false,
+  "palabras": "actualización versión nueva novedades instalar update poner al día",
+  "acciones": [
+    { "clave": "mirar", "titulo": "Buscar una versión nueva de Folio", "descripcion": "Ver qué versión tienes, qué trae la nueva y ponerla con un botón.", "palabras": "actualizar update versión novedades" }
+  ]
+}
