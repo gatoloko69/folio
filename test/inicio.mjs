@@ -6,7 +6,7 @@ fs.writeFileSync('/tmp/fdata/recents.json',JSON.stringify(fs.readdirSync('/tmp/h
 let {app,w}=await launch();w.setDefaultTimeout(6000);const W=t=>w.waitForTimeout(t),S=n=>w.screenshot({path:`/tmp/hs/${n}.png`})
 const igual=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(JSON.stringify(a)+' no es '+JSON.stringify(b));return a}
 const step=async(n,f)=>{try{const r=await f();console.log('OK  ',n,JSON.stringify(r)??'')}catch(e){console.log('FALLA',n,e.message.split('\n').slice(0,3).join(' '));await S('err-'+n.replace(/\W/g,''));await w.keyboard.press('Escape')}}
-const MODULOS=fs.readdirSync('modulos').filter(m=>fs.existsSync(`modulos/${m}/modulo.json`)).sort().map(m=>JSON.parse(fs.readFileSync(`modulos/${m}/modulo.json`))).filter(m=>!m.dentro).sort((a,b)=>(a.orden??50)-(b.orden??50)).map(m=>m.nombre) // sale una tarjeta por cada módulo que haya, salvo los que van dentro de otro
+const MODULOS=fs.readdirSync('modulos').filter(m=>fs.existsSync(`modulos/${m}/modulo.json`)).sort().map(m=>JSON.parse(fs.readFileSync(`modulos/${m}/modulo.json`))).filter(m=>!m.dentro&&!m.oculto).sort((a,b)=>(a.orden??50)-(b.orden??50)).map(m=>m.nombre) // sale una tarjeta por cada módulo que haya, salvo los que van dentro de otro o están ocultos
 const size=(a,b)=>app.evaluate(({BrowserWindow},[a,b])=>BrowserWindow.getAllWindows()[0].setContentSize(a,b),[a,b]), names=()=>w.locator('.rn b').allInnerTexts(), home=async()=>{await w.click('#homeBtn');await W(500)}
 await size(1534,816);await W(4000);await S('muchos')
 await step('miniaturas',()=>w.evaluate(()=>[...document.querySelectorAll('.pth')].map(b=>b.firstElementChild.className||b.firstElementChild.tagName)))

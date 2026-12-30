@@ -47,7 +47,7 @@ let cardBox, tray, part = null
 const opens = k => { part = part === k ? null : k; drawTray() }
 function drawTray() {
   for (const c of cardBox.children) { const on = c.k === part, b = $('.mas', c); c.classList.toggle('on', on); if (b) { b.setAttribute('aria-expanded', String(on)); b.lastElementChild.replaceWith(el('span', { html: ic(on ? 'chevron-up' : 'chevron-down') })) } }
-  const p = [...PARTS, ...S.mods.filter(m => !Md.madre(m)).map(partOf)].find(x => x.k === part); tray.hidden = !p; if (!p) return tray.replaceChildren()
+  const p = [...PARTS, ...Md.conTarjeta().map(partOf)].find(x => x.k === part); tray.hidden = !p; if (!p) return tray.replaceChildren()
   const h = t => el('h2', { textContent: t }), title = h('Todo lo de ' + p.t)
   if (p.mod) return tray.replaceChildren(el('div', {}, title, el('div', { className: 'hg' }, ...[p.mod, ...Md.hijos(p.mod)].flatMap(m => (m.acciones || []).map(a => [m, a])).map(([m, a]) => el('button', { className: 'tool', html: ic(a.icono || m.icono), onclick: again(() => Md.open(m.id, a.clave)) }, el('span', {}, el('b', { textContent: a.titulo }), el('small', { textContent: a.descripcion || '' })))))))
   const l = shown().filter(t => isIn[p.k](t) && !p.off.includes(t.key)), tpl = el('div', { className: 'tpls' })
@@ -118,7 +118,7 @@ async function drawTemplates(box, k) {
 
 let ro
 export function draw() {
-  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...S.mods.filter(m => !Md.madre(m)).map(partOf)].map(card))
+  const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...Md.conTarjeta().map(partOf)].map(card))
   $('#home').replaceChildren(el('div', { className: 'panel tools' },
     hm.title || hm.text ? el('div', { className: 'start' }, hm.title ? el('h1', { textContent: hm.title }) : null, hm.text ? el('p', { textContent: hm.text }) : null) : '',
     el('div', { className: 'itop' }, el('button', { className: 'ask', html: ic('search') + '<span>¿Qué quieres hacer? Escribe «firmar», «quitar fondo», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }), el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }),

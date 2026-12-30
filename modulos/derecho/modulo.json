@@ -1,15 +1,17 @@
 {
-  "nombre": "Botón derecho",
+  "nombre": "Botón derecho de Windows",
   "descripcion": "Une, reduce o pasa a PDF desde tus carpetas",
   "icono": "mouse-pointer-click",
   "color": "#2a7f8e",
   "orden": 45,
+  "oculto": true,
+  "arranca": true,
   "mini": true,
   "palabras": "windows menú contextual enviar a clic carpeta explorador rápido",
   "avisa": false,
   "acciones": [
     { "clave": "poner", "titulo": "Elegir qué sale en el botón derecho", "descripcion": "Poner o quitar las órdenes de Folio en Windows.", "palabras": "menú contextual enviar a instalar activar quitar poner" },
-    { "clave": "reducir", "corto": "Reducir", "titulo": "Reducir fotos y PDF", "descripcion": "Varios a la vez, sin tocar los originales.", "icono": "shrink", "palabras": "comprimir peso tamaño whatsapp correo achicar" },
-    { "clave": "pdf", "corto": "Pasar a PDF", "titulo": "Pasar varios archivos a PDF", "descripcion": "Un PDF por cada Word, Excel o foto.", "icono": "file-text", "palabras": "convertir word excel fotos lote" }
+    { "clave": "reducir", "titulo": "Reducir fotos y PDF", "descripcion": "Varios a la vez, sin tocar los originales.", "icono": "shrink", "palabras": "comprimir peso tamaño whatsapp correo achicar" },
+    { "clave": "pdf", "titulo": "Pasar varios archivos a PDF", "descripcion": "Un PDF por cada Word, Excel o foto.", "icono": "file-text", "palabras": "convertir word excel fotos lote" }
   ]
 }

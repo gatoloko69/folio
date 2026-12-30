@@ -29,6 +29,8 @@ export default s => {
   /** Hay fotos de iPhone con el nombre cambiado a .jpg: se miran por dentro */
   const rara = async f => { if (RARA.test(f)) return true; let h; try { h = await fs.promises.open(f); const b = Buffer.alloc(96), { bytesRead } = await h.read(b, 0, 96, 0); return esHeic(b.subarray(0, bytesRead)) } catch { return false } finally { await h?.close() } }
   return {
+    /** Lo llama Folio al abrirse: si se ha movido la carpeta, los accesos siguen valiendo sin entrar aquí */
+    arrancar: () => repara(),
     estado: () => { try { repara() } catch {} return estado() },
     poner({ clave, si }) {
       if (!puede) throw s.error('Esto solo funciona en Windows.'); const o = orden(clave); if (!o) throw s.error('No existe esa orden.')

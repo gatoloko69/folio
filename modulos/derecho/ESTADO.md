@@ -4,7 +4,7 @@ Cuatro órdenes de Folio en el menú «Enviar a» de Windows: unir en un PDF, pa
 
 ## Qué funciona
 
-- **Ponerlo y quitarlo:** en el módulo, con un interruptor por orden. Son cuatro accesos directos en la carpeta «Enviar a» del usuario. Si se mueve la carpeta de Folio, se arreglan solos al abrir el módulo. El icono nuevo se pone solo al arrancar (`ponIcono`, en `main.js`).
+- **Ponerlo y quitarlo:** en el módulo, con un interruptor por orden. Son cuatro accesos directos en la carpeta «Enviar a» del usuario. Si se mueve la carpeta de Folio, se arreglan solos al abrir Folio. El icono nuevo se pone solo al arrancar (`ponIcono`, en `main.js`).
 - **Unir:** PDF, fotos, Word, Excel y PowerPoint. Se cambia el orden arrastrando o con las flechas. Los PDF con contraseña la piden en su fila.
 - **Pasar a PDF:** uno por archivo.
 - **Reducir:** fotos y PDF, con tres niveles. Lo que no ahorra un 3 % no se copia.
@@ -31,7 +31,7 @@ Fuera de la carpeta: `ui/mini.html` y `ui/mini.js` (sirven a cualquier módulo c
 
 ## Decisiones
 
-- La tarjeta del inicio no invita a ponerlo en Windows: el dueño lo tomó por un aviso que no se iba. Enseña «Reducir» y «Pasar a PDF».
+- No tiene tarjeta en el inicio (`"oculto": true`): el dueño dijo que ahí no servía para nada. Se pone y se quita en Personalizar, o buscando «botón derecho».
 - «Enviar a» y no el registro de Windows. El menú nuevo de Windows 11 deja sacar «Enviar a» a primera vista (Personalizar menú), y esconde lo que se añade por el registro. Además entrega todos los archivos de una vez; por el registro se abriría un programa por archivo.
 - Salir en el primer nivel del menú pide un programa instalado y firmado. Folio no lo es.
 - Un archivo se guarda al lado del original. Varios, en una carpeta nueva. Nunca se escribe sobre un original.
