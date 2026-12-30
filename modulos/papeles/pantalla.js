@@ -20,7 +20,7 @@ export async function abrir(f) {
   /* ---------- trabajo con cada foto ---------- */
   const abreFoto = async (h, vista) => { const archivo = await sistema('leer', h.ruta); O ||= obrero(); return O.pide('abrir', { clave: h.n, vista, archivo }) }
   const pide = async (h, fn, a) => { let r = await O.pide(fn, { clave: h.n, ...a }); if (r.falta) { await abreFoto(h); r = await O.pide(fn, { clave: h.n, ...a }) } return r }
-  const rehace = async h => { if (!viva(h)) return; const r = await pide(h, 'hacer', { esquinas: h.esquinas, modo: h.modo, giro: h.giro }); if (viva(h)) Object.assign(h, { bytes: r.bytes, url: url(r.bytes, h.url) }) }
+  const rehace = async h => { if (!viva(h)) return; const r = await pide(h, 'hacer', { esquinas: h.esquinas, modo: h.modo, giro: h.giro }); if (viva(h)) Object.assign(h, { bytes: r.bytes, lee: r.lee, largo: Math.max(r.w, r.h), url: url(r.bytes, h.url) }) }
   async function prepara(h) {
     if (!viva(h)) return; const r = await abreFoto(h, true); if (!viva(h)) return; Object.assign(h, { esquinas: r.esquinas, suyas: r.esquinas, seguro: r.seguro, vista: url(r.vista) })
     const p = await pide(h, 'posturas', { esquinas: h.esquinas }); if (p.giros) h.giro = p.giros[await sistema('derecha', p.caras).catch(() => 0)]; await rehace(h)
@@ -41,11 +41,11 @@ export async function abrir(f) {
     if (!lista()) return false; await cola; const h = new Date(), dos = n => String(n).padStart(2, '0'), ruta = await sistema('dondeGuardar', `Papeles ${h.getFullYear()}-${dos(h.getMonth() + 1)}-${dos(h.getDate())}.pdf`); if (!ruta) return false
     let fin = false, r; const p = el('p', { textContent: 'Montando el PDF…' }), para = () => { p.textContent = 'Parando…'; sistema('parar') }, cierra = f.modal({ title: 'Guardando el PDF', width: 420, body: p, buttons: [{ label: 'Parar', fn: para }], onclose: () => { if (!fin) para() } })
     f.al('leyendo', d => { p.textContent = d.total > 1 ? `Leyendo la hoja ${d.done + 1} de ${d.total}…` : 'Leyendo el texto…' })
-    try { r = await sistema('crear', { hojas: hojas.map(h => h.bytes), ruta, texto: buscable }) } finally { fin = true; cierra() }
+    try { r = await sistema('crear', { hojas: hojas.map(h => h.bytes), escalas: hojas.map(h => h.lee < 1 ? h.lee * h.largo / Math.min(842, h.largo) : 0), ruta, texto: buscable }) } finally { fin = true; cierra() }
     if (!r) { toast('Parado. No se ha guardado nada.'); return false } f.cambios(false); await f.reciente(ruta); toast(`Guardado «${f.base(ruta)}», ${f.size(r.bytes)}`, { action: 'Abrir', fn: seguro(() => f.abrirArchivos([ruta])) }); return true
   }
   async function copiaTexto() {
-    if (!lista()) return; await cola; const { texto: t } = await f.busy('Leyendo el texto', () => sistema('leerTexto', cual.bytes)); if (!t) return toast('No he encontrado texto en esta hoja. La letra a mano no la sé leer.', { bad: true })
+    if (!lista()) return; await cola; const { texto: t } = await f.busy('Leyendo el texto', async () => sistema('leerTexto', cual.lee < 1 ? (await O.pide('encoge', { archivo: cual.bytes, k: cual.lee })).bytes : cual.bytes)); if (!t) return toast('No he encontrado texto en esta hoja. La letra a mano no la sé leer.', { bad: true })
     await sistema('copiarTexto', t); const i = el('textarea', { className: 'stx', value: t, spellcheck: false, 'aria-label': 'Texto de la hoja' })
     f.modal({ title: 'Texto copiado', width: 600, body: el('div', { className: 'mod-papeles' }, el('p', { textContent: 'Pégalo donde quieras con Ctrl+V. Repasa los números y los nombres: puede fallar alguna letra.' }), i), buttons: [{ label: 'Cerrar' }, { label: 'Copiar corregido', cls: 'pri', fn: seguro(async cierra => { await sistema('copiarTexto', i.value); cierra(); toast('Texto copiado') }) }] })
   }

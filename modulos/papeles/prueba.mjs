@@ -9,7 +9,8 @@ const W = t => new Promise(r => setTimeout(r, t)), F = n => `${T}/${n}.jpg`, M =
 
 await paso('cuentas: esquinas cruzadas, proporción de A4 y página en blanco', () => {
   igual(valen([[0, 0], [1, 0], [1, 1], [0, 1]]), true); igual(valen([[1, 0], [0, 0], [1, 1], [0, 1]]), false)
-  const m = medidas([[0.1, 0.1], [0.8, 0.1], [0.8, 0.84], [0.1, 0.84]], 1500, 2000); igual(m.a4, true); const b = { w: 300, h: 400, datos: new Uint8ClampedArray(480000).fill(200) }; igual(tumbado(b).hay, false); limpia(b, 'color'); return cierto(b.datos[0] > 245, 'el papel no queda blanco: ' + b.datos[0]) && b.datos[0]
+  const m = medidas([[0.1, 0.1], [0.8, 0.1], [0.8, 0.84], [0.1, 0.84]], 1500, 2000); igual(m.a4, true); const b = { w: 300, h: 400, datos: new Uint8ClampedArray(480000).fill(200) }; igual(tumbado(b).hay, false); limpia(b, 'color'); const c = { w: 300, h: 400, datos: new Uint8ClampedArray(480000).fill(210) }, pinta = (x0, x1, y0, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let k = 0; k < 3; k++) c.datos[(y * 300 + x) * 4 + k] = 40 }; pinta(0, 8, 300, 400); pinta(100, 200, 150, 160); limpia(c, 'color'); igual([c.datos[(350 * 300 + 3) * 4], c.datos[(155 * 300 + 150) * 4] < 90], [255, true]) // la mesa se borra y lo escrito no
+  return cierto(b.datos[0] > 245, 'el papel no queda blanco: ' + b.datos[0]) && b.datos[0]
 })
 
 const { app, w } = await launch(); w.setDefaultTimeout(20000)

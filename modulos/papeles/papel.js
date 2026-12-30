@@ -132,15 +132,24 @@ export function limpia(im, modo) {
   const cada = fn => { for (let y = 0, i = 0; y < h; y++) { const v = Math.max(0, Math.min(b - 1, (y + 0.5) / L - 0.5)), j = Math.min(b - 1, v | 0), t = v - j, j2 = Math.min(b - 1, j + 1) * a, j1 = j * a; for (let x = 0; x < w; x++, i += 4) { const u = Math.max(0, Math.min(a - 1, (x + 0.5) / L - 0.5)), m = u | 0, s = u - m, n = Math.min(a - 1, m + 1); for (let c = 0; c < 3; c++) { const p = F[c]; f[c] = Math.max(1, (p[j1 + m] * (1 - s) + p[j1 + n] * s) * (1 - t) + (p[j2 + m] * (1 - s) + p[j2 + n] * s) * t) } fn(i) } } }
   cada(i => { const v = (d[i] / f[0] * 0.3 + d[i + 1] / f[1] * 0.59 + d[i + 2] / f[2] * 0.11) * 255; hist[v > 255 ? 255 : v | 0]++; for (let c = 0; c < 3; c++) d[i + c] = d[i + c] / f[c] * 236 })
   let n = 0, negro = 0; while (negro < 130 && (n += hist[negro]) < w * h * 0.004) negro++ // lo más oscuro de la tinta pasa a ser casi negro
-  const lo = negro * 236 / 255 * 0.85, hi = 214, tabla = new Uint8ClampedArray(256), bn = new Uint8ClampedArray(256), medio = lo + (hi - lo) * 0.66
-  for (let v = 0; v < 256; v++) { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); tabla[v] = 255 * (t < 0.5 ? t * 0.92 : 0.46 + (t - 0.5) * 1.08); const s = Math.max(0, Math.min(1, (v - medio) / 44 + 0.5)); bn[v] = 255 * s * s * (3 - 2 * s) }
+  const lo = negro * 236 / 255 * 0.85, hi = 221, tabla = new Uint8ClampedArray(256), bn = new Uint8ClampedArray(256), medio = lo + (hi - lo) * 0.74
+  for (let v = 0; v < 256; v++) { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); tabla[v] = 255 * t ** 1.4 /* los tiques traen letra muy floja */; const s = Math.max(0, Math.min(1, (v - medio) / 44 + 0.5)); bn[v] = 255 * s * s * (3 - 2 * s) }
   if (modo === 'bn') for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = bn[Math.round(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11)]
   else for (let i = 0; i < d.length; i += 4) {
     /* se cambia la luz y se conserva el color: así el azul del bolígrafo y el rojo de un sello no se apagan */
     const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, z = tabla[Math.round(l)], cr = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]), k = cr < 14 ? 0 : cr > 34 ? 1.12 : (cr - 14) / 20 * 1.12
     for (let c = 0; c < 3; c++) d[i + c] = z + (d[i + c] - l) * k
   }
-  return im
+  orillas(d, w, h); return im
+}
+/** Si el papel está curvado, la mesa asoma por los lados. Se borra lo oscuro que toca la orilla, salvo que entre mucho en la hoja: entonces es parte de ella */
+function orillas(d, w, h) {
+  const hondo = Math.round(Math.min(w, h) * 0.08), osc = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11 < 205, visto = new Uint8Array(w * h), borde = []; for (let x = 0; x < w; x++) borde.push(x, (h - 1) * w + x); for (let y = 0; y < h; y++) borde.push(y * w, y * w + w - 1)
+  for (const s of borde) {
+    if (visto[s] || !osc(s)) continue; const l = [s]; let dentro = 0; visto[s] = 1
+    for (let k = 0; k < l.length; k++) { const i = l[k], x = i % w, y = (i - x) / w; dentro = Math.max(dentro, Math.min(x, y, w - 1 - x, h - 1 - y)); if (x && !visto[i - 1] && osc(i - 1)) { visto[i - 1] = 1; l.push(i - 1) } if (x < w - 1 && !visto[i + 1] && osc(i + 1)) { visto[i + 1] = 1; l.push(i + 1) } if (y && !visto[i - w] && osc(i - w)) { visto[i - w] = 1; l.push(i - w) } if (y < h - 1 && !visto[i + w] && osc(i + w)) { visto[i + w] = 1; l.push(i + w) } }
+    if (dentro > hondo) continue; const r = l.length > 60 ? 5 : 1; for (const i of l) { const x = i % w, y = (i - x) / w; for (let v = Math.max(0, y - r); v <= Math.min(h - 1, y + r); v++) { const p = (v * w + Math.max(0, x - r)) * 4; d.fill(255, p, (v * w + Math.min(w - 1, x + r)) * 4 + 4) } }
+  }
 }
 /** ¿Los renglones van a lo ancho o a lo alto? Los renglones dejan franjas claras entre ellos */
 export function tumbado({ datos: d, w, h }) {

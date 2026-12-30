@@ -25,8 +25,8 @@ Fuera de la carpeta: en `main.js`, `s.leerTexto(imagen)` y `s.reconocer(...)` le
 
 ## Qué falta
 
-- **Probarlo con fotos de verdad y en Windows.** Hasta ahora, solo con fotos inventadas.
-- Papeles arrugados o libros abiertos: se ponen rectos los bordes, no las curvas.
+- **Probarlo con fotos de verdad y en Windows.** De verdad, solo un tique del dueño, con luz de color, manchas y curvado: salió bien, con algún fallo en la letra más floja.
+- Papeles arrugados o libros abiertos: se ponen rectos los bordes, no las curvas. La mesa que asoma por los lados sí se borra.
 - La letra a mano no se lee. Se ve en el PDF, pero no se puede buscar.
 - Dos papeles en la misma foto: solo coge uno.
 

@@ -22,10 +22,10 @@ export default s => {
     copiarTexto: t => clipboard.writeText(String(t)),
     async dondeGuardar(nombre) { let d = ''; try { d = app.getPath('documents') } catch {} const r = await dialog.showSaveDialog(ventana(), { defaultPath: path.join(d, nombre), filters: [{ name: 'PDF', extensions: ['pdf'] }] }); if (r.canceled || !r.filePath) return null; if (/\.pdf$/i.test(r.filePath)) return r.filePath; const f = r.filePath + '.pdf'; if (fs.existsSync(f)) throw s.error(`Ya hay un archivo «${path.basename(f)}». Elige otro nombre.`); return f },
     /** Si se para a medias no se guarda nada. Si ya había un PDF con ese nombre, el motor deja una copia */
-    async crear({ hojas, ruta, texto }) {
+    async crear({ hojas, escalas, ruta, texto }) {
       parado = false; const { id } = await s.motor('imagesToPdf', { files: hojas.map(bytes => ({ bytes })), size: 'auto' })
       try {
-        if (texto && !parado) { const r = await s.reconocer({ id, pages: hojas.map((_, i) => i) }, p => s.avisar('leyendo', p)); if (r.cancelled) parado = true }
+        if (texto && !parado) { const r = await s.reconocer({ id, pages: hojas.map((_, i) => i), escalas }, p => s.avisar('leyendo', p)); if (r.cancelled) parado = true }
         if (parado) return null; const r = await s.motor('save', { id, path: ruta, backupDir: s.copias() }); return { ruta, bytes: r.size }
       } finally { s.motor('close', { id }).catch(() => {}) }
     },
