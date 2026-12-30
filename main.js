@@ -195,12 +195,13 @@ async function conLector(fn) {
   finally { if (!--lecturas) { descanso = setTimeout(() => { const l = lector; lector = null; l?.then(w => w.terminate()).catch(() => {}) }, 60000); descanso.unref() } }
 }
 /** Lo que pone en una imagen, renglón a renglón. Lo que no se lee con un mínimo de seguridad se deja fuera si es muy corto: suelen ser iconos. Una palabra dudosa se deja, porque su falta no se vería. Al final se corrigen tres tropiezos del lector que se repiten */
+const arregla = t => t.replace(/\bn[*"](?=\s?\d)/g, 'nº').replace(/\balas (?=\d)/g, 'a las ').replace(/([\w.-]+) ?Q([a-z0-9-]+\.(?:es|com|org|net|eu|cat|gal|info)\b)/g, '$1@$2')
 const leerTexto = imagen => conLector(async w => {
-  const { data } = await w.recognize(Buffer.from(imagen), {}, { blocks: true }), partes = []; let suma = 0, n = 0
+  const { data } = await w.recognize(Buffer.from(imagen), {}, { blocks: true }), partes = [], renglones = []; let suma = 0, n = 0
   for (const b of data.blocks || []) for (const q of b.paragraphs) {
-    const l = q.lines.map(l => { const p = l.words.filter(x => x.text.trim() && (x.confidence > 35 || /[\p{L}\p{N}]{3}/u.test(x.text))); for (const x of p) { suma += x.confidence * x.text.length; n += x.text.length } return p.map(x => x.text).join(' ').replace(/^[|¦\s]+|[|¦\s]+$/g, '') }).filter(t => /[\p{L}\p{N}]/u.test(t)); if (l.length) partes.push(l.join('\n'))
+    const l = q.lines.map(l => { const p = l.words.filter(x => x.text.trim() && (x.confidence > 35 || /[\p{L}\p{N}]{3}/u.test(x.text))); for (const x of p) { suma += x.confidence * x.text.length; n += x.text.length } const t = p.map(x => x.text).join(' ').replace(/^[|¦\s]+|[|¦\s]+$/g, ''); renglones.push({ texto: arregla(t), palabras: p.map(x => x.bbox), caja: l.bbox }); return t }).filter(t => /[\p{L}\p{N}]/u.test(t)); if (l.length) partes.push(l.join('\n'))
   }
-  return { texto: partes.join('\n').replace(/\bn[*"](?=\s?\d)/g, 'nº').replace(/\balas (?=\d)/g, 'a las ').replace(/([\w.-]+) ?Q([a-z0-9-]+\.(?:es|com|org|net|eu|cat|gal|info)\b)/g, '$1@$2'), letras: n, confianza: n ? suma / n : 0 }
+  return { texto: arregla(partes.join('\n')), renglones, letras: n, confianza: n ? suma / n : 0 }
 })
 const ocr = (a, tell) => conLector(w => reconoce(w, a, tell))
 async function reconoce(ocrWorker, { id, pages, escalas }, tell) {

@@ -53,23 +53,24 @@ async function plano(f, pon) {
   const hoja = /\.csv$/i.test(f); let n = 0; for (const l of t.split(/\r?\n/)) { n++; const x = limpia(l); if (x && pon(x, hoja ? { fila: n } : undefined) === false) return }
 }
 let mu
-async function pdf(f, pon) {
+async function pdf(f, pon, foto) {
   mu ||= await import('mupdf'); const d = mu.Document.openDocument(await fs.promises.readFile(f), 'application/pdf'); let letras = 0
   try {
     if (d.needsPassword()) throw mal('clave')
     for (let i = 0, n = d.countPages(); i < n; i++) {
       let t = ''; try { const p = d.loadPage(i); try { const s = p.toStructuredText('preserve-ligatures=no,dehyphenate'); t = limpia(s.asText()); s.destroy() } finally { p.destroy() } } catch { continue } // una página rota no tira las demás
-      letras += t.length; if (t && pon(t, { pagina: i + 1 }) === false) return
+      letras += t.length; if (t.length < 13) foto(i) // sin texto: puede ser un papel escaneado, y se mira después
+      if (t && pon(t, { pagina: i + 1 }) === false) return
       if (i % 20 === 19) mu.emptyStore?.()
     }
-    if (letras < 13) throw mal('escaneado')
+    if (letras < 13) return 'escaneado'
   } finally { d.destroy(); mu.emptyStore?.() }
 }
-/** Devuelve { estado, trozos: [[texto, sitio]] }. Si algo falla, el documento se encuentra igual por su nombre */
+/** Devuelve { estado, trozos: [[texto, sitio]], hojas } y en «hojas», las de un PDF que no tienen texto. Si algo falla, el documento se encuentra igual por su nombre */
 export async function leer(f, peso) {
-  const e = path.extname(f).toLowerCase(), trozos = []; let largo = 0, estado = 'ok'
+  const e = path.extname(f).toLowerCase(), trozos = [], hojas = []; let largo = 0, estado = 'ok'
   if (SOLO_NOMBRE.has(e)) return { estado: 'antiguo', trozos }; if (peso > (e === '.pdf' ? 200 : 60) * MB) return { estado: 'grande', trozos }
   const pon = (t, sitio) => { if (largo + t.length > TOPE || trozos.length > 1e6) { estado = 'cortado'; return false } largo += t.length; trozos.push([t, sitio]) }
-  try { await (e === '.pdf' ? pdf : e === '.txt' || e === '.csv' ? plano : tipoDe(f) === 'word' ? word : excel)(f, pon) } catch (x) { estado = x.estado || (['EBUSY', 'EPERM', 'EACCES', 'ENOENT'].includes(x.code) ? 'ocupado' : 'fallo') }
-  return { estado, trozos }
+  try { estado = await (e === '.pdf' ? pdf : e === '.txt' || e === '.csv' ? plano : tipoDe(f) === 'word' ? word : excel)(f, pon, i => hojas.push(i)) || estado } catch (x) { estado = x.estado || (['EBUSY', 'EPERM', 'EACCES', 'ENOENT'].includes(x.code) ? 'ocupado' : 'fallo') }
+  return { estado, trozos, hojas }
 }

@@ -2,6 +2,11 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.39.0
+
+- El buscador encuentra también lo que pone en tus PDF escaneados, y al abrirlos te señala la palabra en la hoja.
+- Los lee poco a poco, con el portátil enchufado, para no frenarte. Se puede apagar en «Elegir en qué carpetas busco».
+
 ## 2.37.0
 
 - Las fotos de un Excel ya se ven dentro de Folio, cada una en su sitio. También las que van dentro de una celda.

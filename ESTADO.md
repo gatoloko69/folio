@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.37.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.39.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 

@@ -5,10 +5,11 @@ import path from 'node:path'
 import { abrir, numero, POR_DOC } from './indice.mjs'
 import { leer, esDocumento, tipoDe } from './textos.mjs'
 const { archivo, carpetas, windows } = workerData, NO = new Set(['node_modules', 'appdata', '$recycle.bin', 'system volume information'])
+const MAX_HOJAS = 100 // de un documento escaneado larguísimo, solo las primeras
 let para = false; parentPort.on('message', m => { if (m === 'para') para = true })
 const espera = ms => new Promise(ok => setTimeout(ok, ms)), dentro = (f, d) => f === d || f.startsWith(d.endsWith(path.sep) ? d : d + path.sep)
 const db = abrir(archivo), S = q => db.prepare(q)
-const docDe = S('SELECT id, fecha, peso, estado, intentos FROM docs WHERE ruta=?'), nuevo = S('INSERT INTO docs(ruta,tipo,fecha,peso,estado,intentos) VALUES(?,?,?,?,?,1)'), cambia = S('UPDATE docs SET fecha=?, peso=?, estado=?, intentos=? WHERE id=?'), estado = S('UPDATE docs SET estado=?, intentos=0 WHERE id=?')
+const docDe = S('SELECT id, fecha, peso, estado, intentos FROM docs WHERE ruta=?'), nuevo = S('INSERT INTO docs(ruta,tipo,fecha,peso,estado,intentos) VALUES(?,?,?,?,?,1)'), cambia = S('UPDATE docs SET fecha=?, peso=?, estado=?, intentos=? WHERE id=?'), estado = S('UPDATE docs SET estado=?, intentos=0, hojas=? WHERE id=?')
 const pon = S('INSERT INTO t(rowid,texto,sitio) VALUES(?,?,?)'), quita = S('DELETE FROM t WHERE rowid BETWEEN ? AND ?'), quitaDoc = S('DELETE FROM docs WHERE id=?')
 const junto = fn => { db.exec('BEGIN IMMEDIATE'); try { fn(); db.exec('COMMIT') } catch (e) { db.exec('ROLLBACK'); throw e } }
 const vacia = id => quita.run(numero(id, 0), numero(id, POR_DOC - 1))
@@ -37,7 +38,7 @@ try {
     // se apunta antes de leer: si un archivo roto tumba al obrero dos veces, no se vuelve a intentar
     let id = y?.id; junto(() => { if (id) cambia.run(x.fecha, x.peso, 'leyendo', intentos, id); else id = Number(nuevo.run(x.f, tipoDe(x.f), x.fecha, x.peso, 'leyendo').lastInsertRowid) })
     const r = x.nube ? { estado: 'nube', trozos: [] } : intentos > 2 ? { estado: 'fallo', trozos: [] } : await leer(x.f, x.peso)
-    junto(() => { vacia(id); pon.run(numero(id, 0), path.basename(x.f), ''); r.trozos.forEach(([t, s], i) => pon.run(numero(id, i + 1), t, s ? JSON.stringify(s) : '')); estado.run(r.estado, id) })
+    junto(() => { vacia(id); pon.run(numero(id, 0), path.basename(x.f), ''); r.trozos.forEach(([t, s], i) => pon.run(numero(id, i + 1), t, s ? JSON.stringify(s) : '')); estado.run(r.estado, r.hojas?.length ? JSON.stringify(r.hojas.slice(0, MAX_HOJAS).map(h => [h, 0])) : null, id) })
     n++; if (performance.now() - dicho > 400) { dicho = performance.now(); parentPort.postMessage({ hechos: n, total: cola.length }) }
     await espera(Math.min(250, (performance.now() - t0) * 0.35)) // deja respirar al portátil
   }

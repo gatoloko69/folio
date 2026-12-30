@@ -1,7 +1,7 @@
 /* La lista completa de lo encontrado y las carpetas donde se busca. El buscador de Ctrl+K usa la misma parte de sistema */
 const num = n => n.toLocaleString('es-ES'), son = (n, uno, mas) => `${num(n)} ${n === 1 ? uno : mas}`
 const LETRA = { word: 'W', excel: 'X', pdf: 'P' }, NOMBRE = { word: 'Word', excel: 'Excel', pdf: 'PDF' }, MAX = 100
-const POR_QUE = [['escaneado', 'son papeles escaneados: aún no leo el texto de una foto'], ['clave', 'tienen contraseña'], ['antiguo', 'son de un tipo que no leo por dentro (.doc, .xls, .odt, .ods o .rtf)'], ['nube', 'están solo en la nube, y no los descargo'], ['grande', 'pesan demasiado'], ['cortado', 'son muy largos: solo leo el principio'], ['ocupado', 'los tenía cogidos otro programa: lo vuelvo a intentar'], ['fallo', 'están dañados']]
+const POR_QUE = [['escaneado', 'son papeles escaneados, y ahora no los leo'], ['sintexto', 'son fotos o papeles donde no he sabido leer nada'], ['clave', 'tienen contraseña'], ['antiguo', 'son de un tipo que no leo por dentro (.doc, .xls, .odt, .ods o .rtf)'], ['nube', 'están solo en la nube, y no los descargo'], ['grande', 'pesan demasiado'], ['cortado', 'son muy largos: solo leo el principio'], ['ocupado', 'los tenía cogidos otro programa: lo vuelvo a intentar'], ['fallo', 'están dañados']]
 
 export async function abrir(f) {
   const { el, ic, esc, caja, sistema, toast } = f; let e = await sistema('estado'), tipo = '', turno = 0, vivo = true, reloj, ultimo = 0, r = null
@@ -11,7 +11,7 @@ export async function abrir(f) {
   caja.append(el('div', { className: 'bdo' }, el('section', { className: 'panel' }, el('label', { className: 'bcu', html: ic('search') }, q), fil, lista), lado))
 
   /* ---------- lo encontrado ---------- */
-  const sitio = d => [d.celda ? `Hoja «${d.hoja}», celda ${d.celda}` : d.pagina ? 'Página ' + d.pagina : d.fila ? 'Fila ' + d.fila : '', d.carpeta, d.veces ? `en ${son(d.veces, 'sitio', 'sitios')}` : 'por su nombre'].filter(Boolean).join(' · ')
+  const sitio = d => [d.celda ? `Hoja «${d.hoja}», celda ${d.celda}` : d.pagina ? 'Página ' + d.pagina : d.fila ? 'Fila ' + d.fila : '', d.papel ? 'papel escaneado' : '', d.carpeta, d.veces ? `en ${son(d.veces, 'sitio', 'sitios')}` : 'por su nombre'].filter(Boolean).join(' · ')
   const fila = d => el('button', { type: 'button', className: 'bre', title: d.ruta, onclick: seguro(() => f.abrirEn(d)) }, el('span', { className: 'tyb ' + d.tipo, textContent: LETRA[d.tipo], 'aria-hidden': 'true' }),
     el('span', { className: 'btx' }, el('b', { textContent: d.nombre }), d.trozo.length ? el('span', { className: 'btr' }, ...d.trozo.map(x => Array.isArray(x) ? el('mark', { textContent: x[0] }) : x)) : null, el('small', { textContent: sitio(d) })))
   const hayAlguna = () => e.carpetas.some(c => c.elegida)
@@ -40,19 +40,29 @@ export async function abrir(f) {
     const m = e.marcha; if (m) return ['va', 'loader-circle', m.total ? `Leyendo ${num(Math.min(m.hechos + 1, m.total))} de ${num(m.total)}. Ya puedes ir buscando.` : 'Mirando si hay algo nuevo…']
     if (e.fallo) return ['mal', 'triangle-alert', e.fallo]; return ['', 'check', 'Al día.']
   }
+  const enPapel = () => {
+    const p = e.papeles, h = n => son(n, 'hoja', 'hojas'); if (!p.leer) return 'No los leo.'
+    if (p.marcha) return `Leyendo la hoja ${num(Math.min(p.marcha.hechas + 1, p.marcha.total))} de ${num(p.marcha.total)}, sin prisa para no frenarte.`
+    if (p.quedan) return p.bateria ? `${p.quedan === 1 ? 'Queda' : 'Quedan'} ${h(p.quedan)}. Sigo cuando enchufes el portátil.` : `${p.quedan === 1 ? 'Queda' : 'Quedan'} ${h(p.quedan)} por leer.`
+    return p.leidos ? `${son(p.leidos, 'leído', 'leídos')}.` : 'No hay ninguno por leer.'
+  }
+  const filaPapel = () => el('div', { className: 'bpa' }, el('span', { className: 'bic', html: ic('scan-text') }), el('span', { className: 'bca' }, el('b', { textContent: 'Papeles escaneados' }), el('small', { role: 'status', textContent: enPapel() }), e.papeles.leer && e.papeles.quedan && e.papeles.bateria && !e.papeles.marcha ? el('button', { type: 'button', className: 'lnk', textContent: 'Leerlos ya', onclick: seguro(async () => { e = await sistema('papeles', { ya: true }); carpetas() }) }) : null),
+    el('input', { type: 'checkbox', className: 'sw', checked: e.papeles.leer, 'aria-label': 'Leer también los papeles escaneados', onchange: seguro(async x => { e = await sistema('papeles', { leer: x.target.checked }); carpetas() }) }))
   function carpetas() {
     if (!vivo) return; const [c, icono, texto] = situacion(), sin = POR_QUE.filter(([k]) => e.sin[k]), n = sin.reduce((a, [k]) => a + e.sin[k], 0), abierto = lado.querySelector('details')?.open, act = lado.contains(document.activeElement) ? [...lado.querySelectorAll('input,button,summary')].indexOf(document.activeElement) : -1
     lado.replaceChildren(el('h2', { textContent: 'Dónde busco' }), el('ul', {}, ...e.carpetas.map(x => el('li', { title: x.ruta }, el('span', { className: 'bic', html: ic(x.falta ? 'triangle-alert' : 'folder') }), el('span', { className: 'bca' }, el('b', { textContent: x.nombre }), el('small', { textContent: !x.elegida ? 'No busco aquí' : x.falta ? 'No la encuentro. Si está en un disco externo, conéctalo.' : son(x.documentos, 'documento', 'documentos') })),
       el('input', { type: 'checkbox', className: 'sw', checked: x.elegida, 'aria-label': `Buscar en «${x.nombre}»`, onchange: seguro(y => y.target.checked ? pon(x.ruta) : quita(x)) })))),
     el('button', { type: 'button', className: 'btn', html: ic('folder-plus') + '<span>Añadir otra carpeta</span>', onclick: seguro(async () => { const x = await sistema('elegirCarpeta'); if (x) await pon(x) }) }),
-    ...(hayAlguna() ? [el('p', { className: 'bes ' + c, role: 'status', html: ic(icono) + `<span>${esc(texto)}</span>` })] : []),
+    ...(hayAlguna() ? [filaPapel(), el('p', { className: 'bes ' + c, role: 'status', html: ic(icono) + `<span>${esc(texto)}</span>` })] : []),
     ...(n && !e.marcha ? [el('details', { open: !!abierto }, el('summary', { textContent: n === 1 ? '1 documento solo se encuentra por el nombre' : `${num(n)} documentos no los leo enteros` }), el('ul', {}, ...sin.map(([k, t]) => el('li', { textContent: `${num(e.sin[k])}: ${t}.` }))))] : []),
     el('p', { className: 'bes', html: ic('shield-check') + '<span>Lo que leo se queda en tu ordenador. Al quitar una carpeta, lo olvido.</span>' }))
     if (act >= 0) lado.querySelectorAll('input,button,summary')[act]?.focus({ preventScroll: true })
   }
   // mientras lee, la frase cambia a menudo; lo demás, solo de vez en cuando
   f.al('cambio', seguro(async x => {
-    if (!vivo) return; e = { ...e, ...x }; if (x.marcha && Date.now() - ultimo < 2500) { const s = lado.querySelector('.bes.va span'); if (s) s.textContent = situacion()[2]; return }
+    if (!vivo) return; e = { ...e, marcha: x.marcha, fallo: x.fallo, papeles: { ...e.papeles, marcha: x.hoja } }
+    if (x.hoja && Date.now() - ultimo < 6000) { const s = lado.querySelector('.bpa small'); if (s) s.textContent = enPapel(); return }
+    if (x.marcha && Date.now() - ultimo < 2500) { const s = lado.querySelector('.bes.va span'); if (s) s.textContent = situacion()[2]; return }
     ultimo = Date.now(); const y = await sistema('estado'); if (!vivo) return; e = y; carpetas(); await busca()
   }))
   carpetas(); pinta(); await sistema('alDia'); setTimeout(() => (hayAlguna() ? q : lado.querySelector('input'))?.focus(), 30)
