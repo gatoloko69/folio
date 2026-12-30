@@ -7,6 +7,12 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 - El buscador encuentra también lo que pone en tus PDF escaneados, y al abrirlos te señala la palabra en la hoja.
 - Los lee poco a poco, con el portátil enchufado, para no frenarte. Se puede apagar en «Elegir en qué carpetas busco».
 
+## 2.38.0
+
+- Vídeos cortos para aprender a usar Folio, uno para cada cosa. Los tienes siempre en el botón «?» de arriba.
+- La ayuda se abre encima de lo que estés haciendo. Con un PDF, un Word o un Excel delante, empieza por los vídeos de eso.
+- Después de cada actualización, el inicio te cuenta lo nuevo.
+
 ## 2.37.0
 
 - Las fotos de un Excel ya se ven dentro de Folio, cada una en su sitio. También las que van dentro de una celda.

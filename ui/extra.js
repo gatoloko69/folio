@@ -13,7 +13,7 @@ export function menu(btn, items) {
   if (open?.btn === btn) return closeMenu(); closeMenu()
   const box = el('div', { className: 'menu', role: 'menu' }, ...items.map(i => el('button', { role: 'menuitem', html: ic(i.icon) + '<span></span>', title: i.d || '', onclick: () => { closeMenu(); Promise.resolve(i.run()).catch(fail) } }))); items.forEach((i, n) => { box.children[n].lastChild.textContent = i.t })
   document.body.append(box); const r = btn.getBoundingClientRect(), z = innerWidth / document.documentElement.clientWidth || 1
-  Object.assign(box.style, { left: Math.max(8, Math.min(r.left / z, innerWidth - box.offsetWidth - 10)) + 'px', top: r.bottom + 5 + 'px' })
+  Object.assign(box.style, { left: Math.max(8, Math.min(r.left / z, innerWidth - box.offsetWidth - 10)) + 'px', top: (r.bottom + 5 + box.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - 5 - box.offsetHeight) : r.bottom + 5) + 'px' }) // abajo del todo no cabe: se abre hacia arriba
   const out = e => { if (!box.contains(e.target) && !btn.contains(e.target)) closeMenu() }, key = e => {
     const l = [...box.children], n = l.indexOf(document.activeElement)
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); btn.focus() } else if (e.key === 'Tab') closeMenu()

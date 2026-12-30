@@ -28,8 +28,20 @@ const kit = t => ({
 const bar = t => $('#modes').replaceChildren(...(t.bar || []).flatMap((b, i, l) => [b.derecha && !l[i - 1]?.derecha ? el('span', { className: 'sep' }) : null, el('button', { className: 'rb' + (b.principal ? ' pri' : '') + (b.activo ? ' on' : ''), title: b.ayuda || b.texto, disabled: !!b.apagado, html: ic(b.icono) + `<span class="t">${esc(b.texto)}</span>`, onclick: again(b.pulsar) })]).filter(Boolean))
 /** Enseña la pestaña t, o la parte que tenga abierta, y esconde las demás */
 const reparte = t => { for (const x of S.tabs) if (x.kind === 'mod') { x.el.hidden = x !== t || !!x.parte; for (const [id, p] of Object.entries(x.partes || {})) p.el.hidden = x !== t || x.parte !== id } }
+/** Con "ventana" en modulo.json (lo ancha que es), el módulo se abre en una ventana encima de lo que haya, sin pestaña */
+let encima = null
+async function ventana(m, action) {
+  if (encima?.id === m.id && encima.el.isConnected) return encima.m?.accion?.(action)
+  const t = encima = { id: m.id, el: el('div', { className: 'mod-' + m.id }) }; await estilo(m)
+  const code = await import(`folio://app/modulos/${m.id}/pantalla.js`); if (t !== encima) return // dos clics seguidos
+  t.cierra = modal({ title: m.nombre, body: t.el, width: m.ventana, onclose: () => { if (encima === t) encima = null; t.m?.cerrar?.() } })
+  try { t.m = await code.abrir({ ...kit(t), cerrar: () => t.cierra() }) || {} } catch (e) { t.cierra(); throw e }
+  if (!t.el.isConnected) return t.m.cerrar?.()
+  await t.m.accion?.(action)
+}
 export async function open(id, action) {
   const m = S.mods.find(x => x.id === id); if (!m) throw new Error('No existe ese módulo.')
+  if (m.ventana) return ventana(m, action)
   if (madre(m)) return open(m.dentro, { parte: id, accion: action })
   let t = S.tabs.find(x => x.kind === 'mod' && x.id === id)
   if (!t) {
