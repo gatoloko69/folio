@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.27.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas y Actualizar · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.28.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar y Buscar · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -84,6 +84,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 6 | Capturas | `modulos/capturas/` | Primera versión hecha. Probada en Windows, salvo el atajo |
 | 7 | Carpetas solas, dentro de Imágenes | `modulos/carpetas/` | Primera versión hecha. Probada en Windows |
 | 8 | Instalar y actualizar | `modulos/actualizar/`, `tools/instalador/`, `tools/publicar.mjs` | Primera versión hecha. Probada en un Windows de GitHub |
+| 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
@@ -124,6 +125,12 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 
 - **Pedido por el dueño:** meter fotos en una carpeta y que salgan reducidas, con nombre y con su marca, siempre sobre copias.
 - **Hecho y pendiente:** en `modulos/carpetas/ESTADO.md`.
+
+### Buscar en mis documentos
+
+- **Pedido por el dueño:** escribir una palabra y que salgan los Word, Excel y PDF donde aparece. Sin tarjeta en el inicio: va en el buscador de siempre.
+- **Hecho y pendiente:** en `modulos/buscar/ESTADO.md`.
+- **Cuidado con:** no lee ninguna carpeta que él no haya elegido, y al quitarla se borra lo leído. Para abrir un documento por un sitio concreto, `openAt` en `ui/app.js` (`f.abrirEn` desde un módulo).
 
 ## Cómo añadir un módulo
 

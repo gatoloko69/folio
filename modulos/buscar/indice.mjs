@@ -31,7 +31,7 @@ export function buscar(db, q, { tipo, max = 100, vale = () => true } = {}) {
   return { total: hay.length, tipos, docs: hay.filter(d => !tipo || d.tipo === tipo).slice(0, max).map(d => {
     // se enseña el primer trozo con todas las palabras; si no lo hay, el primero con la más rara
     const a = juntas.get(d.id), b = a?.id ? a : una.map(m => m.get(d.id)).filter(x => x.id).sort((x, y) => x.n - y.n)[0], o = { ruta: d.ruta, nombre: path.basename(d.ruta), tipo: d.tipo, fecha: d.fecha, veces: b?.n || 0, trozo: [] }; if (!b) return o
-    const v = ver.get(BigInt(b.id)), m = marcas(v.texto, l), s = JSON.parse(v.sitio || '{}'); o.trozo = recorta(v.texto, m)
+    const v = ver.get(BigInt(b.id)), m = marcas(v.texto, l), s = JSON.parse(v.sitio || '{}'); o.trozo = recorta(v.texto, m); if (m.length) o.palabra = v.texto.slice(...m[0])
     if (s.celdas) { let i = 0; for (let k = 0; k < (m[0]?.[0] ?? 0); k++) if (v.texto[k] === CORTE) i++; o.hoja = s.hoja; o.celda = s.celdas[i] } else Object.assign(o, s)
     return o
   }) }

@@ -34,11 +34,16 @@ export default s => {
     async quitar(c) { const l = carpetas.filter(x => x !== c); if (l.length) cambia(l); else { carpetas = l; s.guardar('carpetas', l); await borra() } return estado() },
     /** Al abrir el buscador: mira si hay algo nuevo, sin esperar */
     alDia: () => { if (Date.now() - mirado > RATO) lee() },
+    /** Antes de abrir uno: si lo han movido o borrado, se dice claro y se vuelve a mirar */
+    sigue: f => { if (!fs.existsSync(f)) { lee(); throw s.error('Ese documento ya no está donde lo leí. Miro otra vez tus carpetas.') } },
     leerYa: () => { lee(); return estado() },
     buscar: ({ q, tipo, max }) => {
       if (!carpetas.length) return { sinCarpetas: true, total: 0, tipos: {}, docs: [] }
       // lo de una carpeta que se acaba de quitar puede tardar un momento en borrarse: no se enseña
-      return buscar(base(), q, { tipo, max, vale: f => carpetas.some(c => dentro(f, c)) })
+      const r = buscar(base(), q, { tipo, max, vale: f => carpetas.some(c => dentro(f, c)) })
+      // «Documentos › Piso», desde la carpeta elegida más de fuera
+      for (const d of r.docs) { const c = carpetas.filter(c => dentro(d.ruta, c)).sort((a, b) => a.length - b.length)[0]; d.carpeta = [path.basename(c) || c, ...path.relative(c, path.dirname(d.ruta)).split(path.sep)].filter(Boolean).join(' › ') }
+      return r
     }
   }
 }
