@@ -71,7 +71,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 
 - Las fotos, las tablas dinámicas, los botones y algunos gráficos de un Excel se conservan al guardar, pero dentro de Folio no se ven. Una tabla dinámica se pone al día cuando se abre en Excel, no en Folio.
 - Lo que guarda Folio se ha comprobado con el validador de Microsoft y con LibreOffice, no con un Excel de verdad.
-- Firmar está sin probar con un certificado de la FNMT, con el DNI electrónico ni en la web de Valide. No pone sello de tiempo, y Folio no dice si la firma de otra persona es de fiar.
+- Firmar está probado con un certificado de la FNMT en el portátil del dueño (la firma, no la pantalla). Falta el DNI electrónico y la web de Valide. No pone sello de tiempo, y Folio no dice si la firma de otra persona es de fiar.
 - La conversión de `.xls` y `.ods` necesita Excel o LibreOffice instalado y no está probada.
 - Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
 - Si cambias el color del tema con un Excel abierto, la barra de esa hoja conserva el color anterior hasta reabrirla.
