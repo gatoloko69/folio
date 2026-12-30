@@ -1,5 +1,5 @@
 /* Ayuda: una ventana con la lista a la izquierda y, a la derecha, el vídeo o lo nuevo. Un vídeo solo está en memoria mientras se ve */
-const PARTES = [['folio', 'Para empezar'], ['word', 'Word'], ['excel', 'Excel'], ['pdf', 'PDF'], ['dia', 'Mi día'], ['imagenes', 'Imágenes'], ['papeles', 'Papeles'], ['capturas', 'Capturas'], ['renacer', 'Renacer'], ['pulso', 'Pulso']]
+const PARTES = [['folio', 'Para empezar'], ['word', 'Word'], ['excel', 'Excel'], ['pdf', 'PDF'], ['dia', 'Mi día'], ['imagenes', 'Imágenes'], ['capturas', 'Capturas'], ['renacer', 'Renacer'], ['pulso', 'Pulso']]
 export async function abrir(f) {
   const { el, ic, caja, sistema } = f, bien = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(f.error), corta = v => v.replace(/\.0$/, ''), foto = v => `folio://app/modulos/guia/videos/${v.id}.jpg`
   const E = await sistema('estado'), V = E.videos, N = E.novedades, vistos = new Set(E.vistos), nuevas = new Set(E.nuevas), dura = s => `${Math.round(s)} segundos`
@@ -17,7 +17,7 @@ export async function abrir(f) {
     const b = el('button', { className: 'fil', onclick: bien(() => ver(v, true)) }, el('img', { src: foto(v), alt: '', draggable: false }), el('span', {}, el('b', { textContent: v.titulo }), el('small', {}, ...cuanto(v)))); b.x = v; return b
   }
   /** La lista entera, por partes. Con una parte, se queda delante la suya */
-  function videos(parte, v = V.find(v => v.parte === parte) || V[0], juega = false) {
+  function videos(parte, v = V.find(v => v.parte === parte) || V.find(v => v.id.startsWith(parte + '-')) || V[0], juega = false) {
     pestana('videos'); lista.replaceChildren(...PARTES.filter(([id]) => V.some(v => v.parte === id)).map(([id, t]) => { const s = el('section', {}, el('h3', { textContent: t }), ...V.filter(v => v.parte === id).map(fila)); s.dataset.parte = id; return s }))
     if (!v) { marca(null); return pon(el('p', { textContent: 'Aún no hay vídeos.' })) }
     const s = lista.querySelector(`[data-parte="${v.parte}"]`); lista.scrollTop = s.offsetTop; return ver(v, juega)

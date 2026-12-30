@@ -57,7 +57,8 @@ export const TOOLS = [
   { g: 'Convertir', key: 'toimg', icon: 'images', t: 'PDF a JPG', d: 'Guarda cada página como imagen.', in: 'one', go: 'Crear imágenes',
     form: () => { const f = F.sel([['jpg', 'JPG'], ['png', 'PNG']]), q = F.sel([['96', 'Pantalla (96 ppp)'], ['150', 'Normal (150 ppp)'], ['300', 'Impresión (300 ppp)']], '150'), p = PAGES(); return { els: [F.row('Formato', f), F.row('Calidad', q), F.row('Páginas', p)], get: () => ({ format: f.value, dpi: +q.value, pages: p.value }) } },
     run: async ({ src, opt }) => { const dir = await call('pickDir'); if (!dir) return false; saved(await busy('Creando imágenes', () => engine('toImages', { src, ...opt, dir, base: stem(src.name) }))) } },
-  { g: 'Convertir', key: 'fromimg', icon: 'file-image', t: 'JPG a PDF', d: 'Reúne fotos o escaneos en un solo PDF.', in: 'many', kind: 'image', go: 'Crear PDF',
+  { g: 'Convertir', key: 'papel', icon: 'receipt-text', t: 'Foto de un papel a PDF', d: 'Encuentra los bordes, lo pone recto y quita las sombras.', act: () => app.modulo('papeles') },
+  { g: 'Convertir', key: 'fromimg', icon: 'file-image', t: 'JPG a PDF', d: 'Reúne fotos o escaneos en un solo PDF, tal como están.', in: 'many', kind: 'image', go: 'Crear PDF',
     form: () => { const s = F.sel([['a4', 'A4'], ['auto', 'Del tamaño de la imagen']]), m = F.sel([['0', 'Sin margen'], ['20', 'Pequeño'], ['45', 'Grande']], '20'); return { els: [F.row('Página', s), F.row('Margen', m)], get: () => ({ size: s.value, margin: +m.value }) } },
     run: async ({ files, opt }) => {
       const list = []; for (const f of files) list.push(/\.webp$/i.test(f.path) ? { bytes: (await imageBytes(await call('readImage', f.path))).bytes } : { path: f.path })

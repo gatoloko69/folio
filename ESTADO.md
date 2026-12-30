@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.40.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles, Mi día y Ayuda · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.42.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día y Ayuda · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -98,7 +98,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 7 | Carpetas solas, dentro de Imágenes | `modulos/carpetas/` | Primera versión hecha. Probada en Windows |
 | 8 | Instalar y actualizar | `modulos/actualizar/`, `tools/instalador/`, `tools/publicar.mjs` | Primera versión hecha. Probada en un Windows de GitHub |
 | 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probar las pantallas en Windows |
-| 10 | Papeles | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
+| 10 | Foto a PDF (dentro de PDF) | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
 | 11 | Mi día | `modulos/dia/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | 12 | Ayuda | `modulos/guia/`, `tools/videos/` | Primera versión hecha, con 20 vídeos. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
@@ -151,6 +151,7 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 ### Papeles
 
 - **Pedido por el dueño:** que la foto de un papel acabe en un PDF limpio, y copiar el texto de una captura (eso está en Capturas).
+- **Dónde está:** dentro de PDF, no en una tarjeta propia. Lo pidió el dueño.
 - **Hecho y pendiente:** en `modulos/papeles/ESTADO.md`.
 
 ### Mi día

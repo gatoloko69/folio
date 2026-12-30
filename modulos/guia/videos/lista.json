@@ -221,6 +221,27 @@
   ]
  },
  {
+  "id": "papeles-foto",
+  "titulo": "La foto de un papel, a PDF",
+  "parte": "pdf",
+  "desde": "2.30.0",
+  "dura": 22.9,
+  "pasos": [
+   {
+    "t": 3.38,
+    "texto": "Haz una foto al papel con el móvil. En PDF, pulsa «Foto» y elígela."
+   },
+   {
+    "t": 11.24,
+    "texto": "Folio encuentra los bordes, la pone recta y le quita las sombras."
+   },
+   {
+    "t": 16.5,
+    "texto": "Guárdala en PDF. Luego podrás buscar palabras dentro."
+   }
+  ]
+ },
+ {
   "id": "dia-apuntar",
   "titulo": "Apuntar citas y tareas",
   "parte": "dia",
@@ -330,27 +351,6 @@
    {
     "t": 10.1,
     "texto": "Salen en una carpeta aparte. Las tuyas no se tocan."
-   }
-  ]
- },
- {
-  "id": "papeles-foto",
-  "titulo": "La foto de un papel, a PDF",
-  "parte": "papeles",
-  "desde": "2.30.0",
-  "dura": 26.7,
-  "pasos": [
-   {
-    "t": 5.53,
-    "texto": "Haz una foto al papel con el móvil y elígela aquí."
-   },
-   {
-    "t": 14.81,
-    "texto": "Folio encuentra los bordes, la pone recta y le quita las sombras."
-   },
-   {
-    "t": 20.13,
-    "texto": "Guárdala en PDF. Luego podrás buscar palabras dentro."
    }
   ]
  },

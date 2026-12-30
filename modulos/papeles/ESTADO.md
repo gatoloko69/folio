@@ -32,5 +32,5 @@ Fuera de la carpeta: en `main.js`, `s.leerTexto(imagen)` y `s.reconocer(...)` le
 
 ## Decisiones
 
-- Tiene tarjeta propia en el inicio y no va dentro de Imágenes: el resultado es un documento, no una foto. El dueño lo vio en las capturas y dio el sí.
+- Va dentro de PDF, sin tarjeta propia: lo pidió el dueño (la tuvo de la 2.30 a la 2.40). Se abre con el botón «Foto» de la tarjeta de PDF, con «Foto de un papel a PDF» en sus herramientas, y desde el buscador. Es la herramienta `papel` de `ui/tools.js`, y `"dentro": "pdf"` en `modulo.json` le quita la tarjeta.
 - No se ha añadido ningún programa de otros: los bordes se buscan con cuentas propias, y el texto con el lector que ya llevaba Folio.

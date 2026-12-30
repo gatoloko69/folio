@@ -7,8 +7,9 @@ export function init(l) { S.mods = l; for (const m of l) for (const [n, p] of Ob
 /** Con "dentro": "otro" en modulo.json, un módulo no tiene tarjeta: se abre dentro de ese otro. Si el otro no está, va suelto */
 export const madre = m => m.dentro && S.mods.find(x => x.id === m.dentro && x !== m) || null
 export const hijos = m => S.mods.filter(x => madre(x) === m)
-/** Con "oculto": true tampoco tiene tarjeta: se llega por el buscador y por Personalizar */
-export const conTarjeta = () => S.mods.filter(m => !m.oculto && !madre(m))
+/** Con "oculto": true tampoco tiene tarjeta: se llega por el buscador y por Personalizar. Con "dentro": "pdf" es una herramienta más de PDF, puesta en TOOLS (ui/tools.js) */
+export const enPdf = m => m.dentro === 'pdf'
+export const conTarjeta = () => S.mods.filter(m => !m.oculto && !madre(m) && !enPdf(m))
 const estilo = async m => { if (m.css && !$(`link[data-mod="${m.id}"]`)) await new Promise(ok => { const l = el('link', { rel: 'stylesheet', href: `folio://app/modulos/${m.id}/estilo.css`, onload: ok, onerror: ok }); l.dataset.mod = m.id; document.head.append(l) }) }
 const system = id => (fn, args) => call('modulo', id, fn, args)
 /** Todo lo que un módulo puede usar de Folio */

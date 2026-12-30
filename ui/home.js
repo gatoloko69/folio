@@ -39,7 +39,7 @@ function drawTools(focus) {
 const PARTS = [
   { k: 'word', t: 'Word', d: 'Escribir y plantillas', icon: 'file-pen-line', go: [['Nuevo', 'Documento nuevo', () => app.newDoc()], ['Abrir', 'Abrir un documento', () => app.openDialog(null, 'word')]], off: ['newdoc', 'opendoc', 'templ'] },
   { k: 'excel', t: 'Excel', d: 'Cuentas y tablas', icon: 'table', go: [['Nuevo', 'Hoja nueva', () => app.newSheet()], ['Abrir', 'Abrir una hoja', () => app.openDialog(null, 'sheet')]], off: ['newsheet', 'sheettpl'] },
-  { k: 'pdf', t: 'PDF', d: 'Corregir, firmar y unir', icon: 'file-text', go: [['Abrir', 'Abrir un PDF', () => app.openDialog(null, 'pdf')], ['Unir', 'Unir varios PDF', () => T.runTool('merge')]], off: [] }
+  { k: 'pdf', t: 'PDF', d: 'Corregir, firmar y unir', icon: 'file-text', go: [['Abrir', 'Abrir un PDF', () => app.openDialog(null, 'pdf')], ['Unir', 'Unir varios PDF', () => T.runTool('merge')], ['Foto', 'Pasar la foto de un papel a PDF', () => T.runTool('papel')]], off: [] }
 ]
 /** Un módulo sale igual que Word o Excel. En su modulo.json: "color", y "corto" en las acciones que quiera enseñar en la tarjeta */
 const partOf = m => { const L = m.acciones || [], go = L.filter(a => a.corto).slice(0, 2); return { k: 'm-' + m.id, mod: m, t: m.nombre, d: m.descripcion || '', icon: m.icono, color: /^#[\da-f]{6}$/i.test(m.color || '') ? m.color : '', go: go.map(a => [a.corto, a.titulo, () => Md.open(m.id, a.clave)]), more: L.length > go.length } }
