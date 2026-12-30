@@ -326,7 +326,7 @@ const handlers = {
     return true
   },
   engine: async (e, method, args) => {
-    if (method === 'save' || method === 'sheetSave') args.backupDir = U('copias'); if (method === 'sheetOpen' || method === 'sheetSave') args.keepDir = args.keep || method === 'sheetSave' ? U('originales') : null
+    if (method === 'save' || method === 'sheetSave') args.backupDir = U('copias'); if (/^sheet(Open|Save|Foto)$/.test(method)) args.keepDir = args.keep || method !== 'sheetOpen' ? U('originales') : null
     const r = await engine(method, args)
     if (args?.path) known.add(args.path); for (const x of Array.isArray(r) ? r : []) if (x?.path) known.add(x.path)
     return r

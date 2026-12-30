@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module'
 import JSZip from 'jszip'
 import { graft, mark, canon, FOTO } from './conserva.mjs'
+import { vista } from './vista.mjs'
 const X = createRequire(import.meta.url)('./vendor/exceljs.cjs')
 const err = m => Object.assign(new Error(m), { user: true, code: 'xlsx' })
 export const colName = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s }
@@ -116,6 +117,9 @@ export async function read(bytes, name = 'Libro', { keep } = {}) {
     const xs = (await Promise.all(files.filter(f => /^xl\/worksheets\/[^/]+\.xml$/.test(f)).map(f => zip.file(f).async('string')))), wbx = await zip.file('xl/workbook.xml')?.async('string') || '', list = TRAE.filter(([r]) => has(r)).map(q => q[1]), glob = new Set([...wbx.matchAll(/<(?:\w+:)?definedName\b([^>]*)>/g)].filter(m => !/localSheetId=/.test(m[1])).map(m => unx(/\bname="([^"]*)"/.exec(m[1])?.[1] || '')))
     if (lost.has('algún gráfico complejo')) list.push('gráficos especiales'); if (!has(/^xl\/media\//) && Object.keys(fotos).length) list.unshift('fotos')
     const base = out.custom.base = { sheets: {}, charts: {}, list, macros: has(/vbaProject\.bin$/) || /macroEnabled/.test(await zip.file('[Content_Types].xml').async('string')), names: Object.values(DN).filter(n => glob.has(n.name) && ONE.test(n.formulaOrRefString)).map(n => n.name) }
+    const ver = base.ver = await vista(zip, sheetIds, th, tinted).catch(e => (console.error('No se han podido situar las fotos:', e), { fotos: {}, celdas: {}, dinamicas: {}, sin: 1 }))
+    for (const p of Object.values(ver.dinamicas).flat()) { const t = !p.ref && tables.find(q => q.name === p.from); if (t) { p.from = t.sheet; p.ref = refOf(t.ref) } }
+    for (const [k, l] of Object.entries(ver.fotos)) for (const q of l) { const s = out.sheets[k], z = q.b || q.a; if (z && z[0] < 6e4 && z[2] < 702) { s.rowCount = Math.max(s.rowCount, z[0] + 20); s.columnCount = Math.max(s.columnCount, z[2] + 3) } }
     for (const k of out.sheetOrder) { const s = out.sheets[k], rows = Math.min(s.rowCount, 60000), cols = Math.min(s.columnCount, 702); mark(s, rows, cols); base.sheets[k] = { name: s.name, rows, cols } }
     const RW = await relsOf(zip, 'xl/workbook.xml'); base.xf = {}; for (const m of wbx.matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)) { // qué estilo de Folio le toca a cada estilo del archivo
       const k = sheetIds.get(unx(/name="([^"]*)"/.exec(m[0])?.[1] || '')), f = RW.find(r => r.id === /r:id="([^"]+)"/.exec(m[0])?.[1])?.to, x = k && await zip.file(f)?.async('string'); if (!x) continue
@@ -124,7 +128,9 @@ export async function read(bytes, name = 'Libro', { keep } = {}) {
     }
     for (const k of out.sheetOrder) { if (CF[k]) base.sheets[k].cf = CF[k].map(cfKey); if (DV[k]) base.sheets[k].dv = DV[k].map(dvKey) }
     for (const { id: _, part, ...c } of out.custom.charts) base.charts[part] = { key: sheetIds.get(c.sheet), c }
-    return { data: out, kept: list, lost: xs.some(x => /<(?:\w+:)?f\b[^>]*t="dataTable"/.test(x)) ? ['las tablas de datos de hipótesis'] : [] }
+    // al abrir solo se avisa de lo que no se va a ver
+    const some = Object.keys(ver.fotos).length + Object.keys(ver.celdas).length, kept = list.flatMap(q => q === 'fotos' ? !some ? [q] : ver.sin ? ['alguna foto'] : [] : q === 'tablas dinámicas' && Object.keys(ver.dinamicas).length ? [] : [q])
+    return { data: out, kept, lost: xs.some(x => /<(?:\w+:)?f\b[^>]*t="dataTable"/.test(x)) ? ['las tablas de datos de hipótesis'] : [] }
   }
   return { data: out, lost: [...lost] }
 }

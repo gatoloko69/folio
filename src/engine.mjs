@@ -533,6 +533,8 @@ export const api = {
   keep({ id, path: file }) { const d = docs.get(id); if (!d) return null; return writeSafe(file, snapshot(d.pdf)) },
   /* hojas de cálculo */
   async sheetOpen({ path: file, bytes, name, keepDir }) { const b = bytes ? Buffer.from(bytes) : fs.readFileSync(file), n = name || path.basename(file); return /\.(csv|tsv|txt)$/i.test(n) ? (await xl()).readCsv(b, n) : sheetKeep(await (await xl()).read(b, n, { keep: !!keepDir }), b, keepDir) },
+  /** una foto de un Excel abierto, tal como está en su original */
+  async sheetFoto({ hash, part, keepDir }) { const f = /^[0-9a-f]{32}$/.test(hash) && path.join(keepDir, hash + '.xlsx'); return f && fs.existsSync(f) ? (await import('./vista.mjs')).foto(f, String(part)) : null },
   async sheetBytes({ data }) { return new Uint8Array(await (await xl()).write(data)) },
 /** Si el Excel traía algo que Folio no maneja, se guarda sobre su original. Si aun así se perdería algo, no escribe: devuelve qué */
   async sheetSave({ data, path: file, backupDir, keepDir, force }) {
