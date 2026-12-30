@@ -1,5 +1,5 @@
 /* Hojas de cálculo: pestaña, herramientas y panel lateral */
-import { $, el, ic, esc, S, call, engine, modal, ask, busy, toast, fail, base, stem } from './core.js'
+import { $, el, ic, esc, S, call, engine, modal, ask, busy, toast, fail, base, stem, sella, puedeReemplazar } from './core.js'
 import * as O from './ops.mjs'
 import { chartSvg, hover, fmt } from './chart.js'
 import * as X from './extra.js'
@@ -24,9 +24,9 @@ const mini = (rows, max = 8) => el('div', { className: 'pv' }, el('table', {}, .
 const BLANK = () => ({ id: 'libro', name: 'Hoja', locale: 'esES', styles: {}, sheetOrder: ['h1'], sheets: { h1: { id: 'h1', name: 'Hoja 1', cellData: {}, rowCount: 300, columnCount: 26, defaultRowHeight: 22, defaultColumnWidth: 88 } }, resources: [], custom: { charts: [] } })
 export const newSheet = () => openData(BLANK(), 'Hoja nueva.xlsx', null, false)
 const accent = () => S.theme.accent, isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark'
-export async function openData(data, name, path, dirty, { key, lost, kept } = {}) {
+export async function openData(data, name, path, dirty, { key, lost, kept, sello } = {}) {
   await app.finish()
-  const frame = el('iframe', { src: 'hoja.html', title: name }), t = { kind: 'sheet', name, path, dirty: !!dirty, rev: dirty ? 1 : 0, frame, key: key || crypto.randomUUID(), lost: lost || [], macros: !!data.custom?.base?.macros, panel: null }; $('#docs').append(frame)
+  const frame = el('iframe', { src: 'hoja.html', title: name }), t = { kind: 'sheet', name, path, dirty: !!dirty, rev: dirty ? 1 : 0, frame, key: key || crypto.randomUUID(), lost: lost || [], macros: !!data.custom?.base?.macros, panel: null }; if (sello) t.sello = sello; else await sella(t); $('#docs').append(frame)
   await new Promise(ok => { frame.onload = ok }); const w = frame.contentWindow; if (!w.FolioReady) await new Promise(ok => w.addEventListener('folio-ready', ok, { once: true }))
   const prev = S.cur; app.sizeFrame(t); S.tabs.push(t); await app.show(t)
   try {
@@ -35,8 +35,8 @@ export async function openData(data, name, path, dirty, { key, lost, kept } = {}
       drop: f => again(X.dropped)(f.map(x => window.folio.pathOf(x)).filter(Boolean)), key: (k, shift) => app.key(t, k, shift)
     })); t.ready = true; app.state(t); if (D.mira(t, !path) && t === S.cur) await app.show(t); B.draw(t); setTimeout(() => B.draw(t), 1500); if (t === S.cur && !D.enPanel(t)) api(t).focus()
   } catch (e) { S.tabs.splice(S.tabs.indexOf(t), 1); frame.remove(); S.cur = null; prev && S.tabs.includes(prev) ? app.show(prev) : app.goHome(); throw usr('No se ha podido mostrar la hoja: ' + e.message) }
-  if (t.lost.length && path) toast(`Folio no conserva ${list(t.lost)} de este Excel. El original no se toca: al guardar te propondrá una copia.`, { ms: 8000 })
-  else if (kept?.length) toast(`Este Excel trae ${list(kept)}. Aquí no se ven, pero al guardar siguen en su sitio.`, { ms: 8000 })
+  if (t.lost.length && path) t.aviso = toast(`Folio no conserva ${list(t.lost)} de este Excel. El original no se toca: al guardar te propondrá una copia.`, { ms: 8000 })
+  else if (kept?.length) t.aviso = toast(`Este Excel trae ${list(kept)}. Aquí no se ven, pero al guardar siguen en su sitio.`, { ms: 8000 })
   return t
 }
 const list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l.at(-1)
@@ -48,11 +48,12 @@ export async function save(t, as) {
   let path = t.path
   if (path && !as && t.lost.length) { const r = await ask('¿Reemplazar el original?', `Este Excel tiene ${list(t.lost)}, y eso se perdería al guardar encima.`, [{ label: 'Cancelar' }, { label: 'Reemplazar', value: 'r', cls: 'red' }, { label: 'Guardar una copia', value: 'c', cls: 'pri' }]); if (!r) return false; if (r === 'c') as = true }
   if (as || !path) { path = await call('saveAs', { kind: t.macros ? 'xlsm' : 'xlsx', name: t.path ? t.lost.length ? t.path.replace(/\.[^.]+$/, t.macros ? ' (Folio).xlsm' : ' (Folio).xlsx') : t.path : t.name }); if (!path) return false; if (!(t.macros ? /\.xls[xm]$/i : /\.xlsx$/i).test(path)) path += t.macros ? '.xlsm' : '.xlsx' }
+  const puedo = await puedeReemplazar(t, path); if (puedo === 'copia') return save(t, true); if (!puedo) return false
   const rev = t.rev, write = force => busy('Guardando', () => engine('sheetSave', { data: api(t).save(), path, force })), done = await write(false)
   if (done?.lost) { // no se ha escrito nada todavía
     const k = done.lost.join() + path, r = t.agreed === k ? 'r' : await ask('Algo se perdería', `Al guardar así se ${done.lost.length > 1 || /s$/.test(done.lost[0]) ? 'perderían' : 'perdería'} ${list(done.lost)}.`, [{ label: 'Cancelar' }, { label: 'Guardar sin eso', value: 'r', cls: 'red' }, ...path === t.path ? [{ label: 'Guardar una copia', value: 'c', cls: 'pri' }] : []]); if (!r) return false; if (r === 'c') return save(t, true); await write(true); t.agreed = k
   }
-  t.path = path; t.name = base(path); t.lost = []; if (t.rev === rev) t.dirty = false; await app.unkeep(t); S.recents = await call('recent', path); app.tabs(); toast('Guardado'); return true
+  t.path = path; await sella(t); t.name = base(path); t.lost = []; if (t.rev === rev) t.dirty = false; await app.unkeep(t); S.recents = await call('recent', path); app.tabs(); toast('Guardado'); return true
 }
 /** cambia entre el panel y la hoja; solo en «Mi dinero» */
 const pon = t => async k => { t.dinero.ver = k; if (k === 'panel') t.panel = null; if (t !== S.cur) return; await app.show(t); k === 'panel' ? t.dinero.box?.focus() : api(t).focus() }

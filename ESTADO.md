@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.34.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.35.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -37,6 +37,7 @@ Cuatro partes que hablan entre sí:
 | Aspecto y modo noche | `ui/theme.js` | `personalizar`, `modo-noche` |
 | Icono de Folio | `tools/icono/` (dibujos a píxeles, uno por tamaño), `tools/icono.py` (los monta), `assets/folio2.ico`, `assets/icon.ico`, `assets/icon.png`, `assets/logo.png` | |
 | Base de módulos | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | `modulos` |
+| Guardar y copias de seguridad | `src/copias.js`, `puedeReemplazar` en `ui/core.js` | `guardar` |
 | Que las piezas encajen | Reparto de archivos en `openFiles` (`ui/app.js`), Guardar en `quick` | `encaje` |
 
 La tabla es de lo que ya existía. Los módulos nuevos llevan todo dentro de `modulos/<nombre>/`, incluido su propio `ESTADO.md`.
@@ -65,6 +66,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
+- **Guardar sin perder nada:** todo lo que se escribe pasa por `escribe` o `guarda`, en `src/copias.js`: primero a un archivo aparte, y se cambia al final. Antes de guardar encima se hace copia en `copias`: quedan las 5 últimas de cada documento y la primera de cada día. Se ordenan por la fecha del nombre, porque en Windows la del archivo es la del original. Si otro programa ha cambiado el archivo mientras estaba abierto, Folio pregunta (`sella` y `puedeReemplazar`). Un PDF que se abrió con contraseña se guarda con la misma.
 - **Memoria:** al cerrar un Word o un Excel se devuelve lo que ocupaban (`forget` y `tidy`). Para que siga así, nada de fuera puede quedarse con la pestaña cerrada: lo vigila `encaje`.
 - **General:** inicio con miniaturas, buscador Ctrl+K (si no hay nada exacto, propone lo parecido), recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.
 
@@ -73,6 +75,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - Las fotos, las tablas dinámicas, los botones y algunos gráficos de un Excel se conservan al guardar, pero dentro de Folio no se ven. Una tabla dinámica se pone al día cuando se abre en Excel, no en Folio.
 - Lo que guarda Folio se ha comprobado con el validador de Microsoft y con LibreOffice, no con un Excel de verdad.
 - Firmar está probado con un certificado de la FNMT en el portátil del dueño (la firma, no la pantalla). Falta el DNI electrónico y la web de Valide. No pone sello de tiempo, y Folio no dice si la firma de otra persona es de fiar.
+- Un PDF con contraseña que se recupera tras un cierre brusco sale sin ella, y lo que se crea a partir de él (comprimir, unir) también. Uno con dos contraseñas, la de abrir y la de permisos, se guarda solo con la de abrir y sin límites.
 - La conversión de `.xls` y `.ods` necesita Excel o LibreOffice instalado y no está probada.
 - Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
 - Si cambias el color del tema con un Excel abierto, la barra de esa hoja conserva el color anterior hasta reabrirla.

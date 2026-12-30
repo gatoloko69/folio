@@ -2,6 +2,14 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.35.0
+
+- Si un documento cambia desde otro programa mientras lo tienes abierto en Folio, te pregunta antes de reemplazarlo.
+- Un PDF con contraseña la conserva al guardarlo. Antes la perdía sin avisar.
+- Las copias de seguridad duran más: quedan las últimas de cada documento y la primera de cada día.
+- «Mi dinero» se abre en el mes en el que estás, y cambia de mes solo.
+- En Mi día, «Hoy» también te enseña lo que se acerca.
+
 ## 2.34.0
 
 - «Mi dinero» te dice cuánto puedes gastar al día hasta fin de mes, con el ahorro ya apartado.
