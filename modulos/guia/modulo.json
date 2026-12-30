@@ -1,0 +1,16 @@
+{
+  "nombre": "Ayuda",
+  "descripcion": "Vídeos cortos y las novedades de Folio",
+  "icono": "circle-question-mark",
+  "orden": 95,
+  "oculto": true,
+  "ventana": 1040,
+  "arranca": true,
+  "cartel": true,
+  "avisa": false,
+  "palabras": "ayuda guía vídeo tutorial aprender cómo se usa introducción bienvenida novedades",
+  "acciones": [
+    { "clave": "videos", "titulo": "Ver los vídeos de ayuda", "descripcion": "Cómo se usa cada parte de Folio, en menos de un minuto.", "icono": "circle-play", "palabras": "ayuda guía tutorial aprender cómo funciona introducción bienvenida" },
+    { "clave": "novedades", "titulo": "Novedades de Folio", "descripcion": "Qué ha cambiado en cada versión.", "icono": "sparkles", "palabras": "nuevo cambios versión qué trae" }
+  ]
+}

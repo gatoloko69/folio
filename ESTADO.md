@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.37.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.38.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles, Mi día y Ayuda · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -98,6 +98,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | 10 | Papeles | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
 | 11 | Mi día | `modulos/dia/` | Primera versión hecha. Falta probar las pantallas en Windows |
+| 12 | Ayuda | `modulos/guia/`, `tools/videos/` | Primera versión hecha, con 20 vídeos. Falta probarla en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
@@ -162,7 +163,7 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 node tools/nuevo-modulo.mjs pulso "Pulso" "Qué hace, en una frase"
 ```
 
-Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Con `"mini": true` y un `mini.js`, puede tener una ventana pequeña propia (mira Botón derecho). Con `"mini": "sistema"` decide él qué ventanas abre (mira Capturas). Con `"arranca": true`, Folio llama a `arrancar()` de su `sistema.mjs` al abrirse (mira Carpetas). Con `"cartel": true`, puede poner una tira arriba del inicio (mira Actualizar). Con `"oculto": true`, no tiene tarjeta: se llega por el buscador y por Personalizar (mira Botón derecho). Con `"dentro": "otro"`, no tiene tarjeta y se abre dentro de ese otro, que lo enseña con `f.parte` y `f.verParte` (mira Imágenes y Carpetas). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`.
+Crea `modulos/pulso/` con un ejemplo que ya funciona. En `modulo.json`, `color` pinta su tarjeta del inicio, y `corto` en una acción la enseña ahí (dos como mucho). Con `"mini": true` y un `mini.js`, puede tener una ventana pequeña propia (mira Botón derecho). Con `"mini": "sistema"` decide él qué ventanas abre (mira Capturas). Con `"arranca": true`, Folio llama a `arrancar()` de su `sistema.mjs` al abrirse (mira Carpetas). Con `"cartel": true`, puede poner una tira arriba del inicio (mira Actualizar). Con `"oculto": true`, no tiene tarjeta: se llega por el buscador y por Personalizar (mira Botón derecho). Con `"dentro": "otro"`, no tiene tarjeta y se abre dentro de ese otro, que lo enseña con `f.parte` y `f.verParte` (mira Imágenes y Carpetas). Folio encuentra la carpeta solo: aparece en el inicio y en el buscador sin tocar ningún archivo compartido, y su prueba entra en `npm test`. Los pasos completos están en la skill `modulo-folio`, en `.claude/skills/`. Con `"ventana": 1040` se abre en una ventana de ese ancho encima de lo que haya, sin pestaña (mira Ayuda).
 
 **Si es una herramienta de Word, Excel o PDF**, no un módulo:
 

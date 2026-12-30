@@ -1,0 +1,466 @@
+[
+ {
+  "id": "bienvenida",
+  "titulo": "Conoce Folio",
+  "parte": "folio",
+  "desde": "1.0.0",
+  "dura": 30.7,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Esto es Folio: Word, Excel, PDF y más, todo en el mismo sitio."
+   },
+   {
+    "t": 4.52,
+    "texto": "Cada tarjeta es una parte. En «Más» está todo lo que sabe hacer."
+   },
+   {
+    "t": 9.15,
+    "texto": "¿No sabes dónde está algo? Escribe arriba lo que quieres hacer."
+   },
+   {
+    "t": 13.73,
+    "texto": "Lo último que abriste te espera aquí. Un clic y sigues."
+   },
+   {
+    "t": 17.89,
+    "texto": "Con «Folio», arriba a la izquierda, vuelves al inicio."
+   },
+   {
+    "t": 22,
+    "texto": "De noche, la luna lo pone oscuro para que no te canse la vista."
+   },
+   {
+    "t": 26.58,
+    "texto": "Y aquí tienes siempre los vídeos y las novedades."
+   }
+  ]
+ },
+ {
+  "id": "word-escribir",
+  "titulo": "Escribir y sacar un PDF",
+  "parte": "word",
+  "desde": "1.0.0",
+  "dura": 22.3,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Pulsa «Nuevo» y ponte a escribir."
+   },
+   {
+    "t": 7.35,
+    "texto": "Arriba eliges si es un título o texto normal."
+   },
+   {
+    "t": 16.26,
+    "texto": "Lo puedes mandar en PDF: sale idéntico a lo que ves."
+   }
+  ]
+ },
+ {
+  "id": "word-plantilla",
+  "titulo": "Rellenar una plantilla",
+  "parte": "word",
+  "desde": "1.0.0",
+  "dura": 22.1,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En «Más», dentro de Word, hay documentos ya hechos."
+   },
+   {
+    "t": 3.98,
+    "texto": "Rellena los huecos. Los tuyos se recuerdan para la próxima."
+   },
+   {
+    "t": 11.56,
+    "texto": "Pulsa «Crear documento». Si dejaste algo vacío, te avisa."
+   },
+   {
+    "t": 15.83,
+    "texto": "Pulsa otra vez y ahí queda una línea para rellenar a mano."
+   }
+  ]
+ },
+ {
+  "id": "excel-sumar",
+  "titulo": "Hacer una tabla y sumar",
+  "parte": "excel",
+  "desde": "1.0.0",
+  "dura": 21.8,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Pulsa «Nuevo» en Excel y escribe. Con Tab pasas a la celda de al lado."
+   },
+   {
+    "t": 12.11,
+    "texto": "Para sumar, escribe igual, «suma» y las celdas entre paréntesis."
+   },
+   {
+    "t": 16.74,
+    "texto": "¿No sabes la fórmula? En «Fórmulas» están explicadas en cristiano."
+   }
+  ]
+ },
+ {
+  "id": "excel-dinero",
+  "titulo": "Llevar tu dinero al día",
+  "parte": "excel",
+  "desde": "2.33.0",
+  "dura": 18,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En «Más», dentro de Excel, está la plantilla «Mi dinero»."
+   },
+   {
+    "t": 7.57,
+    "texto": "En la hoja «Movimientos» apuntas lo que entra y lo que sale."
+   },
+   {
+    "t": 11.99,
+    "texto": "Pulsa «Panel» y te dice cuánto te queda este mes."
+   }
+  ]
+ },
+ {
+  "id": "pdf-corregir",
+  "titulo": "Corregir un texto",
+  "parte": "pdf",
+  "desde": "1.0.0",
+  "dura": 17,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Abre el PDF desde el inicio, o suéltalo encima de Folio."
+   },
+   {
+    "t": 4.21,
+    "texto": "Pulsa «Editar» y luego el párrafo que quieras cambiar."
+   },
+   {
+    "t": 8.32,
+    "texto": "Escribe como en Word. Cuando acabes, pulsa «Listo»."
+   },
+   {
+    "t": 12.27,
+    "texto": "Guarda, y ya está. Folio hace antes una copia del original."
+   }
+  ]
+ },
+ {
+  "id": "pdf-firmar",
+  "titulo": "Firmar",
+  "parte": "pdf",
+  "desde": "1.0.0",
+  "dura": 18.8,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Con el PDF abierto, pulsa «Firmar» y dibújala con el ratón."
+   },
+   {
+    "t": 6.66,
+    "texto": "Folio la recuerda para la próxima vez."
+   },
+   {
+    "t": 9.94,
+    "texto": "Arrástrala hasta su sitio y pulsa «Listo»."
+   },
+   {
+    "t": 13.45,
+    "texto": "Para trámites oficiales, usa «Firmar con certificado», en Herramientas."
+   }
+  ]
+ },
+ {
+  "id": "pdf-unir",
+  "titulo": "Unir varios en uno",
+  "parte": "pdf",
+  "desde": "1.0.0",
+  "dura": 11.9,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En la tarjeta de PDF, pulsa «Unir»."
+   },
+   {
+    "t": 3.12,
+    "texto": "Añade los archivos que quieras. También valen fotos."
+   },
+   {
+    "t": 7.13,
+    "texto": "Salen en ese orden. Pulsa «Unir» y tienes un solo PDF."
+   }
+  ]
+ },
+ {
+  "id": "pdf-paginas",
+  "titulo": "Ordenar, girar y quitar páginas",
+  "parte": "pdf",
+  "desde": "1.0.0",
+  "dura": 14,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Pulsa «Páginas» para verlas todas."
+   },
+   {
+    "t": 3.07,
+    "texto": "Arrastra una para cambiarla de sitio."
+   },
+   {
+    "t": 6.29,
+    "texto": "O pincha una y gírala, duplícala o bórrala desde arriba."
+   },
+   {
+    "t": 10.5,
+    "texto": "Si te equivocas, deshaz con Ctrl y Z."
+   }
+  ]
+ },
+ {
+  "id": "dia-apuntar",
+  "titulo": "Apuntar citas y tareas",
+  "parte": "dia",
+  "desde": "2.32.0",
+  "dura": 13,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Abre «Mi día». Aquí ves lo de hoy y lo que se acerca."
+   },
+   {
+    "t": 4.06,
+    "texto": "Escribe lo que sea como lo dirías. Folio entiende el día y la hora."
+   },
+   {
+    "t": 9.21,
+    "texto": "¿Hecho? Un clic y tachado."
+   }
+  ]
+ },
+ {
+  "id": "dia-calendario",
+  "titulo": "Ver el mes y la semana",
+  "parte": "dia",
+  "desde": "2.32.0",
+  "dura": 11,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En «Mes» lo ves todo de un vistazo, con los festivos."
+   },
+   {
+    "t": 4.06,
+    "texto": "En «Semana», hora a hora."
+   },
+   {
+    "t": 6.66,
+    "texto": "¿Cambia la hora? Arrastra la cita a su sitio nuevo."
+   }
+  ]
+ },
+ {
+  "id": "dia-habitos",
+  "titulo": "Listas y hábitos",
+  "parte": "dia",
+  "desde": "2.32.0",
+  "dura": 19.2,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En «Listas», escribe varias cosas separadas por comas."
+   },
+   {
+    "t": 5.54,
+    "texto": "Un clic y queda tachado."
+   },
+   {
+    "t": 8.09,
+    "texto": "En «Hábitos», añade algo que quieras hacer a menudo."
+   },
+   {
+    "t": 15.09,
+    "texto": "Marca cada día que lo cumplas y verás tu racha."
+   }
+  ]
+ },
+ {
+  "id": "imagenes-una",
+  "titulo": "Retocar una foto",
+  "parte": "imagenes",
+  "desde": "2.8.0",
+  "dura": 19.2,
+  "pasos": [
+   {
+    "t": 0.64,
+    "texto": "En Imágenes, pulsa «Una foto» y elígela."
+   },
+   {
+    "t": 5.24,
+    "texto": "En «Filtros», un clic le cambia el aire."
+   },
+   {
+    "t": 10,
+    "texto": "Con la herramienta de texto, pincha en la foto y escribe."
+   },
+   {
+    "t": 14.61,
+    "texto": "Cada cosa va en su capa: tu foto original no se estropea."
+   }
+  ]
+ },
+ {
+  "id": "imagenes-muchas",
+  "titulo": "Muchas fotos a la vez",
+  "parte": "imagenes",
+  "desde": "2.8.0",
+  "dura": 14.4,
+  "pasos": [
+   {
+    "t": 0.61,
+    "texto": "En Imágenes, pulsa «Muchas» y elige una carpeta."
+   },
+   {
+    "t": 5.73,
+    "texto": "Di para qué las quieres. Folio pone el tamaño y el formato."
+   },
+   {
+    "t": 10.1,
+    "texto": "Salen en una carpeta aparte. Las tuyas no se tocan."
+   }
+  ]
+ },
+ {
+  "id": "papeles-foto",
+  "titulo": "La foto de un papel, a PDF",
+  "parte": "papeles",
+  "desde": "2.30.0",
+  "dura": 26.7,
+  "pasos": [
+   {
+    "t": 5.53,
+    "texto": "Haz una foto al papel con el móvil y elígela aquí."
+   },
+   {
+    "t": 14.81,
+    "texto": "Folio encuentra los bordes, la pone recta y le quita las sombras."
+   },
+   {
+    "t": 20.13,
+    "texto": "Guárdala en PDF. Luego podrás buscar palabras dentro."
+   }
+  ]
+ },
+ {
+  "id": "capturas-senalar",
+  "titulo": "Capturar, señalar y tapar",
+  "parte": "capturas",
+  "desde": "2.20.0",
+  "dura": 18.6,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "Pulsa «Capturar». Folio se aparta para que veas lo de detrás."
+   },
+   {
+    "t": 4.48,
+    "texto": "Arrastra para elegir el trozo que quieres."
+   },
+   {
+    "t": 8.23,
+    "texto": "Con la flecha señalas algo, y con «Tapar» escondes lo privado."
+   },
+   {
+    "t": 14.52,
+    "texto": "«Copiar», y la pegas en WhatsApp o en un correo."
+   }
+  ]
+ },
+ {
+  "id": "renacer-copia",
+  "titulo": "Guardar lo tuyo en un USB",
+  "parte": "renacer",
+  "desde": "2.7.0",
+  "dura": 13.9,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "¿Vas a formatear? Abre Renacer y marca lo que quieras conservar."
+   },
+   {
+    "t": 6.1,
+    "texto": "Elige tu USB."
+   },
+   {
+    "t": 8.98,
+    "texto": "Pulsa «Hacer la copia». Folio revisa que todo haya llegado bien."
+   }
+  ]
+ },
+ {
+  "id": "renacer-lista",
+  "titulo": "La lista para formatear",
+  "parte": "renacer",
+  "desde": "2.7.0",
+  "dura": 13.4,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En «Lista» está todo lo que se suele olvidar, antes y después."
+   },
+   {
+    "t": 4.53,
+    "texto": "Marca lo que ya tengas hecho."
+   },
+   {
+    "t": 7.34,
+    "texto": "Y añade lo tuyo, para que no se te pase."
+   }
+  ]
+ },
+ {
+  "id": "pulso-hoy",
+  "titulo": "Saber por qué va lento",
+  "parte": "pulso",
+  "desde": "2.15.0",
+  "dura": 13,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "¿El portátil va lento? Abre Pulso y te dice por qué."
+   },
+   {
+    "t": 4,
+    "texto": "En «Mejorar» tienes qué hacer y cuánto ganas con cada cosa."
+   },
+   {
+    "t": 8.37,
+    "texto": "Folio no cambia nada solo: te lleva al sitio y decides tú."
+   }
+  ]
+ },
+ {
+  "id": "pulso-disco",
+  "titulo": "Qué está llenando el disco",
+  "parte": "pulso",
+  "desde": "2.15.0",
+  "dura": 14,
+  "pasos": [
+   {
+    "t": 0,
+    "texto": "En «Disco», pulsa «Medir el disco»."
+   },
+   {
+    "t": 4.15,
+    "texto": "Salen las carpetas que más ocupan y los archivos más grandes."
+   },
+   {
+    "t": 8.62,
+    "texto": "Entra en ellas para ver qué hay. Borrar, lo decides tú."
+   }
+  ]
+ }
+]
