@@ -51,6 +51,9 @@ async function lighten(zip) {
     const x = await file.async('string'); for (const q of x.matchAll(/<(?:\w+:)?c\b[^>]*\bvm="\d+"[^>]*>(?:<v>#VALUE!<\/v>)?<\/(?:\w+:)?c>/g)) (fotos[name] ||= new Set()).add(/\br="([A-Z]+\d+)"/.exec(q[0])?.[1]); z.file(f, x.replace(/<(?:\w+:)?(drawing|picture|legacyDrawing|legacyDrawingHF)\b[^>]*\/>/g, '').replace(/<(?:\w+:)?tableParts\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?tableParts>)/g, ''))
     const rf = f.replace(/([^/]+)$/, '_rels/$1.rels'), rx = await z.file(rf)?.async('string'); if (rx) z.file(rf, rx.replace(/<Relationship\b[^>]*Type="[^"]*\/(drawing|vmlDrawing|comments|threadedComment|table|pivotTable|image|slicer|ctrlProp|control|oleObject)"[^>]*\/>/g, ''))
   }
+  // ExcelJS solo lee las hojas que se llaman «sheetN.xml»: a las demás se les pone ese nombre en esta copia
+  let n = 0; for (const r of R) { if (!/\/worksheet$/.test(r.type) || /^xl\/worksheets\/sheet\d+\.xml$/.test(r.to) || !z.file(r.to)) continue; do n++; while (z.file(`xl/worksheets/sheet${n}.xml`)); const a = `xl/worksheets/sheet${n}.xml`, rp = r.to.replace(/([^/]+)$/, '_rels/$1.rels'), W = 'xl/_rels/workbook.xml.rels', wx = await z.file(W).async('string')
+    z.file(a, await z.file(r.to).async('string')); if (z.file(rp)) z.file(`xl/worksheets/_rels/sheet${n}.xml.rels`, await z.file(rp).async('string')); z.remove(r.to); z.remove(rp); z.file(W, wx.replace(/<Relationship\b[^>]*>/g, m => m.includes(`Id="${r.id}"`) ? m.replace(/Target="[^"]*"/, `Target="worksheets/sheet${n}.xml"`) : m)) }
   for (const f of Object.keys(z.files)) if (/^xl\/(drawings|comments|threadedComments|persons|charts|tables|pivot|slicer|media)/.test(f)) z.remove(f)
   return { tables, notes, fotos, bytes: await z.generateAsync({ type: 'nodebuffer', compression: 'STORE' }) }
 }

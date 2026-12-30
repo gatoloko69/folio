@@ -8,6 +8,7 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 - Cambia entre «Panel» y «Hoja» con los dos botones de arriba a la izquierda. Folio recuerda cuál prefieres.
 - Con las flechas ves otros meses, y «Apuntar» te lleva a la primera fila libre.
 - Mirar el panel no cambia nada de tu Excel, y sus colores son los del tema que tengas puesto.
+- Arreglado: si añadías una hoja a un Excel con gráficos o fotos y lo guardabas, al volver a abrirlo en Folio esa hoja no salía. Las que ya guardaste así vuelven a verse.
 
 ## 2.32.0
 

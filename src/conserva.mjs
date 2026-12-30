@@ -129,12 +129,13 @@ export async function graft(original, nuevo, d, tools) {
   /* hojas */
   const oSheets = kids(wbk('sheets').x).kids.map(k => ({ tag: k.x, name: attr(k.x, 'name'), id: attr(k.x, 'sheetId'), rel: attr(k.x, 'r:id') || attr(k.x, '\\w+:id') })), wSheets = kids(wWb.kids.find(k => k.n === 'sheets').x).kids.map(k => ({ name: attr(k.x, 'name'), rel: attr(k.x, 'r:id'), state: attr(k.x, 'state') }))
   const rels = oR.filter(r => !kind(r, 'calcChain')), order = []; let nextId = Math.max(0, ...oSheets.map(s => +s.id)) + 1, nNew = 0
+  const yaHay = Object.keys(O.zip.files), ocupa = n => oR.some(r => r.id === `rIdFolio${n}`) || yaHay.some(f => new RegExp(`(^|/)(sheet${n}\\.xml|nueva${n}-[^/]*)$`, 'i').test(f))
   const sheetFile = new Map(), renamed = [], cutCols = [], tableFiles = []
   for (const [i, key] of d.sheetOrder.entries()) {
     const ws = wSheets[i], wf = wR.find(r => r.id === ws.rel).to, wx = kids(plain(await W.text(wf))), wrel = await W.rels(wf), s = S[key], from = s && oSheets.find(q => q.name === s.old)
     for (const k of wx.kids) { if (k.n === 'sheetData') k.x = k.x.replace(/ x14ac:dyDescent="[^"]*"/g, ''); if (k.n === 'sheetFormatPr') k.x = k.x.replace(/ x14ac:\w+="[^"]*"/g, '') } const dxf = () => { for (const k of wx.kids) if (k.n === 'conditionalFormatting') k.x = k.x.replace(/dxfId="(\d+)"/g, (m, n) => `dxfId="${st.dxf(+n)}"`) }
     if (!from) { // una hoja que no estaba: va tal cual
-      nNew++; const f = `${dir}worksheets/hojaFolio${nNew}.xml`, id = `rIdFolio${nNew}`, R = []; for (const r of wrel) { if (!r.ext) { const to = r.to.replace(/([^/]+)$/, `nueva${nNew}-$1`); O.put(to, await W.text(r.to)); if (kind(r, 'comments')) partType(to, T + 'comments+xml'); R.push({ ...r, to }) } else R.push(r) }
+      do nNew++; while (ocupa(nNew)); const f = `${dir}worksheets/sheet${nNew}.xml`, id = `rIdFolio${nNew}`, R = []; // el nombre «sheetN» importa: hay lectores que solo miran esos for (const r of wrel) { if (!r.ext) { const to = r.to.replace(/([^/]+)$/, `nueva${nNew}-$1`); O.put(to, await W.text(r.to)); if (kind(r, 'comments')) partType(to, T + 'comments+xml'); R.push({ ...r, to }) } else R.push(r) }
       dxf(); for (const k of wx.kids) if (k.n === 'sheetData') k.x = sAll(k.x); O.put(f, join(wx)); O.setRels(f, R); partType(f, T + 'worksheet+xml'); rels.push({ id, type: NS + '/worksheet', to: f }); order.push({ name: ws.name, state: ws.state, id: nextId++, rel: id }); sheetFile.set(key, f); continue
     }
     const f = oR.find(r => r.id === from.rel).to, raw = plain(await O.text(f)), ox = kids(raw), orel = await O.rels(f), guarded = ox.kids.some(k => k.n === 'sheetProtection'), take = n => ox.kids.filter(k => k.n === n), ref = r => P.formula(r, s)
