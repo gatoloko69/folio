@@ -149,6 +149,8 @@ async function keepAll() {
   try { for (const t of [...S.tabs]) if (t.kind !== 'cmp' && t.kind !== 'mod' && t.dirty && t.kept !== t.rev) { const rev = t.rev; t.keeping = (async () => { try { if (t.kind === 'sheet') { if (t.ready) await call('keepSheet', { key: t.key, name: t.name, path: t.path, data: docApi(t).save() }) } else if (t.kind === 'doc') await call('keep', { key: t.key, name: t.name, path: t.path, bytes: await docApi(t).bytes() }); else await call('keepPdf', { key: t.key, id: t.id, name: t.name, path: t.path }); t.kept = rev } catch (e) { console.error(e) } })(); await t.keeping } } finally { keepN = 0 }
 }
 setInterval(keepAll, 20000)
+/* un Word o un Excel ocupan más de 100 MB. Si se deja a Chromium, puede tardar mucho en devolverlos. Hacen falta varias pasadas: cada una suelta lo que sujetaba la siguiente */
+let tidyT; const tidy = () => { clearTimeout(tidyT); const go = n => { window.gc?.({ type: 'major', execution: 'async', flavor: 'last-resort' }); if (n) tidyT = setTimeout(go, 500, n - 1) }; tidyT = setTimeout(go, 2500, 3) }
 async function closeTab(t) {
   await Ed.finish()
   if (t.dirty) {
@@ -156,7 +158,7 @@ async function closeTab(t) {
     const r = await ask('¿Guardar los cambios?', `«${t.name}» tiene cambios sin guardar.`, [{ label: 'Cancelar', value: 'x' }, { label: 'No guardar', value: 'n' }, { label: 'Guardar', value: 's', cls: 'pri' }])
     if (r === 's') { if (!await save()) return false } else if (r !== 'n') return false
   }
-  const i = S.tabs.indexOf(t); if (i < 0) return true; S.tabs.splice(i, 1); if (t.kind === 'mod') await Md.close(t); else if (t.kind === 'cmp') { t.el.remove(); for (const d of t.docs) engine('close', { id: d.id }) } else { if (office(t)) t.frame.remove(); else engine('close', { id: t.id }); await unkeep(t) }
+  const i = S.tabs.indexOf(t); if (i < 0) return true; S.tabs.splice(i, 1); if (t.kind === 'mod') await Md.close(t); else if (t.kind === 'cmp') { t.el.remove(); for (const d of t.docs) engine('close', { id: d.id }) } else { if (office(t)) { t.frame.remove(); Sh.forget(t); tidy() } else engine('close', { id: t.id }); await unkeep(t) }
   if (S.cur === t) { S.cur = null; const n = S.tabs[i] || S.tabs[i - 1]; n ? show(n) : home() } else drawTabs()
   return true
 }
@@ -225,6 +227,7 @@ async function addCompare(t) { await Ed.finish(); S.tabs.push(t); show(t) }
 function home() {
   Ed.cancel(); X.closeMenu(); leave(); S.cur = null; Sh.drawPanel(null)
   for (const s of ['#mod', '#docs', '#cmp', '#work', '#modes', '#ribbon', '#status']) $(s).hidden = true
+  for (const s of ['#modes', '#ribbon']) $(s).replaceChildren() // sus botones sujetan en memoria el último documento cerrado
   $('#home').hidden = false; drawTabs()
   H.draw()
 }

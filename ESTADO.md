@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.25.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas y Carpetas · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.26.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas y Carpetas · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -60,6 +60,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
+- **Memoria:** al cerrar un Word o un Excel se devuelve lo que ocupaban (`forget` y `tidy`). Para que siga así, nada de fuera puede quedarse con la pestaña cerrada: lo vigila `encaje`.
 - **General:** inicio con miniaturas, buscador Ctrl+K (si no hay nada exacto, propone lo parecido), recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.
 
 ## Qué falta o falla
@@ -76,12 +77,12 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | Orden | Módulo | Carpeta | Estado |
 |---|---|---|---|
 | 1 | Base | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | Hecha |
-| 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Falta probarla en Windows |
+| 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Probada en Windows, salvo con un USB de verdad |
 | 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Datos comprobados en Windows; falta probar allí la ventana |
-| 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Falta probarla en Windows |
+| 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Probada en Windows |
 | 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probarla en Windows |
-| 6 | Capturas | `modulos/capturas/` | Primera versión hecha. Falta probarla en Windows |
-| 7 | Carpetas solas, dentro de Imágenes | `modulos/carpetas/` | Primera versión hecha. Falta probarla en Windows |
+| 6 | Capturas | `modulos/capturas/` | Primera versión hecha. Probada en Windows, salvo el atajo |
+| 7 | Carpetas solas, dentro de Imágenes | `modulos/carpetas/` | Primera versión hecha. Probada en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.

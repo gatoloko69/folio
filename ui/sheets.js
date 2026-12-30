@@ -4,6 +4,7 @@ import * as O from './ops.mjs'
 import { chartSvg, hover, fmt } from './chart.js'
 import * as X from './extra.js'
 import * as B from './barra.js'
+export { forget } from './barra.js'
 let app; export const bind = a => { app = a }
 const usr = m => Object.assign(new Error(m), { user: true }), again = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(fail)
 export const api = t => t.frame.contentWindow.FolioHoja
