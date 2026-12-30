@@ -6,6 +6,7 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 
 - Nuevo: Mi día. Tu calendario, tus tareas, tus hábitos y tus listas, juntos y sin salir de Folio.
 - Escribe «dentista el martes a las 10» y se apunta solo en su sitio, con su aviso.
+- Si quieres, te avisa también con Folio cerrado: se activa en Mi día, Ajustes.
 - Míralo por día, por semana o por mes, y arrastra una cita para cambiarla de sitio.
 - Una cuenta atrás para lo que estés esperando, con sus preparativos.
 - Si algo no lo usas, se esconde. Todo se queda en tu ordenador.
