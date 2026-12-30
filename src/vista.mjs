@@ -65,7 +65,7 @@ async function dinamica(zip, f, th, tint) {
   // en la forma compacta, con varios campos en una columna, el primero hace de título de su grupo
   const group = fields > wide ? R.flatMap((q, i) => !attr(q[1], 't') && !+attr(q[1], 'r') && (q[2]?.match(/<(?:\w+:)?x\b/g) || []).length < fields ? [i] : []) : []
   const cache = [...(await rels(zip, f)).values()].find(r => /\/pivotCacheDefinition$/.test(r.type))?.to, src = /<(?:\w+:)?worksheetSource\b[^>]*>/.exec(await zip.file(cache || '-')?.async('string') || '')?.[0]
-  return { name: attr(/<(?:\w+:)?pivotTableDefinition\b[^>]*>/.exec(x)?.[0], 'name') || '', ...at, head: n('firstDataRow') || 1, side: wide, look: st && attr(st, 'name') ? look(attr(st, 'name'), th, tint) : null, rh: on('showRowHeaders'), ch: on('showColHeaders'), rs: on('showRowStripes'), cs: on('showColStripes'), grand: sums(R, 'g'), sub: [...sums(R), ...group], grandC: sums(C, 'g'), subC: sums(C), from: src ? attr(src, 'sheet') || attr(src, 'name') : null, ref: attr(src, 'ref') }
+  return { part: f, cache, name: attr(/<(?:\w+:)?pivotTableDefinition\b[^>]*>/.exec(x)?.[0], 'name') || '', ...at, head: n('firstDataRow') || 1, side: wide, look: st && attr(st, 'name') ? look(attr(st, 'name'), th, tint) : null, rh: on('showRowHeaders'), ch: on('showColHeaders'), rs: on('showRowStripes'), cs: on('showColStripes'), grand: sums(R, 'g'), sub: [...sums(R), ...group], grandC: sums(C, 'g'), subC: sums(C), from: src ? attr(src, 'sheet') || attr(src, 'name') : null, ref: attr(src, 'ref') }
 }
 /** ids: nombre de hoja -> su clave. Devuelve lo que hay que enseñar y qué no se va a poder ver */
 export async function vista(zip, ids, th, tint) {

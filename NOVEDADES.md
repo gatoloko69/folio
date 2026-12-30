@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.41.0
+
+- Las tablas dinámicas de un Excel se ponen al día solas cuando cambias sus datos, sin necesitar Excel.
+- Si escribes una fila nueva justo debajo de los datos, también entra en la tabla.
+- Si deshaces el cambio, la tabla también vuelve atrás. Y si al crecer fuera a tapar algo que has escrito, no lo tapa: te avisa.
+- Alguna muy especial Folio no la sabe calcular. Esa no se toca y te lo dice.
+
 ## 2.40.0
 
 - Los Excel antiguos (.xls) y las hojas de LibreOffice (.ods) se abren en Folio sin tener instalado ni Excel ni LibreOffice.

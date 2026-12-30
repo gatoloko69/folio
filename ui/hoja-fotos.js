@@ -1,8 +1,10 @@
-/* Las fotos y las tablas dinámicas que traía el Excel, pintadas encima de la hoja. Solo se miran: no cuentan como cambio ni tocan lo que se guarda.
+/* Las fotos y las tablas dinámicas que traía el Excel, pintadas encima de la hoja. Aquí solo se pintan: no cuentan como cambio ni tocan lo que se guarda.
+   Las tablas dinámicas que Folio sabe calcular se ponen al día en hoja-dinamicas.js.
    De cada foto se tiene en memoria una copia del tamaño con el que se ve, y solo de las que están a la vista */
 import { axis } from './sitios.mjs'
+import { vivas } from './hoja-dinamicas.js'
 const FOTO = 'Foto', TOPE = 12e6 // puntos de imagen que se guardan a la vez: unos 48 MB
-export function monta({ U, inj, wb, base, pide, vieja }) {
+export function monta({ U, inj, wb, base, pide, vieja, avisa }) {
   const ver = base?.ver; if (!ver || ![ver.fotos, ver.celdas, ver.dinamicas].some(o => Object.keys(o || {}).length)) return null
   const book = wb.getWorkbook(), sheet = k => book.getSheetBySheetId(k), ejes = new Map()
   /** dónde está ahora cada fila y columna del original: solo se vuelve a mirar si se han metido, quitado o movido */
@@ -87,19 +89,22 @@ export function monta({ U, inj, wb, base, pide, vieja }) {
     return next(cell)
   } })
   /* ---------- seguir a la hoja ---------- */
-  // Folio no vuelve a calcular las tablas dinámicas: si cambian sus datos se avisa, una sola vez
-  let mano = false; const espera = new Set(Object.entries(ver.dinamicas).flatMap(([k, l]) => l.filter(p => p.ref).map(p => ({ ...p, k }))))
+  const D = vivas({ U, inj, wb, base, eje, avisa: (n, que) => avisa?.(n, que), pinta: () => { tablas.clear(); scene?.makeDirty(true); skel?.getCurrentSkeleton()?.makeDirty(true) } })
+  // las que Folio no sabe calcular: si cambian sus datos se avisa, una sola vez
+  let mano = false; const espera = new Set(Object.entries(ver.dinamicas).flatMap(([k, l]) => l.filter(p => p.ref && !p.def).map(p => ({ ...p, k }))))
   function toca({ params: v, options: o }) {
-    if (!o?.fromFormula) mano = true; if (!mano || !espera.size || !v?.cellValue) return
+    if (!mano || !espera.size || !v?.cellValue) return
     for (const p of espera) { const key = Object.keys(base.sheets).find(k => base.sheets[k].name === p.from), m = /^\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$/.exec(p.ref); if (key !== v.subUnitId || !m) continue; const E = eje(key), ci = s => [...s].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1, r0 = E.rows.at(m[2] - 1), r1 = E.rows.at(m[4] - 1, -1), c0 = E.cols.at(ci(m[1])), c1 = E.cols.at(ci(m[3]), -1)
       if (Object.entries(v.cellValue).some(([r, l]) => +r >= r0 && +r <= r1 && Object.keys(l || {}).some(c => +c >= c0 && +c <= c1))) { espera.clear(); return vieja?.(sheet(p.k)?.getName()) } }
   }
   const subs = [], M = inj.get(U.IRenderManagerService), ready = r => { if (scene || !r || r.unitId !== wb.getId()) return; scene = r.scene; skel = r.with(U.SheetSkeletonManagerService); subs.push(skel.currentSkeleton$.subscribe(soon)) }
   ready(M.getRenderUnitById(wb.getId())); if (!scene) subs.push(M.created$.subscribe(ready)); const cmd = inj.get(U.ICommandService).onCommandExecuted(c => {
-    if (c.type !== 2) return; if (c.id === 'sheet.mutation.set-range-values') toca(c)
+    if (c.type !== 2) return; if (/^sheet\.mutation\./.test(c.id) && !c.options?.fromFormula) mano = true; if (c.id === 'sheet.mutation.set-range-values') toca(c)
     if (/\.(insert|remove|move)-(row|col|rows|columns|cols|range)|\.(insert|remove)-sheet/.test(c.id)) { ejes.clear(); tablas.clear(); hide.clear(); soon() } else if (/set-range-values|merge/.test(c.id) && Object.keys(ver.celdas).length) { hide.clear(); soon() }
-  }); soon()
+    if (mano) D?.toca(c.id, c.params)
+  }); soon(); D?.abre()
   return {
+    dia: () => D?.dia(),
     /** para el PDF: las fotos de una hoja ya dibujadas, con su sitio desde A1 */
     async list(name) {
       const s = wb.getSheetByName(name)?.getSheet(), k = s?.getSheetId(), out = []; if (!scene || !base.sheets[k] || !(ver.fotos[k] || ver.celdas[k])) return out; const sk = skel.getSkeleton(k) || skel.ensureSkeleton(k); if (!sk) return out
