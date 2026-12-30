@@ -131,7 +131,7 @@ export async function pdf() { const t = need(); let only = null; if (api(t).name
 export async function csv() { const t = need(), g = api(t).grid(), path = await call('saveAs', { kind: 'csv', name: `${stem(t.name)} - ${g.sheet.replace(/[<>:"/\\|?*]/g, ' ')}.csv` }); if (!path) return; await engine('sheetCsv', { path, rows: g.cells.map(r => r.map(c => typeof c.v === 'number' && O.isDatePat(c.pat) ? show(c) : c.v)) }); toast(`Guardado: ${base(path)}`, { action: 'Abrir carpeta', fn: () => call('reveal', path) }) }
 /* ================= panel lateral ================= */
 let field = null // casilla que se rellena al seleccionar celdas
-export function panel(kind, fresh) { const t = need(); t.panel = kind; drawPanel(t); if (kind === 'charts' && fresh) newChart(t) }
+export function panel(kind, fresh) { const t = need(); t.panel = kind; drawPanel(t); if (kind === 'charts' && fresh) newChart(t, charts(t).length > 0) } // si ya hay gráficos, quien pulsa quizá solo quiere verlos
 export function closePanel(t = S.cur) { if (t) t.panel = null; field = null; drawPanel(t) }
 export function drawPanel(t) {
   D.pinta(t?.kind === 'sheet' ? t : null, t && pon(t)); $('#sp')?.remove(); field = null; const on = t?.kind === 'sheet' && t.panel; for (const x of S.tabs) if (x.kind === 'sheet') x.frame.style.width = x === t && on ? 'calc(100% - 352px)' : ''; if (!on) return
@@ -150,7 +150,7 @@ function guess(t, g) {
   const Q = quote(g.sheet) + '!', R = (a, b, c, d) => Q + refText({ startRow: g.startRow + a, endRow: g.startRow + b, startColumn: g.startColumn + c, endColumn: g.startColumn + d }, true), H = g.cells.length, W = g.cells[0].length, num = c => typeof c?.v === 'number' && !O.isDatePat(c.pat), head = g.cells[0].some(c => typeof c.v === 'string') && H > 1, body = g.cells.slice(head ? 1 : 0), total = body.length > 2 && /^total/i.test(String(body.at(-1)[0]?.v ?? '')) ? 1 : 0, last = H - 1 - total, N = Array.from({ length: W }, (_, j) => j).filter(j => { const v = body.filter(r => (r[j].v ?? '') !== ''); return v.length && v.filter(r => num(r[j])).length > v.length / 2 }), cat = Array.from({ length: W }, (_, j) => j).find(j => !N.includes(j) && body.some(r => (r[j].v ?? '') !== '')), pct = j => body.some(r => /%/.test(r[j].pat || '')), money = N.filter(j => j !== cat && !pct(j)), use = (money.length ? money : N.filter(j => j !== cat)).slice(0, 4); if (!use.length) throw usr('Selecciona una tabla que tenga al menos una columna de números.')
   const dates = cat !== undefined && body.some(r => O.isDatePat(r[cat].pat) && typeof r[cat].v === 'number'); return { type: dates ? 'line' : body.length > 12 ? 'hbar' : 'bar', title: use.length === 1 && head ? String(g.cells[0][use[0]].v ?? '') : '', sheet: g.sheet, cats: cat === undefined ? null : R(head ? 1 : 0, last, cat, cat), series: use.map(j => ({ name: head ? R(0, 0, j, j) : 'Serie', ref: R(head ? 1 : 0, last, j, j) })) }
 }
-function newChart(t) { try { addChart(t, guess(t, api(t).region())); drawPanel(t); $('#sp .spb').scrollTop = 1e6 } catch (e) { fail(e) } }
+function newChart(t, callado) { try { addChart(t, guess(t, api(t).region())); drawPanel(t); $('#sp .spb').scrollTop = 1e6 } catch (e) { if (!callado) fail(e) } }
 const look = () => { const s = getComputedStyle(document.documentElement), v = k => s.getPropertyValue(k).trim(); return { dark: isDark(), ink: v('--ink'), soft: v('--soft'), line: v('--line'), paper: v('--solid') } }
 function drawCharts(t, box) {
   const L = charts(t), T = { bar: 'Columnas', hbar: 'Barras', line: 'Línea', area: 'Área', pie: 'Tarta' }
