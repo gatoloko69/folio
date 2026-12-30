@@ -52,13 +52,13 @@ function Bajar($url, $archivo, $huella, $tipo, $desde, $peso) {
     $sale = $null; $r = $null
     try {
       $r = Espera $web.GetAsync($url, [Net.Http.HttpCompletionOption]::ResponseHeadersRead); [void]$r.EnsureSuccessStatusCode()
-      $total = $r.Content.Headers.ContentLength; $entra = Espera $r.Content.ReadAsStreamAsync(); $sale = [IO.File]::Create($archivo); $b = New-Object byte[] 262144; $van = 0
-      while ($true) {
-        $lee = $entra.ReadAsync($b, 0, $b.Length); $reloj = [Diagnostics.Stopwatch]::StartNew()
-        while (-not $lee.IsCompleted) { Respira; if ($reloj.Elapsed.TotalSeconds -gt 60) { throw 'La conexión se ha parado.' }; Start-Sleep -Milliseconds 1 }
-        $n = $lee.GetAwaiter().GetResult(); if (-not $n) { break }
-        $sale.Write($b, 0, $n); $van += $n; if ($total) { $barra.Value = [int][Math]::Min(1000, $desde + $peso * $van / $total) }; Respira
+      $total = $r.Content.Headers.ContentLength; $entra = Espera $r.Content.ReadAsStreamAsync(); $sale = [IO.File]::Create($archivo)
+      $copia = $entra.CopyToAsync($sale, 1MB); $van = 0; $reloj = [Diagnostics.Stopwatch]::StartNew()
+      while (-not $copia.IsCompleted) {
+        Respira; Start-Sleep -Milliseconds 30; $n = $sale.Position
+        if ($n -ne $van) { $van = $n; $reloj.Restart(); if ($total) { $barra.Value = [int][Math]::Min(1000, $desde + $peso * $van / $total) } } elseif ($reloj.Elapsed.TotalSeconds -gt 60) { throw 'La conexión se ha parado. Vuelve a intentarlo.' }
       }
+      [void]$copia.GetAwaiter().GetResult()
       $sale.Close(); $sale = $null
       if ((Huella $archivo $tipo) -ne $huella) { throw 'La descarga ha llegado mal.' }
       return
@@ -129,7 +129,7 @@ $si.add_Click({
     try { Quitar $obra } catch {}
     if (-not $script:parar) {
       $red = $e -is [Net.Http.HttpRequestException] -or $e -is [Net.WebException] -or $e -is [Net.Sockets.SocketException] -or $e -is [Threading.Tasks.TaskCanceledException]
-      $dice.Text = if ($red) { 'No se ha podido descargar. Mira si tienes internet y vuelve a intentarlo. No se ha cambiado nada.' } else { $e.Message }
+      $dice.Text = if ($red) { 'No se ha podido descargar. Mira si tienes internet y vuelve a intentarlo. No se ha cambiado nada.' } elseif ($_.CategoryInfo.Category -eq 'OperationStopped' -and $_.TargetObject -is [string]) { $_.TargetObject } else { 'Algo ha fallado y no se ha cambiado nada. Vuelve a intentarlo. El detalle está en instalar-folio.log, en la carpeta %TEMP%.' }
       $dice.ForeColor = [Drawing.Color]::FromArgb(170, 45, 35); $si.Text = 'Reintentar'
       [IO.File]::WriteAllText((Join-Path $env:TEMP 'instalar-folio.log'), "$($_ | Out-String)`r`n$($_.ScriptStackTrace)")
     } else { $dice.Text = 'Cancelado. No se ha instalado nada.'; $si.Text = 'Instalar' }
