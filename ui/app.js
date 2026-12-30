@@ -1,4 +1,4 @@
-import { $, el, ic, esc, call, engine, S, k, rgb, hex, base, stem, toast, fail, busy, modal, ask, withPassword, imageBytes, bytesOf } from './core.js'
+import { $, el, ic, esc, call, engine, S, k, rgb, hex, base, stem, toast, fail, busy, modal, ask, withPassword, sella, puedeReemplazar, imageBytes, bytesOf } from './core.js'
 import * as Ed from './editor.js'
 import * as T from './tools.js'
 import { cheatSheet } from './cheat.js'
@@ -16,9 +16,10 @@ const topH = () => $('#chrome').offsetHeight
 const safe = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(fail)
 
 /* ================= documentos ================= */
-export async function addTab(info, name, path, dirty, { key } = {}) {
+export async function addTab(info, name, path, dirty, { key, sello } = {}) {
   await Ed.finish()
   const t = { id: info.id, name, path, dirty: !!dirty, info, sel: new Set(), scroll: 0, page: 0, rev: dirty ? 1 : 0, key: key || crypto.randomUUID() }
+  if (sello) t.sello = sello; else await sella(t)
   S.tabs.push(t); show(t)
   if (info.repaired) toast('El archivo estaba dañado y se ha reparado al abrirlo. Guárdalo para conservar la reparación.', { ms: 7000 })
   return t
@@ -62,16 +63,17 @@ async function save(as) {
   await Ed.finish(); document.activeElement?.blur?.(); await fieldWait
   let path = t.path
   if (as || !path) { path = await call('saveAs', { kind: 'pdf', name: t.path || t.name }); if (!path) return false }
-  const rev = t.rev; await busy('Guardando', () => engine('save', { id: t.id, path, de: t.path, limpio: !t.dirty }))
-  t.path = path; t.name = base(path); if (t.rev === rev) t.dirty = false; await unkeep(t); S.recents = await call('recent', path); drawTabs(); toast('Guardado')
+  const puedo = await puedeReemplazar(t, path); if (puedo === 'copia') return save(true); if (!puedo) return false
+  const rev = t.rev, hecho = await busy('Guardando', () => engine('save', { id: t.id, path, de: t.path, limpio: !t.dirty }))
+  t.path = path; await sella(t); t.name = base(path); if (t.rev === rev) t.dirty = false; await unkeep(t); S.recents = await call('recent', path); drawTabs(); hecho.sinClave ? toast('Guardado, pero sin contraseña: la que tenía lleva una coma o un «=», y Folio no puede volver a ponerla.', { bad: true }) : toast('Guardado')
   return true
 }
 /* ================= documentos de Word ================= */
 const newDoc = async () => addDoc(new Uint8Array(await (await fetch('../assets/blank.docx')).arrayBuffer()), 'Documento nuevo.docx', null, false)
-async function addDoc(bytes, name, path, dirty, { key, tpl } = {}) {
+async function addDoc(bytes, name, path, dirty, { key, tpl, sello } = {}) {
   await Ed.finish()
   const frame = el('iframe', { src: 'doc.html', title: name }), t = { kind: 'doc', name, path, dirty: !!dirty, rev: dirty ? 1 : 0, tpl, frame, key: key || crypto.randomUUID(), zoom: 100 }
-  $('#docs').append(frame)
+  if (sello) t.sello = sello; else await sella(t); $('#docs').append(frame)
   await new Promise(ok => { frame.onload = ok }); const w = frame.contentWindow
   if (!w.FolioReady) await new Promise(ok => w.addEventListener('folio-ready', ok, { once: true }))
   sizeFrame(t); const prev = S.cur; S.tabs.push(t); show(t)
@@ -109,9 +111,10 @@ function showDoc(t) {
 }
 async function saveDoc(t, as) {
   let path = t.path; if (as || !path) { path = await call('saveAs', { kind: 'docx', name: t.path || t.name }); if (!path) return false; if (!/\.docx$/i.test(path)) path += '.docx' }
+  const puedo = await puedeReemplazar(t, path); if (puedo === 'copia') return saveDoc(t, true); if (!puedo) return false
   const rev = t.rev
   await busy('Guardando', async () => call('write', { path, bytes: await docApi(t).bytes() }))
-  t.path = path; t.name = base(path); if (t.rev === rev) t.dirty = false; await unkeep(t); if (!t.tpl) S.recents = await call('recent', path); drawTabs(); toast(t.tpl ? 'Plantilla guardada' : 'Guardado'); return true
+  t.path = path; await sella(t); t.name = base(path); if (t.rev === rev) t.dirty = false; await unkeep(t); if (!t.tpl) S.recents = await call('recent', path); drawTabs(); toast(t.tpl ? 'Plantilla guardada' : 'Guardado'); return true
 }
 /* las mismas órdenes, en el mismo sitio, para Word, Excel y PDF. Guardar es siempre el último y el único con color */
 const quick = q => [q('undo-2', 'Deshacer (Ctrl+Z)', () => history('undo'), 'mUndo'), q('redo-2', 'Rehacer (Ctrl+Y)', () => history('redo'), 'mRedo'), q('search', 'Buscar en el documento (Ctrl+F)', openFind), q('printer', 'Imprimir (Ctrl+P)', print), q('folder-open', 'Abrir (Ctrl+O)', () => openDialog()), el('button', { className: 'rb pri', title: 'Guardar (Ctrl+S)', html: ic('save') + '<span class="t">Guardar</span>', onclick: safe(() => save()) })]
@@ -153,7 +156,7 @@ async function pageDialog(t) {
 let keepN = 0
 async function keepAll() {
   if (keepN) return; keepN = 1
-  try { for (const t of [...S.tabs]) if (t.kind !== 'cmp' && t.kind !== 'mod' && t.dirty && t.kept !== t.rev) { const rev = t.rev; t.keeping = (async () => { try { if (t.kind === 'sheet') { if (t.ready) await call('keepSheet', { key: t.key, name: t.name, path: t.path, data: docApi(t).save() }) } else if (t.kind === 'doc') await call('keep', { key: t.key, name: t.name, path: t.path, bytes: await docApi(t).bytes() }); else await call('keepPdf', { key: t.key, id: t.id, name: t.name, path: t.path }); t.kept = rev } catch (e) { console.error(e) } })(); await t.keeping } } finally { keepN = 0 }
+  try { for (const t of [...S.tabs]) if (t.kind !== 'cmp' && t.kind !== 'mod' && t.dirty && t.kept !== t.rev) { const rev = t.rev; t.keeping = (async () => { try { if (t.kind === 'sheet') { if (t.ready) await call('keepSheet', { key: t.key, name: t.name, path: t.path, sello: t.sello, data: docApi(t).save() }) } else if (t.kind === 'doc') await call('keep', { key: t.key, name: t.name, path: t.path, sello: t.sello, bytes: await docApi(t).bytes() }); else await call('keepPdf', { key: t.key, id: t.id, name: t.name, path: t.path, sello: t.sello }); t.kept = rev } catch (e) { console.error(e) } })(); await t.keeping } } finally { keepN = 0 }
 }
 setInterval(keepAll, 20000)
 /* un Word o un Excel ocupan más de 100 MB. Si se deja a Chromium, puede tardar mucho en devolverlos. Hacen falta varias pasadas: cada una suelta lo que sujetaba la siguiente */
@@ -165,7 +168,7 @@ async function closeTab(t) {
     const r = await ask('¿Guardar los cambios?', `«${t.name}» tiene cambios sin guardar.`, [{ label: 'Cancelar', value: 'x' }, { label: 'No guardar', value: 'n' }, { label: 'Guardar', value: 's', cls: 'pri' }])
     if (r === 's') { if (!await save()) return false } else if (r !== 'n') return false
   }
-  const i = S.tabs.indexOf(t); if (i < 0) return true; S.tabs.splice(i, 1); if (t.kind === 'mod') await Md.close(t); else if (t.kind === 'cmp') { t.el.remove(); for (const d of t.docs) engine('close', { id: d.id }) } else { if (office(t)) { t.frame.remove(); Sh.forget(t); tidy() } else engine('close', { id: t.id }); await unkeep(t) }
+  const i = S.tabs.indexOf(t); if (i < 0) return true; S.tabs.splice(i, 1); t.aviso?.remove(); if (t.kind === 'mod') await Md.close(t); else if (t.kind === 'cmp') { t.el.remove(); for (const d of t.docs) engine('close', { id: d.id }) } else { if (office(t)) { t.frame.remove(); Sh.forget(t); tidy() } else engine('close', { id: t.id }); await unkeep(t) }
   if (S.cur === t) { S.cur = null; const n = S.tabs[i] || S.tabs[i - 1]; n ? show(n) : home() } else drawTabs()
   return true
 }
@@ -540,7 +543,7 @@ Th.bind({ modulo: Md.open, home: () => { if (!S.cur) home() }, frames: () => { f
 T.bind(app); for (const m of [X, Tp, Rc, Cm, Sh, H, Md, Ct]) m.bind(app); Ed.bind({ pageEl, size: sizeOf, groups: i => pageEl(i).data.groups, op, ribbon })
 window.folio.on('open-files', safe(openFiles)); window.folio.on('ocr', p => app.ocrTell?.(p))
 window.folio.on('closing', safe(async () => { for (const t of [...S.tabs]) if (!await closeTab(t)) return; call('close') }))
-addEventListener('resize', () => { if (S.cur?.info && S.fit !== false && S.mode !== 'paginas' && !Ed.editing() && !placer) { clearTimeout(fit.t); fit.t = setTimeout(() => { if (!S.cur?.info) return; fit(); show(S.cur) }, 200) } })
+addEventListener('resize', () => { $('#tabs .on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); if (S.cur?.info && S.fit !== false && S.mode !== 'paginas' && !Ed.editing() && !placer) { clearTimeout(fit.t); fit.t = setTimeout(() => { if (!S.cur?.info) return; fit(); show(S.cur) }, 200) } })
 const boot = await call('ready'); S.recents = boot.recents; S.sign = boot.sign; S.icon = boot.icon; S.canWin = boot.canWin; S.uses = boot.uses; S.mine = boot.mine; Rc.init(boot.recipes); Th.init(boot.theme); Md.init(await call('modulos')); home(); S.fonts = await call('fonts'); if (boot.files.length) await openFiles(boot.files)
-for (const k of await call('kept')) { try { if (k.kind === 'sheet') await Sh.openData(JSON.parse(new TextDecoder().decode(k.bytes)), k.name, k.path, true, { key: k.key }); else if (k.kind === 'pdf') await addTab(await engine('openBytes', { bytes: k.bytes, name: 'x.pdf' }), k.name, k.path, true, { key: k.key }); else await addDoc(k.bytes, k.name, k.path, true, { key: k.key }); toast(`Se ha recuperado «${k.name}», que no se llegó a guardar.`, { ms: 9000 }) } catch (e) { fail(e) } }
+for (const k of await call('kept')) { try { if (k.kind === 'sheet') await Sh.openData(JSON.parse(new TextDecoder().decode(k.bytes)), k.name, k.path, true, { key: k.key, sello: k.sello }); else if (k.kind === 'pdf') await addTab(await engine('openBytes', { bytes: k.bytes, name: 'x.pdf' }), k.name, k.path, true, { key: k.key, sello: k.sello }); else await addDoc(k.bytes, k.name, k.path, true, { key: k.key, sello: k.sello }); toast(`Se ha recuperado «${k.name}», que no se llegó a guardar.`, { ms: 9000 }) } catch (e) { fail(e) } }
 window.__S = S

@@ -6,8 +6,8 @@ const HOJAS = ['Este mes', 'Movimientos', 'Metas'], EXTRA = ['Plan', 'Recibos'],
 const lee = t => { const n = api(t).names(); return HOJAS.every(h => n.includes(h)) ? Object.fromEntries([...HOJAS, ...EXTRA.filter(h => n.includes(h))].map(h => [h, api(t).grid(h).cells])) : null }
 const hoy = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 25569 }
 const gusto = { get: () => { try { return localStorage.getItem('dinero') } catch { return null } }, set: v => { try { localStorage.setItem('dinero', v) } catch {} } }
-/** al abrir: si es «Mi dinero», se queda como se vio la última vez. Una recién creada, siempre en la hoja */
-export function mira(t, nueva) { const L = lee(t); if (!L || !esDinero(L)) return false; t.dinero = { ver: !nueva && gusto.get() === 'panel' ? 'panel' : 'hoja', mes: null }; return true }
+/** al abrir, el panel enseña el mes en que estamos, aunque en la hoja quedara escrito otro. Si es «Mi dinero», se queda como se vio la última vez. Una recién creada, siempre en la hoja */
+export function mira(t, nueva) { const L = lee(t); if (!L || !esDinero(L)) return false; const d = cuentas(L, { hoy: hoy() }); t.dinero = { ver: !nueva && gusto.get() === 'panel' ? 'panel' : 'hoja', hoja: d.hoja, mes: d.hoja === d.ahora ? null : d.ahora }; return true }
 export const enPanel = t => t?.dinero?.ver === 'panel'
 /** los dos botones de la barra */
 export const botones = (t, pon) => el('div', { className: 'seg2 dinsw', role: 'group', 'aria-label': 'Cómo verlo' }, ...[['panel', 'layout-dashboard', 'Panel'], ['hoja', 'table', 'Hoja']].map(([k, i, l]) => el('button', { className: t.dinero.ver === k ? 'on' : '', 'aria-pressed': String(t.dinero.ver === k), title: l, html: ic(i) + `<span class="t">${l}</span>`, onclick: () => { if (t.dinero.ver !== k) { gusto.set(k); pon(k) } } })))

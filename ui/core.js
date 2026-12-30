@@ -21,7 +21,7 @@ export const base = p => p.split(/[\\/]/).pop()
 export const stem = p => base(p).replace(/\.[^.]+$/, '')
 export function toast(msg, { bad, action, fn, ms } = {}) {
   const t = el('div', { className: 'toast' + (bad ? ' bad' : '') }, el('span', { textContent: msg }), action ? el('button', { textContent: action, onclick: () => { fn(); t.remove() } }) : null)
-  $('#toasts').append(t); while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove(); setTimeout(() => t.remove(), ms || (bad || action ? 9000 : 3500))
+  $('#toasts').append(t); while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove(); setTimeout(() => t.remove(), ms || (bad || action ? 9000 : 3500)); return t
 }
 export const fail = e => { console.error(e); toast(e.user ? e.message : 'No se ha podido completar: ' + e.message, { bad: true }) }
 let busyN = 0
@@ -42,6 +42,14 @@ export function modal({ title, body, buttons, onclose, width }) {
   return close
 }
 export const ask = (title, text, buttons) => new Promise(ok => modal({ title, body: el('p', { textContent: text }), buttons, onclose: ok, width: 460 }))
+/** Recuerda cómo está el archivo de una pestaña al abrirlo o guardarlo */
+export const sella = async t => { t.sello = t.path ? await call('sello', t.path) : null }
+/** Antes de guardar encima: si otro programa lo ha cambiado mientras tanto, se pregunta. Devuelve true (adelante), 'copia' o false */
+export async function puedeReemplazar(t, path) {
+  if (!t.sello || path !== t.path) return true; const ahora = await call('sello', path); if (!ahora || ahora === t.sello) return true
+  const r = await ask('Ha cambiado fuera de Folio', `«${base(path)}» se ha guardado desde otro programa después de abrirlo aquí. Si lo reemplazas, se quedará como lo ves en Folio.`, [{ label: 'Cancelar' }, { label: 'Reemplazar', value: 'r', cls: 'red' }, { label: 'Guardar una copia', value: 'c', cls: 'pri' }])
+  return r === 'c' ? 'copia' : r === 'r'
+}
 export function askPassword(name, msg) {
   return new Promise(ok => {
     const i = el('input', { type: 'password' })
