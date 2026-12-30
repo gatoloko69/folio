@@ -22,6 +22,7 @@ const serve = r => {
 if (process.env.FOLIO_DATA) app.setPath('userData', process.env.FOLIO_DATA)
 if (!app.requestSingleInstanceLock()) app.quit()
 app.commandLine.appendSwitch('lang', 'es-ES')
+app.commandLine.appendSwitch('js-flags', '--expose-gc') // para devolver la memoria al cerrar un Word o un Excel (tidy, en ui/app.js)
 app.setAppUserModelId('es.folio.pdf')
 const A = (...p) => path.join(__dirname, 'assets', ...p)
 const ICONO = A(process.platform === 'win32' ? 'folio2.ico' : 'icon.png')

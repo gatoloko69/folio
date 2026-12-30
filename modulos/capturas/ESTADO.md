@@ -26,7 +26,7 @@ Fuera de la carpeta: `abreMini` en `main.js` admite `"mini": "sistema"` (la orde
 
 ## Qué falta
 
-- **Sin probar en Windows:** el atajo, la captura con la pantalla al 125 % o 150 %, dos monitores, y pegar en otros programas.
+- **Probado en el Windows del dueño** el 30 de diciembre de 2026: dos monitores, al 125 % y al 100 %, copiar y guardar. Falta el atajo, y pegar en otros programas.
 - Mover el borde del recorte después de soltar: hay que repetir la captura.
 - Capturar una página entera con desplazamiento.
 

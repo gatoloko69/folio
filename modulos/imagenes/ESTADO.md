@@ -25,7 +25,7 @@ Retoca una foto o edita muchas a la vez. Todo se hace en el ordenador, sin inter
 
 ## Qué falta
 
-- Probarlo en Windows: rendimiento en un equipo de 8 GB, letras del sistema, copiar y pegar con otros programas.
+- **Probado en el Windows del dueño** el 30 de diciembre de 2026: abrir y guardar, copiar y pegar dentro de Folio, y 30 fotos de 12 megapíxeles en 27 segundos (hasta 1.148 MB de memoria). Falta pegar en otros programas, una HEIC de un iPhone de verdad y las letras del sistema.
 - Quitar el fondo de cualquier foto. Los fondos lisos sí se borran. Hay que medir antes cuánto tarda en su equipo.
 - Abrir TIFF y RAW. Folio lo dice al intentarlo.
 - Guardar en HEIC. El brillo extra (HDR) y el vídeo de las Live Photos no se conservan.

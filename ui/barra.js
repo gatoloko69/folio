@@ -68,6 +68,8 @@ function item(t, [id, icon, label]) {
 const all = (t, b) => pop(b, TODAS.map(c => el('section', {}, ...c.flatMap(([h, l]) => [el('h4', { textContent: h }), ...l.map(x => item(t, x))]))), 'xall')
 /* ---------- la barra ---------- */
 let cur = null, soon = 0
+/** Al cerrar la hoja: si no, la barra la sujeta entera en memoria */
+export const forget = t => { if (cur?.t === t) cur = null }
 const DAY = { [C + 'set-range-bold']: ['bold', 'Negrita'], [C + 'set-range-italic']: ['italic', 'Cursiva'], [C + 'set-range-underline']: ['underline', 'Subrayado'], [C + 'numfmt.set.currency']: ['euro', 'Euros'], [C + 'numfmt.set.percent']: ['percent', 'Porcentaje'] }
 /** own: las herramientas de Folio, [icono, nombre, explicación, función] */
 export function bar(t, own) {
