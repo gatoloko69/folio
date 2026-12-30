@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.31.0
+
+- Firma tus PDF con tu certificado digital, sin salir de Folio: el mismo que usas para los trámites.
+- Eliges dónde se ve la firma, y el PDF firmado se guarda aparte: el tuyo no cambia.
+- Si el PDF ya lo había firmado otra persona, valen las dos firmas.
+- Guardar un PDF firmado sin haberlo cambiado ya no estropea su firma.
+
 ## 2.30.0
 
 - Nuevo: Papeles. Haz una foto a un papel con el móvil y sácalo en un PDF limpio: Folio encuentra los bordes, lo pone recto y le quita las sombras.
