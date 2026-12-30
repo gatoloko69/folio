@@ -10,6 +10,7 @@ import * as Cm from './compare.js'
 import * as Sh from './sheets.js'
 import * as H from './home.js'
 import * as Md from './modulos.js'
+import * as Ct from './certificado.js'
 const view = $('#view'), pagesEl = $('#pages')
 const topH = () => $('#chrome').offsetHeight
 const safe = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(fail)
@@ -61,7 +62,7 @@ async function save(as) {
   await Ed.finish(); document.activeElement?.blur?.(); await fieldWait
   let path = t.path
   if (as || !path) { path = await call('saveAs', { kind: 'pdf', name: t.path || t.name }); if (!path) return false }
-  const rev = t.rev; await busy('Guardando', () => engine('save', { id: t.id, path }))
+  const rev = t.rev; await busy('Guardando', () => engine('save', { id: t.id, path, de: t.path, limpio: !t.dirty }))
   t.path = path; t.name = base(path); if (t.rev === rev) t.dirty = false; await unkeep(t); S.recents = await call('recent', path); drawTabs(); toast('Guardado')
   return true
 }
@@ -245,7 +246,7 @@ function build() {
   for (const e of pagesEl.children) obs.observe(e)
   $('#total').textContent = 'de ' + t.info.pages.length; track()
 }
-const clearLayers = e => [...e.children].forEach(c => { if (c.tagName !== 'CANVAS') c.remove() })
+const clearLayers = e => [...e.children].forEach(c => { if (c.tagName !== 'CANVAS' && !placer?.els.includes(c)) c.remove() })
 async function paint(e, force) {
   const t = S.cur, g = gen; if (!t || (e.done === S.zoom && !force)) return; e.done = S.zoom
   const p = t.info.pages[e.i]; let s = k() * devicePixelRatio; s = Math.min(s, Math.sqrt(16e6 / (p.w * p.h)))
@@ -296,7 +297,7 @@ function field(i, w) {
   else if (w.options) { f = box(w.rect, 'w', 'select'); f.append(el('option', { value: '', textContent: '' }), ...w.options.map(o => el('option', { value: o, textContent: o }))); f.value = w.value; f.onchange = () => set(f.value); f.style.color = 'transparent'; f.onfocus = () => { f.style.color = '' } }
   else if (w.type === 'text') {
     f = box(w.rect, 'w', w.multiline ? 'textarea' : 'input'); f.value = w.value; f.style.fontSize = Math.min(12, (w.rect[3] - w.rect[1]) * 0.7) * k() + 'px'; f.style.color = 'transparent'; f.onfocus = () => { f.style.color = '' }; f.onblur = () => { f.style.color = 'transparent'; if (f.value !== w.value) { w.value = f.value; set(f.value) } }
-  } else { f = box(w.rect, 'w'); f.title = w.type === 'signature' ? 'Campo de firma digital: fírmalo con AutoFirma o tu programa de certificados' : '' }
+  } else { const firma = w.type === 'signature' && !w.firmado; f = box(w.rect, 'w' + (firma ? ' hueco' : ''), firma ? 'button' : 'div'); if (firma) { f.title = 'Pincha para firmar aquí con tu certificado'; f.onclick = safe(() => Ct.firmar({ page: i, k: w.k, rect: w.rect })) } else if (w.firmado) { f.classList.add('firmado'); f.title = 'Aquí ya hay una firma digital' } }
   f.disabled = w.readOnly; if (w.label && !f.title) f.title = w.label; return f
 }
 /* ================= dibujar ================= */
@@ -348,7 +349,7 @@ const MARK = { hl: 'Highlight', ul: 'Underline', st: 'StrikeOut' }
 view.addEventListener('pointerup', ev => { if (MARK[S.tool] && ev.button === 0) setTimeout(safe(() => markup(MARK[S.tool]))) })
 view.addEventListener('pointerdown', ev => {
   if (Ed.editing() && !ev.target.closest('.te,.grab,.rz')) { ev.preventDefault(); ev.stopPropagation(); safe(Ed.finish)() }
-  if (placer && !ev.target.closest('.placer,.grab')) { ev.preventDefault(); ev.stopPropagation(); safe(placer.done)() }
+  if (placer && !ev.target.closest('.placer,.grab')) { ev.preventDefault(); ev.stopPropagation(); if (!placer.suelto) safe(placer.done)(); else { const e = ev.target.closest('.page'); if (e) { const [x, y] = at(e, ev), r = placer.rect(), w = r[2] - r[0], h = r[3] - r[1], p = sizeOf(e.i), X = Math.max(0, Math.min(p.w - w, x - w / 2)), Y = Math.max(0, Math.min(p.h - h, y - h / 2)); placer.suelto(e.i, [X, Y, X + w, Y + h]) } } }
   if (!ev.target.closest('.pop')) closePop()
 }, true)
 let pop; const closePop = () => { pop?.remove(); pop = null }
@@ -360,19 +361,22 @@ function annotPop(e, a) {
 }
 /* ================= colocar imágenes y firmas ================= */
 let placer; function dropPlacer() { placer?.els.forEach(x => x.remove()); placer = null }
-function place(e, rect, url, done, remove) {
+function place(e, rect, url, done, remove, { listo = 'Listo', suelto } = {}) { // suelto(página, rect): vuelve a ponerlo en otro sitio. Con él, solo cuenta pulsar el botón: irse a otra cosa no hace nada
   dropPlacer(); const z = k(), b = box(rect, 'placer'), h = el('div', { className: 'h' }); if (url) b.append(el('img', { src: url })); b.append(h)
-  const bar = el('div', { className: 'grab' }, remove ? el('button', { html: ic('trash-2') + 'Borrar', onclick: safe(() => { dropPlacer(); return remove() }) }) : el('button', { html: ic('x') + 'Cancelar', onclick: dropPlacer }), el('button', { html: ic('check') + 'Listo', onclick: () => safe(placer.done)() }))
+  const bar = el('div', { className: 'grab' }, remove ? el('button', { html: ic('trash-2') + 'Borrar', onclick: safe(() => { dropPlacer(); return remove() }) }) : el('button', { html: ic('x') + 'Cancelar', onclick: dropPlacer }), el('button', { html: ic('check') + esc(listo), onclick: () => safe(placer.done)() }))
   const pos = () => { bar.style.left = b.offsetLeft + 'px'; bar.style.top = (b.offsetTop > 34 ? b.offsetTop - 32 : b.offsetTop + b.offsetHeight + 6) + 'px' }, ratio = (rect[2] - rect[0]) / (rect[3] - rect[1]), first = rect + ''
   e.append(b, bar); pos()
   Ed.drag(h, (dx, dy, o) => { const w = Math.max(12, o.w + dx); b.style.width = w + 'px'; b.style.height = w / ratio + 'px'; pos() }, () => ({ w: b.offsetWidth }))
   Ed.drag(b, (dx, dy, o) => { b.style.left = o.l + dx + 'px'; b.style.top = o.t + dy + 'px'; pos() }, () => ({ l: parseFloat(b.style.left), t: parseFloat(b.style.top) }))
-  placer = { els: [b, bar], done: async () => { const g = p => parseFloat(b.style[p]) / z, r = [g('left'), g('top'), g('left') + g('width'), g('top') + g('height')]; dropPlacer(); if (url || r.some((v, j) => Math.abs(v - rect[j]) > 0.3)) await done(r) } }
+  const g = p => parseFloat(b.style[p]) / z, donde = () => [g('left'), g('top'), g('left') + g('width'), g('top') + g('height')]
+  placer = { els: [b, bar], i: e.i, suelto, rect: donde, done: async () => { const r = donde(); dropPlacer(); if (url || r.some((v, j) => Math.abs(v - rect[j]) > 0.3)) await done(r) } }
 }
 function pickImage(e, im) { place(e, im.bbox, null, r => op('editImage', { page: e.i, k: im.k, rect: r }, [e.i]), () => op('editImage', { page: e.i, k: im.k, rect: null }, [e.i])) }
-function placeNew(img, width) {
+const colocado = () => placer?.suelto ? dropPlacer() : placer?.done()
+function placeNew(img, width, fn, listo) {
   const e = pageEl(S.cur.page), p = sizeOf(e.i), w = Math.min(width, p.w * 0.8), h = w * img.h / img.w, z = k()
   const y = Math.max(20, Math.min(p.h - h - 20, (view.scrollTop + view.clientHeight / 2 - e.offsetTop) / z - h / 2)); const x = (p.w - w) / 2
+  if (fn) { const pon = (i, r) => place(pageEl(i), r, img.url, q => fn(i, q), null, { listo, suelto: pon }); return pon(e.i, [x, y, x + w, y + h]) }
   place(e, [x, y, x + w, y + h], img.url, r => op('addImage', { page: e.i, bytes: img.bytes, rect: r }, [e.i]))
 }
 async function insertImage() { const [f] = await call('pick', { kind: 'image' }); if (f) { const im = await imageBytes(await call('readImage', f)); if (im.w * im.h > 12e6) toast('La imagen es muy grande; si el PDF pesa demasiado, pásale «Comprimir».'); placeNew(im, 240) } }
@@ -391,7 +395,7 @@ function sign() {
   const color = el('select', {}, el('option', { value: '#12307a', textContent: 'Azul' }), el('option', { value: '#111111', textContent: 'Negro' })); color.onchange = () => { ink = color.value; draw() }
   const old = S.sign ? el('div', { style: { marginBottom: '14px', display: 'flex', gap: '12px', alignItems: 'center' } }, el('img', { src: S.sign.url, style: { height: '54px', maxWidth: '240px', objectFit: 'contain', background: '#fff', border: '1px solid var(--edge)' } }), el('button', { className: 'btn', textContent: 'Usar esta firma', onclick: () => { close(); use(S.sign) } })) : null
   const err = el('p', { className: 'err', hidden: true })
-  const close = modal({ title: 'Firmar', width: 580, body: el('div', {}, old, seg, row, cv, el('div', { className: 'fd', style: { marginTop: '12px' } }, el('label', { textContent: 'Tinta' }), color), el('p', { style: { color: 'var(--soft)', margin: 0 }, textContent: 'Es una firma dibujada. Para trámites que exigen certificado digital usa AutoFirma.' }), err),
+  const close = modal({ title: 'Firmar', width: 580, body: el('div', {}, old, seg, row, cv, el('div', { className: 'fd', style: { marginTop: '12px' } }, el('label', { textContent: 'Tinta' }), color), el('p', { style: { color: 'var(--soft)', margin: 0 } }, 'Es una firma dibujada. Para trámites oficiales, ', el('button', { className: 'enl', textContent: 'firma con tu certificado', onclick: () => { close(); T.runTool('cert') } }), '.'), err),
     buttons: [{ label: 'Borrar trazo', fn: () => { strokes = []; tx.value = ''; draw() } }, { label: 'Colocar en la página', cls: 'pri', fn: c => {
       const d = x.getImageData(0, 0, 1024, 380).data; let a = 1024, b = 0, t = 380, u = 0; for (let j = 0; j < 380; j++) for (let i = 0; i < 1024; i++) if (d[(j * 1024 + i) * 4 + 3]) { a = Math.min(a, i); b = Math.max(b, i); t = Math.min(t, j); u = Math.max(u, j) }
       if (b <= a) { err.textContent = 'Dibuja o escribe tu firma primero.'; err.hidden = false; return }
@@ -407,8 +411,8 @@ function drawModes() {
     ...quick(q))
   ribbon()
 }
-async function setMode(m) { await Ed.finish(); await placer?.done(); S.mode = m; S.tool = null; closePop(); const g = m === 'paginas'; $('#grid').hidden = !g; view.hidden = g; $('#side').classList.toggle('off', !!(g || S.noSide)); drawModes(); drawTabs(); if (g) { $('#grid').replaceChildren(); drawGrid() } else redraw() }
-async function setTool(t) { await Ed.finish(); await placer?.done(); S.tool = S.tool === t ? null : t; ribbon(); redraw() }
+async function setMode(m) { await Ed.finish(); await colocado(); S.mode = m; S.tool = null; closePop(); const g = m === 'paginas'; $('#grid').hidden = !g; view.hidden = g; $('#side').classList.toggle('off', !!(g || S.noSide)); drawModes(); drawTabs(); if (g) { $('#grid').replaceChildren(); drawGrid() } else redraw() }
+async function setTool(t) { await Ed.finish(); await colocado(); S.tool = S.tool === t ? null : t; ribbon(); redraw() }
 function ribbon() {
   const R = $('#ribbon'), b = (icon, label, fn, o = {}) => el('button', { className: 'rb' + (label ? '' : ' icon') + (o.on ? ' on' : '') + (o.pri ? ' pri' : ''), title: o.title || label, html: ic(icon) + (label ? `<span class="t">${esc(label)}</span>` : ''), disabled: !!o.off, onmousedown: e => e.preventDefault(), onclick: safe(fn), ...(o.data || {}) }), hr = () => el('hr')
   const tool = (icon, label, t, title) => b(icon, label, () => setTool(t), { on: S.tool === t, title }), hint = t => el('span', { className: 'hint', textContent: t })
@@ -481,11 +485,11 @@ function track() {
 }
 view.addEventListener('scroll', () => requestAnimationFrame(track))
 async function zoom(z, ev) {
-  if (!S.cur?.info) return; await Ed.finish(); await placer?.done(); z = Math.max(0.2, Math.min(4, z)); if (Math.abs(z - S.zoom) < 0.001) return
+  if (!S.cur?.info) return; const libre = placer?.suelto && [placer.suelto, placer.i, placer.rect()]; await Ed.finish(); await colocado(); z = Math.max(0.2, Math.min(4, z)); if (Math.abs(z - S.zoom) < 0.001) return libre?.[0](libre[1], libre[2])
   const r = z / S.zoom, cy = ev ? ev.clientY - view.getBoundingClientRect().top : view.clientHeight / 2, y = (view.scrollTop + cy) * r - cy, x = (view.scrollLeft + view.clientWidth / 2) * r - view.clientWidth / 2
   S.zoom = z; S.fit = false; gen++; const kk = k()
   for (const e of pagesEl.children) { const p = sizeOf(e.i); e.style.width = p.w * kk + 'px'; e.style.height = p.h * kk + 'px'; clearLayers(e); e.done = false }
-  view.scrollTop = y; view.scrollLeft = x; zoomUi(); clearTimeout(zoom.t); zoom.t = setTimeout(() => { for (const e of pagesEl.children) if (e.vis) paint(e) }, 90)
+  view.scrollTop = y; view.scrollLeft = x; zoomUi(); clearTimeout(zoom.t); zoom.t = setTimeout(() => { for (const e of pagesEl.children) if (e.vis) paint(e) }, 90); libre?.[0](libre[1], libre[2])
 }
 const zoomUi = () => { const z = S.cur?.kind === 'doc' ? S.cur.zoom / 100 : S.zoom; $('#zv').textContent = Math.round(z * 100) + ' %'; $('#zr').value = Math.log2(z) }
 const zoomTo = f => { const t = S.cur; if (t?.kind === 'doc') docZoom(t, f(t.zoom / 100) * 100); else safe(zoom)(f(S.zoom)) }
@@ -531,9 +535,9 @@ addEventListener('drop', e => { if (!ext(e)) return; e.preventDefault(); depth =
 $('#homeBtn').onclick = safe(async () => { await Ed.finish(); home() })
 const cdoc = fn => () => fn(S.cur)
 const app = { modulo: Md.open, palette: X.palette, sheetFrom: H.sheetFrom, openData: Sh.openData, sizeFrame, tabs: drawTabs, state: t => { if (t.kind !== 'sheet' || t.ready) docState(t) }, unkeep, key: frameKey, newSheet: Sh.newSheet, sheetTpl: Sh.templates, sheet: { pivot: Sh.pivot, clean: Sh.clean, cross: Sh.cross, compare: Sh.compare, join: Sh.join, split: Sh.split, pdf: Sh.pdf, csv: Sh.csv, panel: Sh.panel }, save, print, find: openFind, history, close: closeTab, show, go, goHome: async () => { await Ed.finish(); home() }, docPdf: cdoc(docPdfFile), docTab: cdoc(docPdfTab), page: cdoc(pageDialog), breakPage: cdoc(breakPage), docToPdf, addDoc, docBytes: () => docApi(S.cur).bytes(), docFocus: () => docApi(S.cur).focus(), addCompare, modes: cmpModes,
-  templates: Tp.templates, template: Tp.template, docTemplate: Tp.docTemplate, recipes: Rc.recipes, recipe: Rc.recipe, recipeText: Rc.recipeText, compare: Cm.compare, newDoc, pdfToDoc, addTab, openFiles, openAt, openDialog, mode: setMode, tool: setTool, op, reload, sign, finish: () => Ed.finish(), dropTo: null }
+  templates: Tp.templates, template: Tp.template, docTemplate: Tp.docTemplate, recipes: Rc.recipes, recipe: Rc.recipe, recipeText: Rc.recipeText, compare: Cm.compare, newDoc, pdfToDoc, addTab, openFiles, openAt, openDialog, mode: setMode, tool: setTool, op, reload, sign, cert: Ct.firmar, colocar: placeNew, finish: () => Ed.finish(), dropTo: null }
 Th.bind({ modulo: Md.open, home: () => { if (!S.cur) home() }, frames: () => { for (const t of S.tabs) if (t.frame) { sizeFrame(t); if (t.ready) { docApi(t).dark(Th.isDark(S.theme)); if (t === S.cur && t.panel === 'charts') Sh.drawPanel(t) } } }, resize: () => dispatchEvent(new Event('resize')), groups: () => [...new Set(T.TOOLS.map(t => t.g))].map(g => ({ g, tools: T.TOOLS.filter(t => t.g === g).map(t => [t.key, t.t]) })) })
-T.bind(app); for (const m of [X, Tp, Rc, Cm, Sh, H, Md]) m.bind(app); Ed.bind({ pageEl, size: sizeOf, groups: i => pageEl(i).data.groups, op, ribbon })
+T.bind(app); for (const m of [X, Tp, Rc, Cm, Sh, H, Md, Ct]) m.bind(app); Ed.bind({ pageEl, size: sizeOf, groups: i => pageEl(i).data.groups, op, ribbon })
 window.folio.on('open-files', safe(openFiles)); window.folio.on('ocr', p => app.ocrTell?.(p))
 window.folio.on('closing', safe(async () => { for (const t of [...S.tabs]) if (!await closeTab(t)) return; call('close') }))
 addEventListener('resize', () => { if (S.cur?.info && S.fit !== false && S.mode !== 'paginas' && !Ed.editing() && !placer) { clearTimeout(fit.t); fit.t = setTimeout(() => { if (!S.cur?.info) return; fit(); show(S.cur) }, 200) } })

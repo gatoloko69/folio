@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.30.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar y Papeles · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.31.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar y Papeles · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -28,6 +28,7 @@ Cuatro partes que hablan entre sí:
 |---|---|---|
 | Inicio | `ui/home.js`, `src/thumb.mjs` (miniaturas) | `inicio` |
 | PDF | `ui/editor.js`, `src/convert.mjs` | `pdf-herramientas`, `pdf-imagenes` |
+| Firmar con certificado | `ui/certificado.js`, `src/firma.mjs`, `src/certificados.mjs` | `firma-certificado` |
 | Word | `ui/doc.html`, `ui/doc.js`, `ui/doc-pre.js`, `ui/doc.css` | `word-escribir`, `word-foco`, `word-teclas` |
 | Excel | `ui/sheets.js`, `ui/barra.js` (la barra de botones), `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `src/conserva.mjs`, `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos`, `excel-conserva`, `barra-excel` |
 | Plantillas de Word | `ui/templates.js`, `src/template.mjs`, `assets/plantillas/` | `plantillas-y-recetas` |
@@ -54,6 +55,8 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 ## Qué funciona
 
 - **PDF:** leer, corregir texto e imágenes, comentar, firmar, ordenar páginas, unir, dividir, comprimir, convertir, reconocer texto, censurar y poner contraseña.
+- **Firmar con certificado:** en Herramientas, Seguridad, en el buscador, desde «Firmar» o pinchando en el hueco que traiga el PDF. La clave no sale de Windows: Folio le pide que firme y es Windows quien pregunta el PIN. La firma (PAdES, la de los trámites) se añade al final del archivo, así que valen también las que ya tuviera, y se comprueba antes de guardar. El firmado va siempre en un archivo aparte. `.github/workflows/probar-firma.yml` lo prueba con certificados inventados en un Windows de GitHub.
+- **PDF ya firmado:** si no se ha cambiado, Guardar no lo reescribe, porque eso anularía la firma.
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
 - **Barra de Excel:** una sola fila. Lo de cada día a la vista, «Herramientas» con las de Folio y «Más» con las 55 del motor. Lo que no cabe se esconde solo, pero sigue en esos menús. Las órdenes se piden a Univer por su nombre (`tool`, en `ui/hoja.js`): si una versión nueva trae otra herramienta, `barra-excel` avisa.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
@@ -68,6 +71,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 
 - Las fotos, las tablas dinámicas, los botones y algunos gráficos de un Excel se conservan al guardar, pero dentro de Folio no se ven. Una tabla dinámica se pone al día cuando se abre en Excel, no en Folio.
 - Lo que guarda Folio se ha comprobado con el validador de Microsoft y con LibreOffice, no con un Excel de verdad.
+- Firmar está probado con un certificado de la FNMT en el portátil del dueño (la firma, no la pantalla). Falta el DNI electrónico y la web de Valide. No pone sello de tiempo, y Folio no dice si la firma de otra persona es de fiar.
 - La conversión de `.xls` y `.ods` necesita Excel o LibreOffice instalado y no está probada.
 - Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
 - Si cambias el color del tema con un Excel abierto, la barra de esa hoja conserva el color anterior hasta reabrirla.

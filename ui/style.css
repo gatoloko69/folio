@@ -193,3 +193,5 @@ body.tuning #chrome{padding-right:0}body.tuning #modes,body.tuning #ribbon{margi
 @media(max-width:1180px){.xall{gap:2px;padding:10px 8px}.xall section{width:182px}.xall button{height:28px;padding:0 6px;gap:7px;font-size:12.5px}}
 /* carteles del inicio */
 .cartel{display:flex;align-items:center;gap:13px;margin:0 0 16px;padding:12px 12px 12px 16px;border-radius:calc(14px*var(--r));background:var(--tint)}.cartel .cti .ic{width:20px;height:20px;color:var(--tint-ink);display:block}.cartel .ctt{flex:1;min-width:0}.cartel b{display:block;font-weight:640}.cartel small{display:block;color:var(--soft);font-size:12.8px}
+/* firmar con certificado (ui/certificado.js) */
+.certs{margin-bottom:14px}.certs button[role=radio].on{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--act)}.certs button:disabled{opacity:.55}.certs .none{margin:0!important}.dlg .enl{color:var(--act);text-decoration:underline;padding:0}.w.firmado{background:none!important}.w.hueco{cursor:pointer;box-shadow:inset 0 0 0 1px #2b8c6d80}

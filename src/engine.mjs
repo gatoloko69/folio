@@ -104,7 +104,7 @@ function info(id) {
     signed = !flags.isNull() && (flags.asNumber() & 1) === 1
   } catch {}
   return {
-    id, pages, outline, signed, canUndo: docs.get(id).undo.length > 0, canRedo: docs.get(id).redo.length > 0,
+    id, pages, outline, signed, clave: !!docs.get(id).clave, canUndo: docs.get(id).undo.length > 0, canRedo: docs.get(id).redo.length > 0,
     meta: { title: pdf.getMetaData('info:Title') || '', author: pdf.getMetaData('info:Author') || '', subject: pdf.getMetaData('info:Subject') || '', keywords: pdf.getMetaData('info:Keywords') || '' }
   }
 }
@@ -123,6 +123,9 @@ function writeSafe(file, bytes) {
   }
   return { path: file, size: bytes.length }
 }
+const sello = b => createHash('sha256').update(b).digest('hex')
+/** El archivo tal cual está en el disco, si es el que se abrió y no se ha cambiado nada (limpio). Volver a escribir un PDF firmado anula su firma */
+function original(d, file, limpio) { if (!limpio || !d.huella || !file) return null; try { const b = fs.readFileSync(file); return sello(b) === d.huella ? b : null } catch { return null } }
 function freeName(dir, base, ext) {
   let f = path.join(dir, base + ext), i = 2
   while (fs.existsSync(f)) f = path.join(dir, `${base} (${i++})${ext}`)
@@ -362,7 +365,7 @@ function pageText(pdf, i) {
   }))
   const imgs = images.map((im, k) => ({ k, bbox: im.bbox, pw: im.pw, ph: im.ph, top: covers(im.bbox), alone: !images.some((o, j) => j !== k && hit(o.bbox, im.bbox)) }))
   const widgets = page.getWidgets().map((w, k) => ({
-    k, rect: [...w.getBounds()], type: w.getFieldType(), value: w.getValue(), options: w.isChoice() ? w.getOptions() : null,
+    k, rect: [...w.getBounds()], type: w.getFieldType(), value: w.getValue(), firmado: w.getFieldType() === 'signature' && !w.getObject().getInheritable('V').isNull(), options: w.isChoice() ? w.getOptions() : null,
     multiline: w.isText() && w.isMultiline(), readOnly: w.isReadOnly(), label: w.getLabel()
   }))
   const annots = page.getAnnotations().map((a, k) => ({ k, type: a.getType(), rect: [...a.getBounds()], contents: a.getContents() })).filter(a => !['Popup', 'Link', 'Widget'].includes(a.type))
@@ -509,11 +512,12 @@ function styled(X, rows, name, pre = 'e') { const styles = { [pre + 'H']: { bl: 
 function backupOf(file, dir) { if (!fs.existsSync(file)) return; fs.mkdirSync(dir, { recursive: true }); fs.readdirSync(dir).map(f => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(19).forEach(f => fs.rmSync(f, { force: true })); fs.copyFileSync(file, path.join(dir, new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + ' ' + path.basename(file))) }
 
 /* ---------- API ---------- */
+let porFirmar = null
 export const api = {
   open({ path: file, password }) {
-    const pdf = rawOpen(fs.readFileSync(file), file, password)
+    const bytes = fs.readFileSync(file), pdf = rawOpen(bytes, file, password)
     if (!IMG.test(file) && pdf.wasRepaired()) return { ...register(pdf), repaired: true }
-    return register(pdf)
+    return register(pdf, IMG.test(file) || !pdf.getTrailer().get('Encrypt').isNull() ? { clave: !IMG.test(file) } : { huella: sello(bytes) })
   },
   openBytes({ bytes, name }) { return register(rawOpen(bytes, name || 'x.pdf')) },
   /** miniatura para el inicio: dibujo de la primera página, o datos para dibujarla */
@@ -590,15 +594,16 @@ export const api = {
     return { list, words: [A.length, B.length], same: pairs.length, sync: pairs.filter((_, i) => i % step === 0).map(([i, j]) => [A[i].page, A[i].r[1], B[j].page, B[j].r[1]]) }
   },
   close({ id }) { docs.get(id)?.pdf.destroy(); docs.delete(id) },
-  save({ id, path: file, backupDir }) {
-    const bytes = finalBytes(docs.get(id).pdf)
+  save({ id, path: file, backupDir, de, limpio }) {
+    const d = docs.get(id), igual = info(id).signed && original(d, de, limpio), bytes = igual || finalBytes(d.pdf)
+    if (igual && path.resolve(de) === path.resolve(file)) return { path: file, size: bytes.length }
     if (backupDir && fs.existsSync(file)) {
       fs.mkdirSync(backupDir, { recursive: true })
       const old = fs.readdirSync(backupDir).map(f => path.join(backupDir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
       old.slice(19).forEach(f => fs.rmSync(f, { force: true }))
       fs.copyFileSync(file, path.join(backupDir, new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + ' ' + path.basename(file)))
     }
-    return writeSafe(file, bytes)
+    const r = writeSafe(file, bytes); d.huella = sello(bytes); return r
   },
   render({ id, page, scale }) {
     const pix = render(docs.get(id).pdf, page, scale)
@@ -615,6 +620,13 @@ export const api = {
     }
     return out
   },
+  /* firmar con certificado: la firma la hace Windows entre una llamada y la otra. Si el archivo no se ha tocado, se firma tal cual, y así siguen valiendo las firmas que ya tuviera */
+  async signPrepare({ id, de, limpio, ...o }) {
+    const d = docs.get(id); let bytes = original(d, de, limpio)
+    if (!bytes) { if (info(id).signed) throw new UserError('signed', 'Este PDF ya lleva una firma y lo has cambiado, o ha cambiado en el disco. Al firmarlo así, la otra firma dejaría de valer. Ciérralo sin guardar, ábrelo de nuevo y firma sin tocar nada.'); bytes = finalBytes(d.pdf) }
+    porFirmar = (await import('./firma.mjs')).prepara({ bytes, ...o }); return porFirmar.firmar
+  },
+  async signFinish({ path: file, firma, cadena }) { const p = porFirmar; porFirmar = null; return writeSafe(file, (await import('./firma.mjs')).termina(p, firma, cadena)) },
   undo({ id }) { const d = docs.get(id); if (d.undo.length) { d.redo.push(snapshot(d.pdf)); restore(d, d.undo.pop()) } return info(id) },
   redo({ id }) { const d = docs.get(id); if (d.redo.length) { d.undo.push(snapshot(d.pdf)); restore(d, d.redo.pop()) } return info(id) },
 

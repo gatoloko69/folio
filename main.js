@@ -270,6 +270,7 @@ const KEY = /^[\w-]+$/
 /* el aviso se escribe después de la copia: si falta, la copia no llegó a terminar */
 function note(key, d, copy) { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); copy?.(); fs.writeFileSync(U('recuperar', key + '.json'), JSON.stringify({ ...d, at: Date.now() })) }
 const tpl = () => import(pathToFileURL(path.join(__dirname, 'src', 'template.mjs')).href)
+let misCerts = []; const certificados = () => import(pathToFileURL(path.join(__dirname, 'src', 'certificados.mjs')).href)
 const tplPath = name => { const n = String(name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80); if (!n) throw Object.assign(new Error('Ponle un nombre a la plantilla.'), { user: true }); return U('plantillas', n + '.docx') }
 /** Las de ejemplo se copian una sola vez: si las borras, no vuelven */
 function seedTemplates() { if (fs.existsSync(U('plantillas'))) return; fs.mkdirSync(U('plantillas'), { recursive: true }); for (const f of fs.readdirSync(A('plantillas'))) fs.copyFileSync(A('plantillas', f), U('plantillas', f)) }
@@ -349,6 +350,13 @@ const handlers = {
   },
   forget: (e, file) => { const l = readJson('recents.json', []).filter(r => r.path !== file); writeJson('recents.json', l); return l },
   sign: (e, v) => writeJson('sign.json', v),
+  /* firmar con el certificado de Windows. Los certificados no salen de aquí: a la ventana solo va lo que se enseña */
+  certs: async () => { misCerts = await (await certificados()).lista(); return misCerts.map(({ der, ...c }) => c) },
+  certSign: async (e, { huella, path: f, ...o }) => {
+    const c = misCerts.find(c => c.huella === huella); if (!c?.vale || !/\.pdf$/i.test(f)) throw new Error('Ese certificado no sirve para firmar.')
+    const { firma, cadena } = await (await certificados()).firmar(huella, await engine('signPrepare', { ...o, cert: c.der, nombre: c.nombre }))
+    if (fs.existsSync(f)) backup(f); await engine('signFinish', { path: f, firma, cadena }); known.add(f)
+  },
   fonts: () => fonts ||= scanFonts([A('fonts'), ...(process.platform === 'win32' ? [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts'), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'Windows', 'Fonts')] : [])]),
   fontBytes: (e, f) => { if (!(fonts || []).some(x => Object.values(x.files).includes(f))) throw new Error('Fuente desconocida'); return fs.readFileSync(f) },
   readImage: (e, f) => { if (!/\.(jpe?g|png|gif|bmp|tiff?|webp)$/i.test(f)) throw new Error('No es una imagen'); return fs.readFileSync(f) },
