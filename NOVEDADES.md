@@ -2,6 +2,11 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.39.0
+
+- El buscador encuentra también lo que pone en tus PDF escaneados, y al abrirlos te señala la palabra en la hoja.
+- Los lee poco a poco, con el portátil enchufado, para no frenarte. Se puede apagar en «Elegir en qué carpetas busco».
+
 ## 2.38.0
 
 - Vídeos cortos para aprender a usar Folio, uno para cada cosa. Los tienes siempre en el botón «?» de arriba.

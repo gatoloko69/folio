@@ -53,7 +53,11 @@ const unkeep = async t => { await t.keeping; return call('unkeep', t.key) }
 async function openAt(d) {
   await call('modulo', 'buscar', 'sigue', d.ruta); const abiertas = new Set(S.tabs); await openFiles([d.ruta]); const t = S.cur; if (!t || (t.path !== d.ruta && abiertas.has(t))) return
   if (t.kind === 'sheet') { await Sh.aHoja(t); const m = /^([A-Z]+)(\d+)$/.exec(d.celda || ''); if (m || d.fila) docApi(t).goto({ sheet: d.hoja, startRow: (m ? +m[2] : d.fila) - 1, startColumn: m ? [...m[1]].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1 : 0 }) } else if (d.palabra && t.kind === 'doc') await docApi(t).seek(d.palabra)
-  else if (d.palabra && t.info) { if (S.mode === 'paginas') await setMode('leer'); if (d.pagina) S.cur.page = d.pagina - 1; $('#find').hidden = false; $('#fq').value = d.palabra; await find() }
+  else if (d.palabra && t.info) { if (S.mode === 'paginas') await setMode('leer'); if (d.pagina) S.cur.page = d.pagina - 1; $('#find').hidden = false; $('#fq').value = d.palabra
+    if (!d.papel) return find()
+    // un papel escaneado no tiene texto que buscar: se señala con lo que se leyó de él
+    const l = await call('modulo', 'buscar', 'sitios', { ruta: d.ruta, q: d.q }); if (t !== S.cur) return
+    found = { list: l.map(({ page, caja: [a, b, c, e] }) => { const { w, h } = t.info.pages[page]; return { page, quads: [[a * w, b * h, c * w, b * h, a * w, e * h, c * w, e * h]] } }), i: Math.max(0, l.findIndex(x => x.page === d.pagina - 1)) }; step(0) }
 }
 async function openDialog(then, kind) { const f = await call('pick', { kind: typeof kind === 'string' ? kind : 'any', multi: true }); if (!f.length) return; await openFiles(f, { pdf: !!then }); if (then && S.cur) then() }
 async function save(as) {
