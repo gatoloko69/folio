@@ -532,7 +532,11 @@ export const api = {
   /** copia de recuperación: tal cual está, sin tocar el original */
   keep({ id, path: file }) { const d = docs.get(id); if (!d) return null; return writeSafe(file, snapshot(d.pdf)) },
   /* hojas de cálculo */
-  async sheetOpen({ path: file, bytes, name, keepDir }) { const b = bytes ? Buffer.from(bytes) : fs.readFileSync(file), n = name || path.basename(file); return /\.(csv|tsv|txt)$/i.test(n) ? (await xl()).readCsv(b, n) : sheetKeep(await (await xl()).read(b, n, { keep: !!keepDir }), b, keepDir) },
+  async sheetOpen({ path: file, bytes, name, keepDir }) {
+    const b = bytes ? Buffer.from(bytes) : fs.readFileSync(file), n = name || path.basename(file)
+    if (/\.(xls|ods)$/i.test(n)) { const c = await (await import('./antiguos.mjs')).convierte(b, n), r = await api.sheetOpen({ bytes: c.bytes, name: n + '.xlsx', keepDir }); return { ...r, lost: [...new Set([...r.lost || [], ...c.lost])] } } // el original solo se lee
+    return /\.(csv|tsv|txt)$/i.test(n) ? (await xl()).readCsv(b, n) : sheetKeep(await (await xl()).read(b, n, { keep: !!keepDir }), b, keepDir)
+  },
   /** una foto de un Excel abierto, tal como está en su original */
   async sheetFoto({ hash, part, keepDir }) { const f = /^[0-9a-f]{32}$/.test(hash) && path.join(keepDir, hash + '.xlsx'); return f && fs.existsSync(f) ? (await import('./vista.mjs')).foto(f, String(part)) : null },
   async sheetBytes({ data }) { return new Uint8Array(await (await xl()).write(data)) },

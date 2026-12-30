@@ -30,12 +30,12 @@ async function openFiles(files, { pdf } = {}) {
   const fotos = pdf || !S.mods?.some(m => m.id === 'imagenes') ? [] : files.filter(f => FOTO.test(f))
   for (const f of files) {
     if (fotos.includes(f)) continue
-    const had = S.tabs.find(t => t.path === f); if (had) { show(had); continue }
+    const had = S.tabs.find(t => t.path === f || t.origen === f); if (had) { show(had); continue }
     try {
       if (/\.(docx?|odt|rtf|txt)$/i.test(f)) {
         const b = await busy('Abriendo el documento', () => call('docOpen', f)), own = /\.docx$/i.test(f)
         await addDoc(b, own ? base(f) : stem(f) + '.docx', own ? f : null, false); if (own) S.recents = await call('recent', f)
-      } else if (/\.(xls[xm]?|ods|csv|tsv)$/i.test(f)) { const t = await Sh.openFile(f); if (t.path) S.recents = await call('recent', f)
+      } else if (/\.(xls[xm]?|ods|csv|tsv)$/i.test(f)) { const t = await Sh.openFile(f); if (t.path || t.origen) S.recents = await call('recent', f)
       } else if (/\.pptx?$/i.test(f)) {
         const r = await busy('Convirtiendo a PDF', () => call('office', f)), i = await engine('open', { path: r.path })
         await addTab(i, stem(f) + '.pdf', null, true)

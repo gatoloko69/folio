@@ -105,7 +105,7 @@ export const paletteOpen = () => !!cmd
 /* ---------- soltar varios archivos ---------- */
 export function dropped(files) {
   if (!files.length) return; if (files.length < 2) return app.openFiles(files)
-  const all = r => files.every(f => r.test(f)), img = /\.(jpe?g|png|gif|bmp|tiff?|webp)$/i, mix = /\.(pdf|jpe?g|png|gif|bmp|tiff?)$/i, xl = /\.(xlsx|xlsm|csv|tsv)$/i, any = /\.(pdf|docx?|odt|rtf|txt|xlsx?|pptx?|jpe?g|png|gif|bmp|tiff?)$/i, text = /\.(pdf|docx?|odt|rtf|txt)$/i, L = []
+  const all = r => files.every(f => r.test(f)), img = /\.(jpe?g|png|gif|bmp|tiff?|webp)$/i, mix = /\.(pdf|jpe?g|png|gif|bmp|tiff?)$/i, xl = /\.(xlsx|xlsm|xls|ods|csv|tsv)$/i, any = /\.(pdf|docx?|odt|rtf|txt|xlsx?|pptx?|jpe?g|png|gif|bmp|tiff?)$/i, text = /\.(pdf|docx?|odt|rtf|txt)$/i, L = []
   const add = (icon, t, d, run) => L.push([icon, t, d, run])
   if (all(img)) add('images', 'Crear un PDF con las fotos', 'Una foto por página, en el orden que quieras.', () => runTool('fromimg', files))
   if (all(/\.(jpe?g|jfif|png|gif|bmp|webp|avif|hei[cf])$/i) && S.mods.some(m => m.id === 'imagenes')) add('image', 'Editarlas todas a la vez', 'Tamaño, peso, formato, marca de agua o nombre.', () => app.modulo('imagenes', { muchas: files }))
