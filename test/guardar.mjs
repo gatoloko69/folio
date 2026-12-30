@@ -24,4 +24,7 @@ await paso('si falla a medias, queda el de antes y nada suelto',()=>{const f=D+'
 await paso('la copia de un documento viejo no se borra la primera',()=>{ // en Windows la copia conserva la fecha del original: por eso cuenta la del nombre
   const d=D+'/cop',v=D+'/viejo.docx';fs.mkdirSync(d);for(let i=0;i<30;i++)fs.writeFileSync(`${d}/2026-12-${String(i+1).padStart(2,'0')}T10-00-00 d${i}.docx`,'x');fs.writeFileSync(v,'de 2019')
   C.copia(v,d);const n=fs.readdirSync(d).find(x=>x.endsWith('viejo.docx'));fs.utimesSync(`${d}/${n}`,new Date('2019-01-01'),new Date('2019-01-01'));for(let i=0;i<12;i++)C.copia(D+'/v.docx',d);igual(fs.readFileSync(`${d}/${n}`,'utf8'),'de 2019');return igual(fs.readdirSync(d).filter(x=>x.endsWith(' v.docx')).length,6,'cinco últimas y la primera del día')})
+await paso('muchas copias en el mismo segundo: quedan las últimas',()=>{
+  const d=D+'/seg',f=D+'/s.txt';for(let i=0;i<12;i++){fs.writeFileSync(f,'v'+i);C.copia(f,d)}const q=fs.readdirSync(d).map(n=>fs.readFileSync(d+'/'+n,'utf8'));for(const v of ['v0','v7','v8','v9','v10','v11'])igual(q.includes(v),true,v);return q.length})
+await paso('un archivo de solo lectura lo dice',()=>{const f=D+'/leer.docx';fs.writeFileSync(f,'bueno');fs.chmodSync(f,0o444);fs.mkdirSync(f+'.folio-tmp');try{C.guarda(f,Buffer.from('x'));throw new Error('no ha fallado')}catch(e){igual(/solo lectura/.test(e.message),true,e.message);return e.message}finally{fs.rmdirSync(f+'.folio-tmp')}})
 await app.evaluate(({app})=>app.exit(0))
