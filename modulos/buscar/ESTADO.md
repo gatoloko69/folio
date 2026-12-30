@@ -26,5 +26,5 @@ Escribes «fianza» y salen el Word, el PDF o el Excel donde aparece. Al abrirlo
 
 ## Qué falta
 
-- Probar en Windows, sobre todo que no descargue lo que OneDrive tiene solo en la nube.
+- Probar las pantallas en el portátil del dueño. Leer, buscar y olvidar ya va bien en un Windows de GitHub. Con OneDrive de verdad, falta ver que no descargue lo que está solo en la nube.
 - Leer el texto de los papeles escaneados.

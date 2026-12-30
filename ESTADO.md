@@ -80,11 +80,11 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Probada en Windows, salvo con un USB de verdad |
 | 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Datos comprobados en Windows; falta probar allí la ventana |
 | 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Probada en Windows |
-| 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probarla en Windows |
+| 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | 6 | Capturas | `modulos/capturas/` | Primera versión hecha. Probada en Windows, salvo el atajo |
 | 7 | Carpetas solas, dentro de Imágenes | `modulos/carpetas/` | Primera versión hecha. Probada en Windows |
 | 8 | Instalar y actualizar | `modulos/actualizar/`, `tools/instalador/`, `tools/publicar.mjs` | Primera versión hecha. Probada en un Windows de GitHub |
-| 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probarla en Windows |
+| 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
