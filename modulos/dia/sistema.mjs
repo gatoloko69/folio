@@ -38,7 +38,7 @@ export default s => {
   function ensena(l) {
     cola = [...cola.filter(a => !l.some(b => b.clave === a.clave)), ...l].slice(-6); if (ventana && !ventana.isDestroyed()) { ventana.webContents.send('modulo', { id: s.id, evento: 'avisos', datos: cola }); coloca(); return }
     ventana = s.ventana('avisar', [], { espera: true, ventana: { ...sitio(), frame: false, titleBarStyle: 'default', titleBarOverlay: false, resizable: false, minimizable: false, alwaysOnTop: true, minWidth: 0, minHeight: 0, title: 'Avisos de Folio' } }); const w = ventana
-    w.once('ready-to-show', () => { coloca(); w.showInactive() }); w.on('closed', () => { if (ventana === w) { ventana = null; cola = [] } })
+    w.once('ready-to-show', () => w.showInactive()); w.on('closed', () => { if (ventana === w) { ventana = null; cola = [] } })
   }
   /** Abajo a la derecha, donde Windows enseña los suyos */
   const sitio = (alto = 60 + 118 * Math.max(1, cola.length)) => { const a = screen.getPrimaryDisplay().workArea, w = Math.min(400, a.width), h = Math.min(alto, a.height - 24); return { x: a.x + a.width - w - 14, y: a.y + a.height - h - 14, width: w, height: h } }
