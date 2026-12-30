@@ -22,6 +22,7 @@ export const PRESETS = [
   P('Limón', '#5c6b00', '#fcfdf5', '#eff1dd', ['#e9ee9f', '#c9eec5', '#fbe9a0', '#d6efe0']),
   P('Papel', '#2f3a44', '#ffffff', '#f1f2f3', ['#f1f2f3', '#eceef0', '#f5f5f5', '#eff1f2'], null, { glass: { alpha: 0.92, blur: 12, sat: 100 }, shadow: 0.5, radius: 0.6 }),
   P('Grafito', '#4c9be8', '#f5f6f8', '#e2e5e9', ['#cfd6de', '#dfe4ea', '#c9ced6', '#d8dde3'], { surface: '#24272c', base: '#17191d', wall: wall('#2c333c', '#23303f', '#2a2530', '#1f2a2c') }, { mode: 'dark' }),
+  P('Azul noche', '#6db4ff', '#f4f8fd', '#e0eaf5', ['#b3d2f3', '#c3e0f7', '#c9d3f5', '#bcdcf0'], { surface: '#1c456e', base: '#0a1f38', wall: wall('#2c6ea8', '#123a66', '#17578c', '#0b2544') }, { mode: 'dark', glass: { alpha: 0.5, blur: 26, sat: 150 } }),
   P('Medianoche', '#8b7bff', '#f6f5ff', '#e4e2f6', ['#cbc5fb', '#bcd4fb', '#eac9f3', '#c6e0f5'], { surface: '#191a2c', base: '#0e0f1d', wall: wall('#3a2f86', '#123d66', '#5a2468', '#10345a') }, { mode: 'dark' }),
   P('Neón', '#12d6a3', '#f4fffb', '#dff5ee', ['#a8f5dd', '#f9bfe9', '#b9e3ff', '#d6ffd9'], { surface: '#131418', base: '#08090b', wall: wall('#0c5b48', '#5b0f52', '#0b3a66', '#2c1160') }, { mode: 'dark', radius: 1.5 }),
   P('Alto contraste', '#0b4fd6', '#ffffff', '#ffffff', ['#ffffff', '#ffffff', '#ffffff', '#ffffff'], { surface: '#000000', base: '#000000', wall: wall('#000000', '#000000', '#000000', '#000000'), ink: '#ffffff' }, { glass: { alpha: 1, blur: 0, sat: 100 }, shadow: 0, radius: 0.4, lightInk: '#000000' })
