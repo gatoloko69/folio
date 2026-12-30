@@ -40,6 +40,8 @@ window.FolioDoc = {
   }),
   async bytes() { return new Uint8Array(await (await sd.export({ triggerDownload: false })).arrayBuffer()) },
   run: c => c === 'find' ? document.querySelector('#ed').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', keyCode: 70, ctrlKey: true, bubbles: true, cancelable: true })) : sd.ui.commands.execute(c),
+  /** Abre el buscador del documento con la palabra puesta y va a la primera */
+  async seek(q) { this.run('find'); await new Promise(ok => setTimeout(ok, 250)); const i = document.activeElement; if (i?.tagName === 'INPUT') { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, q); i.dispatchEvent(new Event('input', { bubbles: true })) } else { sd.ui.search.find(q); await sd.ui.search.whenSettled() } },
   can: c => { try { return sd.ui.commands.get(c).getState().enabled } catch { return false } },
   zoom: p => sd.setZoom(p),
   fit: () => { const m = sd.getViewportMetrics(); return (m.availableWidth - 50) / m.documentWidth * 100 },

@@ -3,6 +3,7 @@ import { $, el, ic, S, call, modal, base, fail } from './core.js'
 import { TOOLS, runTool, use } from './tools.js'
 import { cheatSheet } from './cheat.js'
 import * as Th from './theme.js'
+import { badge } from './home.js'
 let app; export const bind = a => { app = a }
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /* ---------- menú desplegable ---------- */
@@ -72,21 +73,33 @@ export async function palette(first) {
   addEventListener('keydown', hear, true)
   try { await app.finish(); SHEETS = await call('sheetTpls').catch(() => []); S.templates = await call('tplList').catch(() => []) } finally { opening = false; removeEventListener('keydown', hear, true) }
   if (off) return
-  const before = document.activeElement, all = [...actions(), ...SHEETS.map(n => ({ icon: 'table', t: 'Plantilla de Excel: ' + n, k: { 'Mi dinero': 'gastos ingresos presupuesto ahorro', 'Proyectos': 'negocio inversion beneficio', 'Clientes y cobros': 'facturas deben' }[n] || '', d: 'Abre una hoja nueva ya montada.', run: () => app.sheetFrom(n) }))]; let list = [], n = 0
-  const q = el('input', { type: 'text', placeholder: '¿Qué quieres hacer?', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'cl', 'aria-label': 'Buscar una acción', spellcheck: false }), box = el('div', { id: 'cl', role: 'listbox' }), hint = el('p', { className: 'near', hidden: true, role: 'status', textContent: 'No hay nada exacto. Quizá buscas esto:' })
-  const close = () => { cmd.remove(); cmd = null; before?.focus?.(); if (['doc', 'sheet'].includes(S.cur?.kind)) app.docFocus() }
+  const before = document.activeElement, all = [...actions(), ...SHEETS.map(n => ({ icon: 'table', t: 'Plantilla de Excel: ' + n, k: { 'Mi dinero': 'gastos ingresos presupuesto ahorro', 'Proyectos': 'negocio inversion beneficio', 'Clientes y cobros': 'facturas deben' }[n] || '', d: 'Abre una hoja nueva ya montada.', run: () => app.sheetFrom(n) }))]; let list = [], n = 0, found = null, turn = 0, late, moved = false
+  const docs = S.mods.some(m => m.id === 'buscar'), ask = (fn, a) => call('modulo', 'buscar', fn, a); if (docs) ask('alDia').catch(e => console.error(e))
+  const q = el('input', { type: 'text', placeholder: docs ? '¿Qué quieres hacer o encontrar?' : '¿Qué quieres hacer?', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'cl', 'aria-label': docs ? 'Buscar una acción o un documento' : 'Buscar una acción', spellcheck: false }), box = el('div', { id: 'cl', role: 'listbox' }), hint = el('p', { className: 'near', hidden: true, role: 'status', textContent: 'No hay nada exacto. Quizá buscas esto:' })
+  const close = () => { clearTimeout(late); turn++; cmd.remove(); cmd = null; before?.focus?.(); if (['doc', 'sheet'].includes(S.cur?.kind)) app.docFocus() }
   const run = i => { close(); if (i) Promise.resolve().then(i.run).catch(fail) }
-  const mark = () => { [...box.children].forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-selected', i === n) }); box.children[n]?.scrollIntoView({ block: 'nearest' }); q.setAttribute('aria-activedescendant', list.length ? 'c' + n : '') }
-  const draw = () => {
-    const v = q.value.trim(), m = /^(?:ir a )?(?:la )?(?:p[aá]g(?:ina)?\.? ?)?(\d{1,5})$/i.exec(v), pages = S.cur?.info?.pages.length; n = 0
-    const r = v ? rank(all, v) : null; list = r || [...all.filter(i => !i.low)].sort((a, b) => (b.n || 0) - (a.n || 0)); if (m && pages) list = [{ icon: 'arrow-right', t: `Ir a la página ${Math.min(pages, Math.max(1, +m[1]))}`, run: () => app.go(Math.min(pages, Math.max(1, +m[1])) - 1) }, ...list]; list = list.slice(0, 60); const about = r?.near && list.length && list[0] === r[0]
-    box.replaceChildren(...list.map((i, k) => { const b = el('button', { id: 'c' + k, role: 'option', tabIndex: -1, html: ic(i.icon), onclick: () => run(i), onpointermove: () => { if (n !== k) { n = k; [...box.children].forEach((x, j) => x.classList.toggle('on', j === k)) } } }, el('span', {}, el('b', { textContent: i.t }), i.d ? el('small', { textContent: i.d }) : null), i.sc ? el('kbd', { textContent: i.sc }) : null); return b }))
-    hint.hidden = !about; if (!list.length) box.append(el('p', { textContent: 'No hay ninguna acción así. Prueba con otra palabra, por ejemplo «unir», «firma» o «reducir».' })); mark()
+  const rows = () => [...box.querySelectorAll('button')], mark = () => { rows().forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-selected', i === n) }); rows()[n]?.scrollIntoView({ block: 'nearest' }); q.setAttribute('aria-activedescendant', list.length ? 'c' + n : '') }
+  /* lo que pone dentro de los documentos llega un poco después, y se coloca sin mover lo que se esté señalando */
+  const look = v => { clearTimeout(late); const t = ++turn; found = null; if (!docs || v.length < 3) return; late = setTimeout(async () => { const r = await ask('buscar', { q: v, max: 3 }).catch(e => { console.error(e); return null }); if (t !== turn || !r) return; const was = list[n]; found = { ...r, v }; draw(moved ? was : null) }, 130) }
+  const docRows = () => {
+    if (!found) return []; const { v, total, sinCarpetas } = found, more = t => ({ icon: 'search', t, d: 'Y elegir en qué carpetas busco.', run: () => app.modulo('buscar', { q: v }) })
+    if (sinCarpetas) return [{ ...more(`Buscar «${v}» dentro de mis documentos`), d: 'Antes, elige en qué carpetas.' }]
+    return [...found.docs.map(d => ({ kind: d.tipo, path: d.ruta, t: d.nombre, bits: d.trozo, d: d.carpeta, sc: d.celda ? 'Celda ' + d.celda : d.pagina ? 'Página ' + d.pagina : '', run: () => app.openAt(d) })), ...(total > 1 ? [more(`Ver los ${total.toLocaleString('es-ES')} documentos con «${v}»`)] : [])]
+  }
+  const draw = keep => {
+    const v = q.value.trim(), m = /^(?:ir a )?(?:la )?(?:p[aá]g(?:ina)?\.? ?)?(\d{1,5})$/i.exec(v), pages = S.cur?.info?.pages.length
+    const r = v ? rank(all, v) : null; list = r || [...all.filter(i => !i.low)].sort((a, b) => (b.n || 0) - (a.n || 0)); if (m && pages) list = [{ icon: 'arrow-right', t: `Ir a la página ${Math.min(pages, Math.max(1, +m[1]))}`, run: () => app.go(Math.min(pages, Math.max(1, +m[1])) - 1) }, ...list]; list = list.slice(0, 60)
+    const D = docRows(), has = D.some(i => i.path), paths = new Set(D.map(i => i.path)), near = !!r?.near && list.length && list[0] === r[0]; if (has) list = list.filter(i => !(i.low && paths.has(i.d)))
+    // si hay una acción que se llama así, va primero; si solo se parece, mandan los documentos
+    const top = near && has ? [] : list.slice(0, 4), rest = list.slice(top.length), some = top.length + rest.length; if (D.length) list = [...top, ...D, ...rest]
+    const at = keep ? list.findIndex(i => i === keep || (i.path && i.path === keep.path)) : -1; n = Math.max(0, at); const head = {}; if (has) { head[top.length] = 'En tus documentos'; if (top.length) head[0] = 'Acciones'; if (rest.length) head[top.length + D.length] = near ? 'Acciones parecidas' : 'Más acciones' }
+    box.replaceChildren(...list.flatMap((i, k) => { const b = el('button', { id: 'c' + k, role: 'option', tabIndex: -1, title: i.path || '', html: i.kind ? badge(i.kind) : ic(i.icon), onclick: () => run(i), onpointermove: () => { if (n !== k) { n = k; moved = true; rows().forEach((x, j) => x.classList.toggle('on', j === k)) } } }, el('span', {}, el('b', { textContent: i.t }), i.bits?.length ? el('small', {}, ...i.bits.map(x => Array.isArray(x) ? el('mark', { textContent: x[0] }) : x)) : i.d ? el('small', { textContent: i.d }) : null), i.sc ? el('kbd', { textContent: i.sc }) : null); return head[k] ? [el('h4', { textContent: head[k], role: 'presentation' }), b] : [b] }))
+    hint.hidden = !near || has; if (!some && !D.length) box.prepend(el('p', { textContent: found && !found.sinCarpetas ? 'No hay ninguna acción así, ni ningún documento donde lo ponga. Prueba con otra palabra.' : 'No hay ninguna acción así. Prueba con otra palabra, por ejemplo «unir», «firma» o «reducir».' })); mark()
   }
   cmd = el('div', { id: 'cmd', onpointerdown: e => { if (e.target === cmd) close() } }, el('div', { className: 'cb', role: 'dialog', 'aria-label': 'Buscar una acción' }, el('label', { html: ic('search') }, q), hint, box))
-  q.oninput = draw
-  q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'k')) { e.preventDefault(); close() } else if (e.key === 'Enter') { e.preventDefault(); if (list[n]) run(list[n]) } else if (['ArrowDown', 'ArrowUp'].includes(e.key) && list.length) { e.preventDefault(); n = (n + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; mark() } else if (e.key === 'Tab') e.preventDefault() }
-  document.body.append(cmd); q.value = typed; draw(); q.focus()
+  q.oninput = () => { moved = false; look(q.value.trim()); draw() }
+  q.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'k')) { e.preventDefault(); close() } else if (e.key === 'Enter') { e.preventDefault(); if (list[n]) run(list[n]) } else if (['ArrowDown', 'ArrowUp'].includes(e.key) && list.length) { e.preventDefault(); n = (n + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; moved = true; mark() } else if (e.key === 'Tab') e.preventDefault() }
+  document.body.append(cmd); q.value = typed; look(typed.trim()); draw(); q.focus()
 }
 export const paletteOpen = () => !!cmd
 /* ---------- soltar varios archivos ---------- */

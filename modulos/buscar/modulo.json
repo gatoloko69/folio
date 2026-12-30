@@ -1,0 +1,13 @@
+{
+  "nombre": "Buscar en mis documentos",
+  "descripcion": "Encuentra lo que pone dentro de tus Word, Excel y PDF",
+  "icono": "file-search",
+  "orden": 80,
+  "oculto": true,
+  "avisa": false,
+  "palabras": "encontrar documento archivo donde esta contenido texto palabra carpeta",
+  "acciones": [
+    { "clave": "abrir", "titulo": "Buscar dentro de mis documentos", "descripcion": "Escribe una palabra y salen los Word, Excel y PDF donde aparece.", "palabras": "encontrar documento archivo donde esta contenido texto palabra" },
+    { "clave": "carpetas", "titulo": "Elegir en qué carpetas busco", "descripcion": "Añadir o quitar carpetas de la búsqueda.", "palabras": "donde documentos descargas escritorio" }
+  ]
+}

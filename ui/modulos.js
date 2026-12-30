@@ -22,7 +22,8 @@ const kit = t => ({
   partes: hijos(S.mods.find(m => m.id === t.id)),
   parte: async (id, barra) => { const m = S.mods.find(x => x.id === id), p = { on: {}, el: el('div', { className: 'mdc mod-' + id, hidden: true }) }; await estilo(m); const code = await import(`folio://app/modulos/${id}/pantalla.js`); $('#mod').append(p.el); (t.partes ||= {})[id] = p; try { p.m = await code.abrir({ ...kit(t), caja: p.el, sistema: system(id), al: (e, fn) => { p.on[e] = fn }, barra }) || {} } catch (e) { p.el.remove(); delete t.partes[id]; throw e } return p.m },
   verParte: (id = null) => { t.parte = id; if (t === S.cur) reparte(t) },
-  abrirArchivos: f => app.openFiles(f), inicio: () => app.goHome(), cerrar: () => app.close(t)
+  abrirArchivos: f => app.openFiles(f), abrirEn: d => app.openAt(d), // openAt: por la página, la celda o la palabra que se diga
+  inicio: () => app.goHome(), cerrar: () => app.close(t)
 })
 const bar = t => $('#modes').replaceChildren(...(t.bar || []).flatMap((b, i, l) => [b.derecha && !l[i - 1]?.derecha ? el('span', { className: 'sep' }) : null, el('button', { className: 'rb' + (b.principal ? ' pri' : '') + (b.activo ? ' on' : ''), title: b.ayuda || b.texto, disabled: !!b.apagado, html: ic(b.icono) + `<span class="t">${esc(b.texto)}</span>`, onclick: again(b.pulsar) })]).filter(Boolean))
 /** Enseña la pestaña t, o la parte que tenga abierta, y esconde las demás */
