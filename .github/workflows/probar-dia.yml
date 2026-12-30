@@ -1,0 +1,22 @@
+# Los avisos de Mi día con Folio cerrado, en un Windows de verdad
+name: Probar avisos de Mi día
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['modulos/dia/sistema.mjs', 'modulos/dia/tarea.mjs', 'modulos/dia/windows.mjs', '.github/workflows/probar-dia.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node modulos/dia/windows.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: C:\fotos }

@@ -1,0 +1,19 @@
+{
+  "nombre": "Mi día",
+  "descripcion": "Citas, tareas, hábitos y listas",
+  "icono": "calendar-days",
+  "color": "#2b6cb0",
+  "orden": 10,
+  "mini": "sistema",
+  "arranca": true,
+  "avisa": true,
+  "palabras": "calendario agenda cita tarea hábito lista compra recordatorio planificador organizar día semana mes cumpleaños",
+  "acciones": [
+    { "clave": "hoy", "corto": "Hoy", "titulo": "Ver mi día", "descripcion": "Lo que tienes hoy y lo que se acerca.", "icono": "sun", "palabras": "hoy agenda tareas pendientes" },
+    { "clave": "mes", "corto": "Mes", "titulo": "Abrir el calendario", "descripcion": "El mes entero, con tus citas y los festivos.", "palabras": "calendario mes citas festivos cumpleaños" },
+    { "clave": "apuntar", "titulo": "Apuntar una cita o tarea", "descripcion": "Escribe «dentista el martes a las 10» y se coloca sola.", "icono": "plus", "palabras": "nueva cita tarea recordatorio recordar aviso evento" },
+    { "clave": "semana", "titulo": "Ver la semana", "descripcion": "Tus citas hora a hora.", "icono": "calendar-range", "palabras": "semana horario horas" },
+    { "clave": "listas", "titulo": "Lista de la compra y otras listas", "descripcion": "Cosas sin fecha, para tacharlas o pasarlas a hoy.", "icono": "list-checks", "palabras": "compra lista pendientes tachar" },
+    { "clave": "habitos", "titulo": "Mis hábitos", "descripcion": "Marca los días que cumples y cuántas semanas llevas.", "icono": "repeat", "palabras": "hábitos gimnasio leer racha costumbre objetivo" }
+  ]
+}

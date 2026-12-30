@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.31.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar y Papeles · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.32.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -92,6 +92,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 8 | Instalar y actualizar | `modulos/actualizar/`, `tools/instalador/`, `tools/publicar.mjs` | Primera versión hecha. Probada en un Windows de GitHub |
 | 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | 10 | Papeles | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
+| 11 | Mi día | `modulos/dia/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
@@ -143,6 +144,12 @@ El estado del portátil: temperatura, memoria, disco, procesos y drivers.
 
 - **Pedido por el dueño:** que la foto de un papel acabe en un PDF limpio, y copiar el texto de una captura (eso está en Capturas).
 - **Hecho y pendiente:** en `modulos/papeles/ESTADO.md`.
+
+### Mi día
+
+- **Pedido por el dueño:** un calendario, y más: citas, tareas, hábitos, listas, cuenta atrás y un tema azul, con ideas de dos vídeos que mandó.
+- **Hecho y pendiente:** en `modulos/dia/ESTADO.md`.
+- **Cuidado con:** los avisos con Folio cerrado crean una tarea en Windows. Solo si él la activa.
 
 ## Cómo añadir un módulo
 
