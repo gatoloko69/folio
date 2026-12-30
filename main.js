@@ -4,7 +4,7 @@ const { Worker } = require('node:worker_threads')
 const { execFile } = require('node:child_process')
 const { createHash } = require('node:crypto')
 const path = require('node:path'), fs = require('node:fs'), os = require('node:os')
-const { scanFonts } = require('./src/fonts.js')
+const { scanFonts } = require('./src/fonts.js'), { escribe, guarda, copia } = require('./src/copias.js')
 
 /* La interfaz se sirve por un esquema propio, limitado a los archivos que necesita */
 protocol.registerSchemesAsPrivileged([{ scheme: 'folio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
@@ -101,7 +101,7 @@ function createWindow() {
   win.on('closed', () => { win = null; ready = okClose = false }) // puede quedar abierta una ventana pequeña
 }
 function readJson(f, d) { try { return JSON.parse(fs.readFileSync(U(f), 'utf8')) } catch { return d } }
-function writeJson(f, v) { fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U(f), JSON.stringify(v)) }
+function writeJson(f, v) { fs.mkdirSync(U(), { recursive: true }); escribe(U(f), JSON.stringify(v)) }
 
 app.on('second-instance', (_, argv) => { if (!app.isReady()) return; const o = argvOrden(argv); if (!o || !abreMini(o)) abreFolio(argvFiles(argv)) })
 app.whenReady().then(() => { protocol.handle('folio', serve);
@@ -249,11 +249,7 @@ const FILTERS = {
   docx: [{ name: 'Documento de Word', extensions: ['docx'] }], xlsx: [{ name: 'Libro de Excel', extensions: ['xlsx'] }], xlsm: [{ name: 'Excel con macros', extensions: ['xlsm'] }, { name: 'Excel sin macros', extensions: ['xlsx'] }], txt: [{ name: 'Texto', extensions: ['txt'] }]
 }
 let fonts
-function backup(f) {
-  const dir = U('copias'); fs.mkdirSync(dir, { recursive: true })
-  fs.readdirSync(dir).map(x => path.join(dir, x)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(19).forEach(x => fs.rmSync(x, { force: true }))
-  fs.copyFileSync(f, path.join(dir, new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + ' ' + path.basename(f)))
-}
+const backup = f => copia(f, U('copias'))
 const lnk = () => path.join(app.getPath('desktop'), 'Folio.lnk')
 const canIcon = () => (process.platform === 'win32' || !!process.env.FOLIO_ICON_TEST) && !app.isPackaged && !fs.existsSync(lnk())
 /* los accesos directos de esta carpeta que ya existían (escritorio, barra y «Enviar a») pasan al icono nuevo. Va con otro nombre de archivo porque Windows recuerda el dibujo del anterior */
@@ -268,7 +264,7 @@ const ponIcono = () => {
 if (process.platform === 'win32') app.whenReady().then(ponIcono)
 const KEY = /^[\w-]+$/
 /* el aviso se escribe después de la copia: si falta, la copia no llegó a terminar */
-function note(key, d, copy) { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); copy?.(); fs.writeFileSync(U('recuperar', key + '.json'), JSON.stringify({ ...d, at: Date.now() })) }
+function note(key, d, copy) { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); copy?.(); escribe(U('recuperar', key + '.json'), JSON.stringify({ ...d, at: Date.now() })) }
 const tpl = () => import(pathToFileURL(path.join(__dirname, 'src', 'template.mjs')).href)
 let misCerts = []; const certificados = () => import(pathToFileURL(path.join(__dirname, 'src', 'certificados.mjs')).href)
 const tplPath = name => { const n = String(name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80); if (!n) throw Object.assign(new Error('Ponle un nombre a la plantilla.'), { user: true }); return U('plantillas', n + '.docx') }
@@ -359,6 +355,8 @@ const handlers = {
   },
   fonts: () => fonts ||= scanFonts([A('fonts'), ...(process.platform === 'win32' ? [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts'), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'Windows', 'Fonts')] : [])]),
   fontBytes: (e, f) => { if (!(fonts || []).some(x => Object.values(x.files).includes(f))) throw new Error('Fuente desconocida'); return fs.readFileSync(f) },
+  /** marca de cómo está un archivo ahora: si cambia, alguien lo ha tocado fuera de Folio */
+  sello: (e, f) => { try { const s = fs.statSync(f); return `${s.mtimeMs}|${s.size}` } catch { return null } },
   readImage: (e, f) => { if (!/\.(jpe?g|png|gif|bmp|tiff?|webp)$/i.test(f)) throw new Error('No es una imagen'); return fs.readFileSync(f) },
   office: (e, f) => officeToPdf(f),
   docOpen: (e, f) => toEditable(f),
@@ -370,15 +368,14 @@ const handlers = {
   docFromPdf: async (e, src) => { const f = path.join(TMP, 'd' + Date.now() + '.docx'); await engine('toDocx', { src, path: f }); const b = fs.readFileSync(f); fs.rmSync(f); return b },
   write: (e, { path: f, bytes }) => {
     if (!/\.(docx|pdf|xlsx)$/i.test(f)) throw new Error('Formato no permitido')
-    if (fs.existsSync(f)) backup(f)
-    const tmp = f + '.folio-tmp'
-    try { fs.writeFileSync(tmp, bytes); fs.renameSync(tmp, f) } catch { fs.rmSync(tmp, { force: true }); throw Object.assign(new Error(`No se puede guardar en «${path.basename(f)}». Ciérralo si está abierto en Word u otro programa y vuelve a intentarlo.`), { user: true }) }
+    if (!bytes?.length) throw Object.assign(new Error('El documento ha salido vacío y no se ha guardado. El archivo de antes sigue igual.'), { user: true })
+    backup(f); guarda(f, bytes)
     known.add(f); return bytes.length
   },
   /* recuperación si el programa o el ordenador se apagan sin guardar */
-  keep: (e, { key, name, path: p, bytes }) => { note(key, { name, path: p, kind: 'doc' }, () => fs.writeFileSync(U('recuperar', key + '.docx'), bytes)) },
-  keepSheet: async (e, { key, name, path: p, data }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); fs.writeFileSync(U('recuperar', key + '.hoja'), JSON.stringify(data)); note(key, { name, path: p, kind: 'sheet', original: data.custom?.base?.hash }) },
-  keepPdf: async (e, { key, id, name, path: p }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); if (await engine('keep', { id, path: U('recuperar', key + '.pdf') })) note(key, { name, path: p, kind: 'pdf' }) },
+  keep: (e, { key, name, path: p, sello, bytes }) => { note(key, { name, path: p, sello, kind: 'doc' }, () => escribe(U('recuperar', key + '.docx'), bytes)) },
+  keepSheet: async (e, { key, name, path: p, sello, data }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); escribe(U('recuperar', key + '.hoja'), JSON.stringify(data)); note(key, { name, path: p, sello, kind: 'sheet', original: data.custom?.base?.hash }) },
+  keepPdf: async (e, { key, id, name, path: p, sello }) => { if (!KEY.test(key)) return; fs.mkdirSync(U('recuperar'), { recursive: true }); if (await engine('keep', { id, path: U('recuperar', key + '.pdf') })) note(key, { name, path: p, sello, kind: 'pdf' }) },
   unkeep: (e, key) => { if (KEY.test(key)) for (const x of ['.docx', '.pdf', '.hoja', '.json']) fs.rmSync(U('recuperar', key + x), { force: true }) },
   kept: () => { let l = []; try { l = fs.readdirSync(U('recuperar')).filter(f => f.endsWith('.json')) } catch {} return l.map(f => { try { const key = f.slice(0, -5), d = JSON.parse(fs.readFileSync(U('recuperar', f), 'utf8')); return { key, ...d, bytes: fs.readFileSync(U('recuperar', key + (d.kind === 'pdf' ? '.pdf' : d.kind === 'sheet' ? '.hoja' : '.docx'))) } } catch {} }).filter(Boolean) },
   /* lo que más se usa, recetas y datos que se repiten en las plantillas */
@@ -388,7 +385,7 @@ const handlers = {
   tplFields: async (e, name) => (await tpl()).fields(fs.readFileSync(tplPath(name))),
   tplFill: async (e, name, values) => (await tpl()).fill(fs.readFileSync(tplPath(name)), values),
   tplOpen: (e, name) => ({ path: tplPath(name), bytes: fs.readFileSync(tplPath(name)) }),
-  tplSave: async (e, name, bytes) => { const f = tplPath(name); if (fs.existsSync(f)) backup(f); const q = await (await tpl()).fields(bytes); fs.mkdirSync(U('plantillas'), { recursive: true }); fs.writeFileSync(f, bytes); return q.length },
+  tplSave: async (e, name, bytes) => { const f = tplPath(name); if (fs.existsSync(f)) backup(f); const q = await (await tpl()).fields(bytes); fs.mkdirSync(U('plantillas'), { recursive: true }); guarda(f, bytes); return q.length },
   tplDrop: (e, name) => { const f = tplPath(name); if (fs.existsSync(f)) { backup(f); fs.rmSync(f) } },
   ocr: (e, a) => ocr(a, p => win.webContents.send('ocr', p)),
   ocrCancel: () => { cancelOcr = true },

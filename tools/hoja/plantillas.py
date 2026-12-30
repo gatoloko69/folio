@@ -62,8 +62,8 @@ save(wb,'Proyectos')
 
 # ---------------- Mi dinero
 CAT=['Vivienda','Comida','Transporte','Suscripciones','Ocio','Ropa','Salud','Regalos','Otros']
-wb=Workbook(); s=sheet(wb,'Este mes',[24,15,15,15,14],True); title(s,'Mi dinero','Cambia el mes y el año y se recalcula todo.')
-put(s,'A4','Mes (1 a 12)'); put(s,'B4',1,color='1F4FD8',h='left'); put(s,'C4','Año'); put(s,'D4',2027,color='1F4FD8',h='left'); lst(s,'B4','"1,2,3,4,5,6,7,8,9,10,11,12"')
+wb=Workbook(); s=sheet(wb,'Este mes',[24,15,15,15,14],True); title(s,'Mi dinero','Sale el mes en el que estás. Para ver otro, escribe encima el mes y el año.')
+put(s,'A4','Mes (1 a 12)'); put(s,'B4','=MONTH(TODAY())',color='1F4FD8',h='left'); put(s,'C4','Año'); put(s,'D4','=YEAR(TODAY())',color='1F4FD8',h='left'); lst(s,'B4','"1,2,3,4,5,6,7,8,9,10,11,12"')
 def sm(t,extra=''): return f'SUMIFS(Movimientos!$E$5:$E$2000,Movimientos!$D$5:$D$2000,"{t}",Movimientos!$A$5:$A$2000,">="&DATE($D$4,$B$4,1),Movimientos!$A$5:$A$2000,"<"&DATE($D$4,$B$4+1,1){extra})'
 for a,t,f in [('A','Ha entrado','='+sm('Ingreso')),('B','Ha salido','='+sm('Gasto')),('C','Me queda','=A7-B7'),('D','He ahorrado','=IF(A7=0,0,C7/A7)')]: put(s,a+'6',t,color='5B6663'); put(s,a+'7',f,b=True,size=15,fmt=P if a=='D' else E,h='left')
 s.row_dimensions[7].height=26; head(s,9,1,['Categoría','Límite al mes','Gastado','Me queda','Usado']); body(s,10,24,1,[None,E,E,E,P],{0,1})

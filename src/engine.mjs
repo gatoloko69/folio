@@ -1,5 +1,5 @@
 import { parentPort } from 'node:worker_threads'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import * as O from '../ui/ops.mjs'
 import { norm, match, changes } from './diff.mjs'
@@ -8,6 +8,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as mu from 'mupdf'
 import { toDocx, toXlsx } from './convert.mjs'
+import { createRequire } from 'node:module'
+const { guarda, copia } = createRequire(import.meta.url)('./copias.js')
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FONTS = path.join(HERE, '..', 'assets', 'fonts')
@@ -113,16 +115,7 @@ function finalBytes(pdf, opts = 'garbage=3,compress,encrypt=none') {
   try { copy.subsetFonts() } catch {}
   return copy.saveToBuffer(opts).asUint8Array().slice()
 }
-function writeSafe(file, bytes) {
-  const tmp = file + '.folio-tmp'
-  fs.writeFileSync(tmp, bytes)
-  try { fs.renameSync(tmp, file) }
-  catch (e) {
-    try { fs.writeFileSync(file, bytes) } catch { fs.rmSync(tmp, { force: true }); throw new UserError('write', `No se puede escribir en «${path.basename(file)}». Ciérralo si está abierto en otro programa y vuelve a intentarlo.`) }
-    fs.rmSync(tmp, { force: true })
-  }
-  return { path: file, size: bytes.length }
-}
+const writeSafe = guarda
 const sello = b => createHash('sha256').update(b).digest('hex')
 /** El archivo tal cual está en el disco, si es el que se abrió y no se ha cambiado nada (limpio). Volver a escribir un PDF firmado anula su firma */
 function original(d, file, limpio) { if (!limpio || !d.huella || !file) return null; try { const b = fs.readFileSync(file); return sello(b) === d.huella ? b : null } catch { return null } }
@@ -133,6 +126,9 @@ function freeName(dir, base, ext) {
 }
 /* El historial guarda copias completas: el diario interno de mupdf deja de deshacer bien después de guardar. */
 const HISTORY = 256e6
+/** Un PDF que se abrió con contraseña se guarda con la misma y con sus permisos. MuPDF no admite comas ni «=» en ella: entonces sale sin contraseña, y save lo dice */
+const cabe = l => !!l && !/[,=]/.test(l.clave)
+const cierra = l => cabe(l) ? `garbage=3,compress,encrypt=aes-256,user-password=${l.clave},owner-password=${(l.permisos & 0xf3c) === 0xf3c ? l.clave : l.clave + randomUUID().slice(0, 12)},permissions=${l.permisos | 0}` : undefined
 function snapshot(pdf) { const b = pdf.saveToBuffer('encrypt=none'), u = b.asUint8Array().slice(); b.destroy(); return u }
 function restore(d, bytes) { d.pdf.destroy(); d.pdf = new mu.PDFDocument(bytes); d.fonts.clear() }
 function op(id, name, fn) {
@@ -509,15 +505,14 @@ const noF = r => r && Object.fromEntries(Object.entries(r).map(([k, { f, si, ...
 function grid(d, k) { const s = d.sheets[k], out = []; let h = -1, w = -1; for (const [r, row] of Object.entries(s.cellData || {})) for (const [c, x] of Object.entries(row || {})) if (x && ((x.v ?? '') !== '' || x.f)) { h = Math.max(h, +r); w = Math.max(w, +c) } for (let r = 0; r <= h; r++) out.push(Array.from({ length: w + 1 }, (_, c) => { const x = s.cellData[r]?.[c]; if (!x) return null; const st = typeof x.s === 'string' ? d.styles[x.s] : x.s; return { v: x.v ?? null, t: x.t, f: x.f, pat: st?.n?.pattern } })); return out }
 /** tabla con cabecera, anchos y formatos de número */
 function styled(X, rows, name, pre = 'e') { const styles = { [pre + 'H']: { bl: 1, bg: { rgb: '#e8f1ed' }, vt: 2, bd: { b: { s: 1, cl: { rgb: '#1b6a53' } } } } }, pats = new Map(), d = X.fromRows(rows.map((r, i) => r.map(c => { const o = c && typeof c === 'object' ? { v: c.v, t: c.t ?? (typeof c.v === 'number' ? 2 : 1) } : c === null || c === undefined || c === '' ? null : { v: c, t: typeof c === 'number' ? 2 : 1 }; if (!i) return { ...(o || { v: '', t: 1 }), s: pre + 'H' }; if (o && c.pat) { if (!pats.has(c.pat)) { pats.set(c.pat, pre + pats.size); styles[pats.get(c.pat)] = { n: { pattern: c.pat } } } o.s = pats.get(c.pat) } return o && (o.v ?? '') !== '' ? o : null })), name, name); d.styles = styles; d.sheets.h1.freeze = { xSplit: 0, ySplit: 1, startRow: 1, startColumn: -1 }; return d }
-function backupOf(file, dir) { if (!fs.existsSync(file)) return; fs.mkdirSync(dir, { recursive: true }); fs.readdirSync(dir).map(f => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(19).forEach(f => fs.rmSync(f, { force: true })); fs.copyFileSync(file, path.join(dir, new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + ' ' + path.basename(file))) }
 
 /* ---------- API ---------- */
 let porFirmar = null
 export const api = {
   open({ path: file, password }) {
-    const bytes = fs.readFileSync(file), pdf = rawOpen(bytes, file, password)
-    if (!IMG.test(file) && pdf.wasRepaired()) return { ...register(pdf), repaired: true }
-    return register(pdf, IMG.test(file) || !pdf.getTrailer().get('Encrypt').isNull() ? { clave: !IMG.test(file) } : { huella: sello(bytes) })
+    const bytes = fs.readFileSync(file), pdf = rawOpen(bytes, file, password), llave = password && { clave: password, permisos: pdf.getTrailer().get('Encrypt').get('P').asNumber() }
+    if (!IMG.test(file) && pdf.wasRepaired()) return { ...register(pdf, llave ? { clave: true, llave } : {}), repaired: true }
+    return register(pdf, IMG.test(file) || !pdf.getTrailer().get('Encrypt').isNull() ? { clave: !IMG.test(file), llave } : { huella: sello(bytes) })
   },
   openBytes({ bytes, name }) { return register(rawOpen(bytes, name || 'x.pdf')) },
   /** miniatura para el inicio: dibujo de la primera página, o datos para dibujarla */
@@ -543,7 +538,7 @@ export const api = {
   async sheetSave({ data, path: file, backupDir, keepDir, force }) {
     const X = await xl(), base = data.custom?.base; let b, lost = []
     if (base && keepDir && /^[0-9a-f]{32}$/.test(base.hash)) { const o = path.join(keepDir, base.hash + '.xlsx'); ({ bytes: b, lost } = await X.writeOver(data, fs.existsSync(o) ? fs.readFileSync(o) : null, { macros: /\.xlsm$/i.test(file) })) } else b = await X.write(data)
-    await X.read(b, 'copia'); if (lost.length && !force) return { lost }; if (backupDir) backupOf(file, backupDir); return writeSafe(file, b)
+    await X.read(b, 'copia'); if (lost.length && !force) return { lost }; if (backupDir) copia(file, backupDir); return writeSafe(file, b)
   },
   async sheetCsv({ rows, path: file }) { return writeSafe(file, (await xl()).writeCsv(rows)) },
   async sheetPeek({ path: file }) { const { data } = await api.sheetOpen({ path: file }); return data.sheetOrder.map(k => { const g = grid(data, k); return { name: data.sheets[k].name, rows: g.length, head: (g[0] || []).map(c => c?.v ?? '') } }) },
@@ -595,15 +590,10 @@ export const api = {
   },
   close({ id }) { docs.get(id)?.pdf.destroy(); docs.delete(id) },
   save({ id, path: file, backupDir, de, limpio }) {
-    const d = docs.get(id), igual = info(id).signed && original(d, de, limpio), bytes = igual || finalBytes(d.pdf)
+    const d = docs.get(id), igual = info(id).signed && original(d, de, limpio), bytes = igual || finalBytes(d.pdf, cierra(d.llave))
     if (igual && path.resolve(de) === path.resolve(file)) return { path: file, size: bytes.length }
-    if (backupDir && fs.existsSync(file)) {
-      fs.mkdirSync(backupDir, { recursive: true })
-      const old = fs.readdirSync(backupDir).map(f => path.join(backupDir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
-      old.slice(19).forEach(f => fs.rmSync(f, { force: true }))
-      fs.copyFileSync(file, path.join(backupDir, new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + ' ' + path.basename(file)))
-    }
-    const r = writeSafe(file, bytes); d.huella = sello(bytes); return r
+    if (backupDir) copia(file, backupDir)
+    const r = writeSafe(file, bytes); d.huella = d.llave ? undefined : sello(bytes); return { ...r, sinClave: !!d.llave && !cabe(d.llave) }
   },
   render({ id, page, scale }) {
     const pix = render(docs.get(id).pdf, page, scale)

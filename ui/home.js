@@ -110,7 +110,7 @@ function drawRecents() {
 }
 
 /* ---------- plantillas ---------- */
-export async function sheetFrom(name) { const r = await busy('Creando la hoja', async () => engine('sheetOpen', { bytes: await call('sheetTpl', name), name })); await app.openData(r.data, name + '.xlsx', null, true) }
+export async function sheetFrom(name) { const r = await busy('Creando la hoja', async () => engine('sheetOpen', { bytes: await call('sheetTpl', name), name })); if (name === 'Mi dinero') { const m = Object.values(r.data.sheets).find(s => s.name === 'Movimientos')?.cellData[4]?.[0], d = new Date(); if (m) m.v = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 25569 } await app.openData(r.data, name + '.xlsx', null, true) }
 async function drawTemplates(box, k) {
   const l = await call(k === 'excel' ? 'sheetTpls' : 'tplList').catch(() => []); if (!box.isConnected) return
   box.replaceChildren(...l.map(n => el('button', { className: 'tr1', title: k === 'excel' ? 'Abre una hoja nueva ya montada' : 'Rellena los huecos y sale el documento', html: badge(k), onclick: again(() => k === 'excel' ? sheetFrom(n) : app.template(n)) }, el('b', { textContent: n }))))
