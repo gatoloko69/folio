@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.33.0
+
+- La plantilla «Mi dinero» ahora se puede ver como un panel: cuánto te queda, en qué te has pasado y cómo van tus metas.
+- Cambia entre «Panel» y «Hoja» con los dos botones de arriba a la izquierda. Folio recuerda cuál prefieres.
+- Con las flechas ves otros meses, y «Apuntar» te lleva a la primera fila libre.
+- Mirar el panel no cambia nada de tu Excel, y sus colores son los del tema que tengas puesto.
+
 ## 2.32.0
 
 - Nuevo: Mi día. Tu calendario, tus tareas, tus hábitos y tus listas, juntos y sin salir de Folio.

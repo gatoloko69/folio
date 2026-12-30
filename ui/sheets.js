@@ -4,7 +4,8 @@ import * as O from './ops.mjs'
 import { chartSvg, hover, fmt } from './chart.js'
 import * as X from './extra.js'
 import * as B from './barra.js'
-export { forget } from './barra.js'
+import * as D from './dinero.js'
+export const forget = t => { B.forget(t); D.quita(t) }
 let app; export const bind = a => { app = a }
 const usr = m => Object.assign(new Error(m), { user: true }), again = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(fail)
 export const api = t => t.frame.contentWindow.FolioHoja
@@ -12,7 +13,7 @@ const col = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = St
 const quote = n => /^[\p{L}_][\p{L}\d_.]*$/u.test(n) && !/^[A-Z]{1,3}\d+$/i.test(n) ? n : `'${n.replace(/'/g, "''")}'`
 export const refText = (r, abs) => { const d = abs ? '$' : '', c = (x, y) => d + col(x) + d + (y + 1), a = c(r.startColumn, r.startRow), b = c(r.endColumn, r.endRow); return a === b ? a : a + ':' + b }
 export function parse(s) { const m = /^(?:(?:'((?:[^']|'')+)'|([^!':]+))!)?\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?$/i.exec(String(s ?? '').trim().replace(/^=/, '')); if (!m) return null; const a = [ci(m[3]), +m[4] - 1], b = m[5] ? [ci(m[5]), +m[6] - 1] : a; return { sheet: (m[1] || m[2] || '').replace(/''/g, "'") || null, startRow: Math.min(a[1], b[1]), endRow: Math.max(a[1], b[1]), startColumn: Math.min(a[0], b[0]), endColumn: Math.max(a[0], b[0]) } }
-const need = () => { if (S.cur?.kind !== 'sheet') throw usr('Abre primero una hoja de cálculo.'); return S.cur }
+const need = () => { if (S.cur?.kind !== 'sheet') throw usr('Abre primero una hoja de cálculo.'); aHoja(S.cur); return S.cur }
 const F = { sel: (o, v) => { const s = el('select', {}, ...o.map(([a, b]) => el('option', { value: a, textContent: b }))); if (v !== undefined) s.value = v; return s }, row: (l, i, note) => el('div', { className: 'fd' }, el('label', { textContent: l }), i, note ? el('small', { textContent: note }) : null), check: (l, v) => { const i = el('input', { type: 'checkbox', checked: v }), b = el('label', { className: 'ck' }, i, l); b.input = i; return b }, err: () => el('p', { className: 'err', hidden: true }) }
 const say = (e, m) => { e.textContent = m; e.hidden = false }
 const heads = g => g.cells[0].map((c, j) => [j, String(c.v ?? '').trim() || 'Columna ' + col(g.startColumn + j)])
@@ -30,9 +31,9 @@ export async function openData(data, name, path, dirty, { key, lost, kept } = {}
   const prev = S.cur; app.sizeFrame(t); S.tabs.push(t); await app.show(t)
   try {
     await busy('Abriendo la hoja', () => w.FolioHoja.open({ ...data, id: 'l' + t.key.replace(/\W/g, '') }, {
-      accent: accent(), dark: isDark(), dirty: () => { t.rev++; if (!t.dirty) { t.dirty = true; app.tabs() } if (t === S.cur) app.state(t) }, state: () => { if (t === S.cur) app.state(t) }, change: (id, p) => { changed(t, id, p); B.draw(t) }, select: () => { if (t === S.cur) { picked(t); B.draw(t) } },
+      accent: accent(), dark: isDark(), dirty: () => { t.rev++; if (!t.dirty) { t.dirty = true; app.tabs() } if (t === S.cur) app.state(t) }, state: () => { if (t === S.cur) app.state(t) }, change: (id, p) => { changed(t, id, p); B.draw(t); D.cambio(t) }, select: () => { if (t === S.cur) { picked(t); B.draw(t) } },
       drop: f => again(X.dropped)(f.map(x => window.folio.pathOf(x)).filter(Boolean)), key: (k, shift) => app.key(t, k, shift)
-    })); t.ready = true; app.state(t); B.draw(t); setTimeout(() => B.draw(t), 1500); if (t === S.cur) api(t).focus()
+    })); t.ready = true; app.state(t); if (D.mira(t, !path) && t === S.cur) await app.show(t); B.draw(t); setTimeout(() => B.draw(t), 1500); if (t === S.cur && !D.enPanel(t)) api(t).focus()
   } catch (e) { S.tabs.splice(S.tabs.indexOf(t), 1); frame.remove(); S.cur = null; prev && S.tabs.includes(prev) ? app.show(prev) : app.goHome(); throw usr('No se ha podido mostrar la hoja: ' + e.message) }
   if (t.lost.length && path) toast(`Folio no conserva ${list(t.lost)} de este Excel. El original no se toca: al guardar te propondrá una copia.`, { ms: 8000 })
   else if (kept?.length) toast(`Este Excel trae ${list(kept)}. Aquí no se ven, pero al guardar siguen en su sitio.`, { ms: 8000 })
@@ -53,8 +54,12 @@ export async function save(t, as) {
   }
   t.path = path; t.name = base(path); t.lost = []; if (t.rev === rev) t.dirty = false; await app.unkeep(t); S.recents = await call('recent', path); app.tabs(); toast('Guardado'); return true
 }
-export const modes = t => [B.bar(t, [['chart-column', 'Gráfico', 'Dibuja la tabla seleccionada', () => panel('charts', true)], ['table', 'Resumen', 'Agrupa y totaliza una tabla sin fórmulas', pivot], ['brush', 'Limpiar', 'Quita espacios, duplicados y textos que deberían ser números', clean], ['square-function', 'Fórmulas', 'Elige qué quieres calcular y Folio escribe la fórmula', () => panel('formulas')], ['search-check', 'Revisar', 'Busca errores y descuidos', () => panel('review')],
-  ['table-properties', 'Cruzar con otra tabla', 'Trae datos de otra tabla cuando coincidan', cross], ['target', 'Buscar objetivo', 'Qué valor hace falta para llegar a un resultado', () => panel('goal')], ['columns-2', 'Comparar con otro Excel', 'Lista los cambios y los marca en color', () => compare()], ['scissors', 'Dividir en varios archivos', 'Un archivo por cliente, por hoja o por número de filas', () => split()], ['combine', 'Unir varios Excel', 'En una sola tabla o con una hoja por archivo', () => join()], ['file-down', 'Guardar como PDF', 'Una hoja o todo el libro', pdf], ['file-text', 'Guardar esta hoja como CSV', 'Solo los datos, sin formato', csv]].map(([i, l, d, run]) => [i, l, d, again(() => run())]))]
+/** cambia entre el panel y la hoja; solo en «Mi dinero» */
+const pon = t => async k => { t.dinero.ver = k; if (k === 'panel') t.panel = null; if (t !== S.cur) return; await app.show(t); k === 'panel' ? t.dinero.box?.focus() : api(t).focus() }
+/** lo que trabaja sobre las celdas necesita verlas */
+export const aHoja = t => { if (D.enPanel(t)) return pon(t)('hoja') }
+export const modes = t => [...t.dinero ? [D.botones(t, pon(t))] : [], ...D.enPanel(t) ? [] : [B.bar(t, [['chart-column', 'Gráfico', 'Dibuja la tabla seleccionada', () => panel('charts', true)], ['table', 'Resumen', 'Agrupa y totaliza una tabla sin fórmulas', pivot], ['brush', 'Limpiar', 'Quita espacios, duplicados y textos que deberían ser números', clean], ['square-function', 'Fórmulas', 'Elige qué quieres calcular y Folio escribe la fórmula', () => panel('formulas')], ['search-check', 'Revisar', 'Busca errores y descuidos', () => panel('review')],
+  ['table-properties', 'Cruzar con otra tabla', 'Trae datos de otra tabla cuando coincidan', cross], ['target', 'Buscar objetivo', 'Qué valor hace falta para llegar a un resultado', () => panel('goal')], ['columns-2', 'Comparar con otro Excel', 'Lista los cambios y los marca en color', () => compare()], ['scissors', 'Dividir en varios archivos', 'Un archivo por cliente, por hoja o por número de filas', () => split()], ['combine', 'Unir varios Excel', 'En una sola tabla o con una hoja por archivo', () => join()], ['file-down', 'Guardar como PDF', 'Una hoja o todo el libro', pdf], ['file-text', 'Guardar esta hoja como CSV', 'Solo los datos, sin formato', csv]].map(([i, l, d, run]) => [i, l, d, again(() => run())]))]]
 /* ================= limpiar ================= */
 export function clean() {
   const t = need(), g = table(1, true), whole = api(t).grid(g.sheet).cells, beside = r => (whole[g.startRow + r] || []).some((c, j) => (j < g.startColumn || j > g.endColumn) && (c.v ?? '') !== ''), h = heads(g), cells = g.cells, K = [['spaces', 'Quitar espacios que sobran', 1], ['numbers', 'Convertir en número los textos como «1.250,50 €»', 1], ['dates', 'Convertir en fecha los textos como «3/2/26»', 1], ['empty', 'Borrar filas vacías', 1], ['dups', 'Borrar filas repetidas', 0], ['fill', 'Rellenar huecos con el valor de arriba', 0], ['case', 'Unificar mayúsculas y minúsculas', 0]].map(([k, l, v]) => { const c = F.check(l, !!v), n = el('small'); c.append(n); c.k = k; c.n = n; return c })
@@ -124,7 +129,7 @@ let field = null // casilla que se rellena al seleccionar celdas
 export function panel(kind, fresh) { const t = need(); t.panel = kind; drawPanel(t); if (kind === 'charts' && fresh) newChart(t) }
 export function closePanel(t = S.cur) { if (t) t.panel = null; field = null; drawPanel(t) }
 export function drawPanel(t) {
-  $('#sp')?.remove(); field = null; const on = t?.kind === 'sheet' && t.panel; for (const x of S.tabs) if (x.kind === 'sheet') x.frame.style.width = x === t && on ? 'calc(100% - 352px)' : ''; if (!on) return
+  D.pinta(t?.kind === 'sheet' ? t : null, t && pon(t)); $('#sp')?.remove(); field = null; const on = t?.kind === 'sheet' && t.panel; for (const x of S.tabs) if (x.kind === 'sheet') x.frame.style.width = x === t && on ? 'calc(100% - 352px)' : ''; if (!on) return
   const T = { charts: 'Gráficos', formulas: 'Fórmulas explicadas', review: 'Revisar la hoja', goal: 'Buscar objetivo', chart: 'Gráfico' }[t.panel], body = el('div', { className: 'spb' }); document.body.append(el('aside', { id: 'sp', 'aria-label': T }, el('header', {}, el('h2', { textContent: T }), el('button', { className: 'mini', title: 'Cerrar', html: ic('x'), onclick: () => { closePanel(t); api(t).focus() } })), body)); ({ charts: drawCharts, formulas: drawFormulas, review: drawReview, goal: drawGoal })[t.panel](t, body)
 }
 function picked(t) { if (!field?.isConnected) return; const a = api(t).active(), one = field.dataset.one; field.value = (field.home && field.home !== a.sheet ? quote(a.sheet) + '!' : '') + refText(one ? { ...a, endRow: a.startRow, endColumn: a.startColumn } : clip(t, a)); field.dispatchEvent(new Event('input')) }
