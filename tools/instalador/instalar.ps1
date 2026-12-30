@@ -43,6 +43,10 @@ function Respira { [Windows.Forms.Application]::DoEvents(); if ($script:parar) {
 # ---------- bajar y comprobar ----------
 $web = New-Object Net.Http.HttpClient; $web.Timeout = [TimeSpan]::FromSeconds(60); $web.DefaultRequestHeaders.UserAgent.ParseAdd('Folio')
 function Espera($tarea) { while (-not $tarea.IsCompleted) { Respira; Start-Sleep -Milliseconds 15 }; $tarea.GetAwaiter().GetResult() }
+function Huella($f, $tipo) { # sin Get-FileHash: falta si esto se lanza desde el PowerShell 7
+  $a = [Security.Cryptography.HashAlgorithm]::Create($tipo); $s = [IO.File]::OpenRead($f)
+  try { [BitConverter]::ToString($a.ComputeHash($s)).Replace('-', '').ToLower() } finally { $s.Close(); $a.Dispose() }
+}
 function Bajar($url, $archivo, $huella, $tipo, $desde, $peso) {
   for ($i = 1; ; $i++) {
     $sale = $null; $r = $null
@@ -56,7 +60,7 @@ function Bajar($url, $archivo, $huella, $tipo, $desde, $peso) {
         $sale.Write($b, 0, $n); $van += $n; if ($total) { $barra.Value = [int][Math]::Min(1000, $desde + $peso * $van / $total) }; Respira
       }
       $sale.Close(); $sale = $null
-      if ((Get-FileHash -LiteralPath $archivo -Algorithm $tipo).Hash -ne $huella) { throw 'La descarga ha llegado mal.' }
+      if ((Huella $archivo $tipo) -ne $huella) { throw 'La descarga ha llegado mal.' }
       return
     } catch { if ($script:parar -or $i -ge 3) { throw }; Start-Sleep -Milliseconds 800 }
     finally { if ($sale) { $sale.Close() }; if ($r) { $r.Dispose() } }
