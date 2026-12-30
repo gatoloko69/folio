@@ -32,5 +32,5 @@ Fuera de la carpeta: en `main.js`, `s.leerTexto(imagen)` y `s.reconocer(...)` le
 
 ## Decisiones
 
-- Tiene tarjeta propia en el inicio y no va dentro de Imágenes: el resultado es un documento, no una foto. El dueño aún no lo ha confirmado.
+- Tiene tarjeta propia en el inicio y no va dentro de Imágenes: el resultado es un documento, no una foto. El dueño lo vio en las capturas y dio el sí.
 - No se ha añadido ningún programa de otros: los bordes se buscan con cuentas propias, y el texto con el lector que ya llevaba Folio.

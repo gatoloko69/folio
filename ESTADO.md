@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.29.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar y Buscar · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.30.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar y Papeles · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -87,7 +87,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 7 | Carpetas solas, dentro de Imágenes | `modulos/carpetas/` | Primera versión hecha. Probada en Windows |
 | 8 | Instalar y actualizar | `modulos/actualizar/`, `tools/instalador/`, `tools/publicar.mjs` | Primera versión hecha. Probada en un Windows de GitHub |
 | 9 | Buscar en mis documentos | `modulos/buscar/` | Primera versión hecha. Falta probar las pantallas en Windows |
-| 10 | Papeles | `modulos/papeles/` | Primera versión hecha. Falta probarla con fotos de verdad y en Windows |
+| 10 | Papeles | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
