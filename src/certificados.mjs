@@ -18,7 +18,7 @@ ConvertTo-Json -Compress @($s.Certificates | Where-Object { $_.HasPrivateKey } |
 const FIRMA = `# folio: firma
 try {
 ${ALMACEN}
-$c=@($s.Certificates | Where-Object { $_.Thumbprint -eq $env:FOLIO_CERT })[0]; if(!$c){ throw 'Ese certificado ya no está en Windows' } 
+$c=@($s.Certificates | Where-Object { $_.Thumbprint -eq $env:FOLIO_CERT })[0]; if(!$c){ throw 'Ese certificado ya no está en Windows' }
 $d=[Convert]::FromBase64String($env:FOLIO_DATOS); $h=[Security.Cryptography.HashAlgorithmName]::SHA256
 $k=[Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($c)
 if($k){ $p=[Security.Cryptography.RSASignaturePadding]::Pkcs1
