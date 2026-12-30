@@ -2,18 +2,24 @@
 import { execFile } from 'node:child_process'
 import { X509Certificate } from 'node:crypto'
 const mal = (m, code) => Object.assign(new Error(m), { user: true, code })
+/* PSModulePath fuera: si Folio se abre desde otro PowerShell, el heredado apunta a módulos que este no puede cargar */
+const entorno = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath'))
 const ps = (orden, env = {}, timeout = 60000) => new Promise((ok, no) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;" + orden],
-  { env: { ...process.env, ...env }, timeout, windowsHide: true, maxBuffer: 2e7 }, (e, out) => {
+  { env: { ...entorno, ...env }, timeout, windowsHide: true, maxBuffer: 2e7 }, (e, out) => {
     if (e?.code === 'ENOENT') return no(mal('Firmar con certificado solo funciona en Windows.')); if (e?.killed) return no(mal('Windows ha tardado demasiado en contestar. No se ha firmado nada.')); if (e && !out) return no(e)
     try { const s = out.replace(/^\uFEFF/, '').trim(); ok(s ? JSON.parse(s) : null) } catch (x) { no(x) }
   }))
 
+const ALMACEN = `$s=New-Object Security.Cryptography.X509Certificates.X509Store 'My','CurrentUser'; $s.Open('ReadOnly')`
 const LISTA = `# folio: lista
-ConvertTo-Json -Compress @(Get-ChildItem Cert:\\CurrentUser\\My | Where-Object { $_.HasPrivateKey } | ForEach-Object { $u=-1; foreach($x in $_.Extensions){ if($x -is [Security.Cryptography.X509Certificates.X509KeyUsageExtension]){ $u=[int]$x.KeyUsages } }; @{ huella=$_.Thumbprint; usos=$u; der=[Convert]::ToBase64String($_.RawData) } })`
+${ALMACEN}
+ConvertTo-Json -Compress @($s.Certificates | Where-Object { $_.HasPrivateKey } | ForEach-Object { $u=-1; foreach($x in $_.Extensions){ if($x -is [Security.Cryptography.X509Certificates.X509KeyUsageExtension]){ $u=[int]$x.KeyUsages } }; @{ huella=$_.Thumbprint; usos=$u; der=[Convert]::ToBase64String($_.RawData) } })`
 /* Los certificados importados hace años están en un almacén que no sabe hacer SHA-256 (error 80090008): se abre la misma clave con el moderno */
 const FIRMA = `# folio: firma
 try {
-$c=Get-Item ('Cert:\\CurrentUser\\My\\'+$env:FOLIO_CERT); $d=[Convert]::FromBase64String($env:FOLIO_DATOS); $h=[Security.Cryptography.HashAlgorithmName]::SHA256
+${ALMACEN}
+$c=@($s.Certificates | Where-Object { $_.Thumbprint -eq $env:FOLIO_CERT })[0]; if(!$c){ throw 'Ese certificado ya no está en Windows' } 
+$d=[Convert]::FromBase64String($env:FOLIO_DATOS); $h=[Security.Cryptography.HashAlgorithmName]::SHA256
 $k=[Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($c)
 if($k){ $p=[Security.Cryptography.RSASignaturePadding]::Pkcs1
 try{ $f=$k.SignData($d,$h,$p) }catch{ $i=$k.CspKeyContainerInfo; if($_.Exception.GetBaseException().HResult -ne 0x80090008 -or !$i -or $i.HardwareDevice){ throw }

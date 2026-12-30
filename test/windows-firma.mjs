@@ -5,7 +5,7 @@ import { lista, firmar } from '../src/certificados.mjs'
 import { prepara, termina } from '../src/firma.mjs'
 const T = 'C:\\firma', FOTOS = 'C:\\fotos'; for (const d of [T, FOTOS]) fs.mkdirSync(d, { recursive: true })
 let mal = 0; const paso = async (n, fn) => { const t = Date.now(); try { console.log('OK  ', n, JSON.stringify(await fn()) ?? '', `(${((Date.now() - t) / 1000).toFixed(1)} s)`) } catch (e) { mal++; console.log('FALLA', n, e.stack.slice(0, 900)) } }, cierto = (x, m) => { if (!x) throw new Error(m); return x }
-const ps = (c, env = {}) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + c], { encoding: 'utf8', env: { ...process.env, ...env } }).trim()
+const ps = (c, env = {}) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + c], { encoding: 'utf8', env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath')), ...env } }).trim()
 ps(`$ca=New-SelfSignedCertificate -Subject 'CN=AC de prueba, O=Autoridad Inventada, C=ES' -KeyUsage CertSign -CertStoreLocation Cert:\\CurrentUser\\My -TextExtension @('2.5.29.19={text}CA=true')
 $o=@{ Signer=$ca; CertStoreLocation='Cert:\\CurrentUser\\My'; KeyUsage=@('DigitalSignature','NonRepudiation') }
 $a=New-SelfSignedCertificate @o -Subject 'CN=ANTIGUA GIL ANA - 12345678Z' -Provider 'Microsoft Enhanced Cryptographic Provider v1.0' -KeySpec Signature
