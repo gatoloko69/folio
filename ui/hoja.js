@@ -1,9 +1,10 @@
 /* Hoja de cálculo: cada pestaña vive en su propio marco */
 import { EN_ES, toES, toEN, sameLength, esNumber, ERR } from './formulas-es.js'
+import { monta } from './hoja-fotos.js'
 const U = window.Uni
 const shown = new Set() // fórmulas que se están enseñando traducidas
 const un = {}
-let api, inj, wb, hooks = {}, live = false, editing = false
+let api, inj, wb, fotos = null, hooks = {}, live = false, editing = false
 /* ---------- español ---------- */
 function spanish() {
   // nombres de función: el autocompletado y las ayudas los enseñan traducidos
@@ -89,6 +90,7 @@ window.FolioHoja = {
     hooks = h; dark(h.dark); const r = U.createUniver({ locale: U.LocaleType.ES_ES, locales: { [U.LocaleType.ES_ES]: U.locale }, theme: theme(h.accent || '#1b6a53'), darkMode: false, presets: U.presets({ container: 'h', ribbonType: 'classic' }) })
     api = r.univerAPI; inj = r.univer.__getInjector()
     wb = api.createWorkbook(data); spanish(); wb.setNumfmtLocal?.('es')
+    try { fotos = monta({ U, inj, wb, base: data.custom?.base, pide: p => hooks.foto?.(p), vieja: n => live && hooks.vieja?.(n) }) } catch (e) { console.error('Fotos:', e) } // sin ellas la hoja se usa igual
     const E = api.Event; api.addEvent(E.SheetEditStarted, () => { editing = true }); api.addEvent(E.SheetEditEnded, () => { editing = false })
     const skip = /selection|scroll|zoom|hover|pointer|activate|editor|operation|formula-calculation|set-formula|other-formula|array-formula|image-formula|feature-calculation|cell-edit|doc\./i
     api.addEvent(E.CommandExecuted, c => { if (live && c.type === 2 && !c.options?.fromFormula && !skip.test(c.id)) hooks.dirty?.(c.id) })
@@ -111,7 +113,7 @@ window.FolioHoja = {
   charts: l => { if (l) { wb.setCustomMetadata({ ...wb.getCustomMetadata(), charts: l }); if (live) hooks.dirty?.('charts') } return wb.getCustomMetadata()?.charts || [] },
   display(name) { const all = this.grid(name), ws = sheetOf(name), seen = c => (c?.v ?? '') !== '', h = Math.max(0, all.cells.findLastIndex(r => r.some(seen))) + 1, w = Math.max(0, ...all.cells.map(r => r.findLastIndex(seen))) + 1, g = { ...all, endRow: h - 1, endColumn: w - 1, cells: all.cells.slice(0, h).map(r => r.slice(0, w)) }; return { ...g, text: ws.getRange(0, 0, h, w).getDisplayValues().map((r, i) => r.map((v, j) => g.cells[i][j].t === 3 ? +g.cells[i][j].v ? 'VERDADERO' : 'FALSO' : v)), style: g.cells.map((l, r) => l.map((_, c) => { const x = ws.getSheet().getCell(r, c); return (typeof x?.s === 'string' ? wb.getWorkbook().getStyles().get(x.s) : x?.s) || {} })), widths: Array.from({ length: w }, (_, c) => ws.getSheet().getColVisible(c) ? ws.getColumnWidth(c) : 0), heights: Array.from({ length: h }, (_, r) => ws.getSheet().getRowVisible(r) ? ws.getRowHeight(r) : 0), merges: ws.getMergeData().map(m => m.getRange()) } },
   focus() { window.focus(); document.querySelector('#h canvas')?.focus?.() },
-  dark, tool,
+  dark, tool, fotos: () => fotos,
   api: () => api, book: () => wb, inj: () => inj, es: { toES, toEN },
   save: () => wb.save(), run: m => m === 'undo' ? api.undo() : m === 'redo' ? api.redo() : m === 'find' ? find() : null, can: m => !!un[m]
 }
@@ -120,4 +122,5 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && ['s', 'p', 'o', 'w', 'n', 'k', 'f', ','].includes(k)) { e.preventDefault(); e.stopPropagation(); hooks.key?.(k, e.shiftKey) }
 }, true)
 for (const t of ['dragenter', 'dragover', 'drop']) addEventListener(t, e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); if (t === 'drop') { e.stopPropagation(); hooks.drop?.([...e.dataTransfer.files]) } }, true)
+addEventListener('pagehide', () => fotos?.end()) // al cerrar la pestaña se sueltan las fotos
 window.FolioReady = true; window.dispatchEvent(new Event('folio-ready'))

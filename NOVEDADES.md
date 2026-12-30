@@ -2,6 +2,14 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.37.0
+
+- Las fotos de un Excel ya se ven dentro de Folio, cada una en su sitio. También las que van dentro de una celda.
+- Las tablas dinámicas se ven con sus colores, títulos y totales.
+- Las fotos salen también al guardar la hoja como PDF.
+- Si ensanchas una columna, la foto que tiene encima ya no se estira al guardar.
+- Si cambias los datos de una tabla dinámica, Folio te avisa: se pondrá al día cuando el archivo se abra en Excel.
+
 ## 2.35.0
 
 - Si un documento cambia desde otro programa mientras lo tienes abierto en Folio, te pregunta antes de reemplazarlo.

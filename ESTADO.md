@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.35.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.37.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Papeles y Mi día · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -30,7 +30,7 @@ Cuatro partes que hablan entre sí:
 | PDF | `ui/editor.js`, `src/convert.mjs` | `pdf-herramientas`, `pdf-imagenes` |
 | Firmar con certificado | `ui/certificado.js`, `src/firma.mjs`, `src/certificados.mjs` | `firma-certificado` |
 | Word | `ui/doc.html`, `ui/doc.js`, `ui/doc-pre.js`, `ui/doc.css` | `word-escribir`, `word-foco`, `word-teclas` |
-| Excel | `ui/sheets.js`, `ui/barra.js` (la barra de botones), `ui/dinero.js` y `ui/dinero-cuentas.mjs` (panel de «Mi dinero»), `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `src/conserva.mjs`, `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos`, `excel-conserva`, `excel-dinero`, `barra-excel` |
+| Excel | `ui/sheets.js`, `ui/barra.js` (la barra de botones), `ui/dinero.js` y `ui/dinero-cuentas.mjs` (panel de «Mi dinero»), `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `src/conserva.mjs`, `src/vista.mjs`, `ui/hoja-fotos.js` y `ui/sitios.mjs` (fotos y tablas dinámicas), `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos`, `excel-conserva`, `excel-fotos`, `excel-dinero`, `barra-excel` |
 | Plantillas de Word | `ui/templates.js`, `src/template.mjs`, `assets/plantillas/` | `plantillas-y-recetas` |
 | Recetas | `ui/recipes.js` | `plantillas-y-recetas` |
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
@@ -63,6 +63,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
 - **Panel de «Mi dinero»:** solo para esa plantilla, que se reconoce por sus hojas y títulos («Este mes», «Movimientos» y «Metas»). Suma desde los movimientos, igual que las fórmulas, y solo escribe si se pulsa un botón. Reparto, colchón y recibos se guardan en las hojas «Plan» y «Recibos»; a un Excel de antes de la 2.34 se le añaden la primera vez que se usan (`asegura`), copiadas de la plantilla. Lo ahorrado se apunta en «Movimientos» con el tipo «Ahorro». Un recibo cuenta como apuntado si ese mes hay un gasto con su mismo nombre. Una plantilla recién creada empieza en «Hoja»; al abrir una guardada se recuerda la última vista. Lo que trabaja sobre celdas (herramientas, buscar) vuelve solo a la hoja (`aHoja`).
 - **Excel sin pérdidas:** si el archivo trae algo que Folio no maneja (fotos, tablas dinámicas, macros, botones, segmentaciones, protección…), al abrirlo se guarda una copia en `originales`, y al guardar se escribe sobre ella: solo se cambian las celdas y lo que se haya tocado (`graft`, en `src/conserva.mjs`). Cada fila y columna lleva una marca con su sitio de origen, así fotos, gráficos y tablas se mueven con ellas. Si algo no se puede conservar, `sheetSave` no escribe y devuelve la lista, y Folio pregunta. Las macros solo caben en `.xlsm` y nunca se ejecutan.
+- **Fotos y tablas dinámicas de un Excel:** al abrir, `src/vista.mjs` apunta solo sitios y medidas (`custom.base.ver`). `ui/hoja-fotos.js` las pinta con el motor de la hoja y pide cada foto a `originales` cuando está a la vista (`sheetFoto`), reducida al tamaño con el que se ve y con un tope de unos 48 MB. Son solo de mirar: no cuentan como cambio. Las tablas dinámicas se colorean al pintar, sin tocar las celdas; los colores siguen el estilo de Excel de forma aproximada. Las filas se siguen por su marca (`ui/sitios.mjs`), igual que al guardar.
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
@@ -72,7 +73,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 
 ## Qué falta o falla
 
-- Las fotos, las tablas dinámicas, los botones y algunos gráficos de un Excel se conservan al guardar, pero dentro de Folio no se ven. Una tabla dinámica se pone al día cuando se abre en Excel, no en Folio.
+- De un Excel, los botones, las formas, algunos gráficos y las fotos EMF, WMF, TIFF o SVG sueltas se conservan al guardar, pero no se ven. Las fotos se ven, pero no se pueden mover, añadir ni borrar. Una tabla dinámica no se vuelve a calcular en Folio: se pone al día cuando se abre en Excel, y se avisa si cambian sus datos.
 - Lo que guarda Folio se ha comprobado con el validador de Microsoft y con LibreOffice, no con un Excel de verdad.
 - Firmar está probado con un certificado de la FNMT en el portátil del dueño (la firma, no la pantalla). Falta el DNI electrónico y la web de Valide. No pone sello de tiempo, y Folio no dice si la firma de otra persona es de fiar.
 - Un PDF con contraseña que se recupera tras un cierre brusco sale sin ella, y lo que se crea a partir de él (comprimir, unir) también. Uno con dos contraseñas, la de abrir y la de permisos, se guarda solo con la de abrir y sin límites.
