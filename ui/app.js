@@ -47,6 +47,12 @@ async function openFiles(files, { pdf } = {}) {
   if (!S.cur) home()
 }
 const unkeep = async t => { await t.keeping; return call('unkeep', t.key) }
+/** Abre d.ruta por donde se encontró algo: d.pagina, d.celda y d.hoja, o d.palabra */
+async function openAt(d) {
+  await call('modulo', 'buscar', 'sigue', d.ruta); const abiertas = new Set(S.tabs); await openFiles([d.ruta]); const t = S.cur; if (!t || (t.path !== d.ruta && abiertas.has(t))) return
+  if (t.kind === 'sheet') { const m = /^([A-Z]+)(\d+)$/.exec(d.celda || ''); if (m || d.fila) docApi(t).goto({ sheet: d.hoja, startRow: (m ? +m[2] : d.fila) - 1, startColumn: m ? [...m[1]].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1 : 0 }) } else if (d.palabra && t.kind === 'doc') await docApi(t).seek(d.palabra)
+  else if (d.palabra && t.info) { if (S.mode === 'paginas') await setMode('leer'); if (d.pagina) S.cur.page = d.pagina - 1; $('#find').hidden = false; $('#fq').value = d.palabra; await find() }
+}
 async function openDialog(then, kind) { const f = await call('pick', { kind: typeof kind === 'string' ? kind : 'any', multi: true }); if (!f.length) return; await openFiles(f, { pdf: !!then }); if (then && S.cur) then() }
 async function save(as) {
   const t = S.cur; if (!t) return false
@@ -525,7 +531,7 @@ addEventListener('drop', e => { if (!ext(e)) return; e.preventDefault(); depth =
 $('#homeBtn').onclick = safe(async () => { await Ed.finish(); home() })
 const cdoc = fn => () => fn(S.cur)
 const app = { modulo: Md.open, palette: X.palette, sheetFrom: H.sheetFrom, openData: Sh.openData, sizeFrame, tabs: drawTabs, state: t => { if (t.kind !== 'sheet' || t.ready) docState(t) }, unkeep, key: frameKey, newSheet: Sh.newSheet, sheetTpl: Sh.templates, sheet: { pivot: Sh.pivot, clean: Sh.clean, cross: Sh.cross, compare: Sh.compare, join: Sh.join, split: Sh.split, pdf: Sh.pdf, csv: Sh.csv, panel: Sh.panel }, save, print, find: openFind, history, close: closeTab, show, go, goHome: async () => { await Ed.finish(); home() }, docPdf: cdoc(docPdfFile), docTab: cdoc(docPdfTab), page: cdoc(pageDialog), breakPage: cdoc(breakPage), docToPdf, addDoc, docBytes: () => docApi(S.cur).bytes(), docFocus: () => docApi(S.cur).focus(), addCompare, modes: cmpModes,
-  templates: Tp.templates, template: Tp.template, docTemplate: Tp.docTemplate, recipes: Rc.recipes, recipe: Rc.recipe, recipeText: Rc.recipeText, compare: Cm.compare, newDoc, pdfToDoc, addTab, openFiles, openDialog, mode: setMode, tool: setTool, op, reload, sign, finish: () => Ed.finish(), dropTo: null }
+  templates: Tp.templates, template: Tp.template, docTemplate: Tp.docTemplate, recipes: Rc.recipes, recipe: Rc.recipe, recipeText: Rc.recipeText, compare: Cm.compare, newDoc, pdfToDoc, addTab, openFiles, openAt, openDialog, mode: setMode, tool: setTool, op, reload, sign, finish: () => Ed.finish(), dropTo: null }
 Th.bind({ modulo: Md.open, home: () => { if (!S.cur) home() }, frames: () => { for (const t of S.tabs) if (t.frame) { sizeFrame(t); if (t.ready) { docApi(t).dark(Th.isDark(S.theme)); if (t === S.cur && t.panel === 'charts') Sh.drawPanel(t) } } }, resize: () => dispatchEvent(new Event('resize')), groups: () => [...new Set(T.TOOLS.map(t => t.g))].map(g => ({ g, tools: T.TOOLS.filter(t => t.g === g).map(t => [t.key, t.t]) })) })
 T.bind(app); for (const m of [X, Tp, Rc, Cm, Sh, H, Md]) m.bind(app); Ed.bind({ pageEl, size: sizeOf, groups: i => pageEl(i).data.groups, op, ribbon })
 window.folio.on('open-files', safe(openFiles)); window.folio.on('ocr', p => app.ocrTell?.(p))

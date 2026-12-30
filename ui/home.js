@@ -129,7 +129,7 @@ export function draw() {
   const hm = S.theme.home; recBox = el('div', { className: 'rcb' }); toolBox = el('div', { className: 'tbx' }); cartBox = el('div'); tray = el('div', { id: 'tray', hidden: true }); cardBox = el('div', { className: 'cds' }, ...[...PARTS, ...Md.conTarjeta().map(partOf)].map(card))
   $('#home').replaceChildren(el('div', { className: 'panel tools' },
     hm.title || hm.text ? el('div', { className: 'start' }, hm.title ? el('h1', { textContent: hm.title }) : null, hm.text ? el('p', { textContent: hm.text }) : null) : '',
-    el('div', { className: 'itop' }, el('button', { className: 'ask', html: ic('search') + '<span>¿Qué quieres hacer? Escribe «firmar», «quitar fondo», «gastos»…</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }), el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }),
+    el('div', { className: 'itop' }, el('button', { className: 'ask', html: ic('search') + '<span>Escribe qué quieres hacer, o algo que ponga en tus documentos</span><kbd>Ctrl K</kbd>', onclick: again(() => app.palette()) }), el('button', { className: 'btn', html: ic('folder-open') + 'Abrir archivo', onclick: again(() => app.openDialog()) }),
       S.icon ? el('button', { className: 'btn', html: ic('plus') + 'Crear icono en el escritorio', onclick: again(async () => { await call('shortcut'); S.icon = false; draw(); toast('Icono creado. Ya puedes abrir Folio desde el escritorio.', { ms: 8000 }) }) }) : null),
     cartBox, cardBox, tray, hm.recents ? recBox : '', hm.tools ? toolBox : ''))
   if (hm.recents) drawRecents(); if (hm.tools) drawTools(); drawTray(); carteles()
