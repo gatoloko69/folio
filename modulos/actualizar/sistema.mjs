@@ -68,9 +68,10 @@ export default s => {
       armado = true
       app.once('quit', () => {
         const d = fs.mkdtempSync(path.join(os.tmpdir(), 'folio-cambio-')), f = path.join(d, 'aplicar.ps1'); fs.copyFileSync(path.join(aqui, 'aplicar.ps1'), f) // fuera de Folio, porque su carpeta va a cambiar
-        const a = ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', f, '-Carpeta', P, '-Proceso', String(process.pid)]
-        if (process.env.FOLIO_ACTUALIZAR_ORDEN) return fs.writeFileSync(process.env.FOLIO_ACTUALIZAR_ORDEN, JSON.stringify(a))
-        spawn('powershell.exe', a, { cwd: d, detached: true, stdio: 'ignore', windowsHide: true }).unref()
+        const env = { ...process.env, FOLIO_CAMBIO: f, FOLIO_CARPETA: P, FOLIO_PROCESO: String(process.pid) }
+        if (process.env.FOLIO_ACTUALIZAR_ORDEN) return fs.writeFileSync(process.env.FOLIO_ACTUALIZAR_ORDEN, JSON.stringify([f, P, env.FOLIO_PROCESO]))
+        // con «start», porque PowerShell no arranca suelto si no tiene consola. Las rutas van aparte, sin juntarlas en la orden
+        spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', '"start "Folio" /min powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "%FOLIO_CAMBIO%""'], { cwd: d, env, detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref()
       })
     }
     const w = BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith('/ui/index.html')); w.once('closed', () => app.quit()); w.close()

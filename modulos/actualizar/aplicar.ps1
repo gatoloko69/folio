@@ -1,6 +1,6 @@
 ﻿# Cambia Folio por la versión que espera en .nueva. Lo lanza Folio al cerrarse, desde una copia temporal.
 # Si algo falla, o la nueva no llega a abrirse, deja la de antes como estaba.
-param([string]$Carpeta, [int]$Proceso)
+$Carpeta = $env:FOLIO_CARPETA; $Proceso = [int]$env:FOLIO_PROCESO
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $nueva = Join-Path $Carpeta '.nueva'; $antes = Join-Path $Carpeta '.anterior'; $marca = Join-Path $Carpeta '.probando'; $diario = Join-Path $env:TEMP 'folio-actualizar.log'
