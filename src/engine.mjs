@@ -1,4 +1,5 @@
 import { parentPort } from 'node:worker_threads'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import * as O from '../ui/ops.mjs'
 import { norm, match, changes } from './diff.mjs'
@@ -498,6 +499,8 @@ const boxes = l => { const out = []; for (const w of l) { const p = out.at(-1); 
 
 /* ---------- hojas ---------- */
 let XL; const xl = () => XL ||= import('./xlsx.mjs')
+/** copia del Excel tal como se abrió, para poder guardar sobre ella lo que Folio no enseña */
+const sheetKeep = (r, bytes, dir) => { if (r.data.custom?.base) { const h = r.data.custom.base.hash = createHash('sha256').update(bytes).digest('hex').slice(0, 32), f = path.join(dir, h + '.xlsx'); fs.mkdirSync(dir, { recursive: true }); if (!fs.existsSync(f)) writeSafe(f, bytes) } return r }
 const noF = r => r && Object.fromEntries(Object.entries(r).map(([k, { f, si, ...c }]) => [k, c]))
 /** filas de {v, t, pat, f} desde A1 hasta la última celda con algo */
 function grid(d, k) { const s = d.sheets[k], out = []; let h = -1, w = -1; for (const [r, row] of Object.entries(s.cellData || {})) for (const [c, x] of Object.entries(row || {})) if (x && ((x.v ?? '') !== '' || x.f)) { h = Math.max(h, +r); w = Math.max(w, +c) } for (let r = 0; r <= h; r++) out.push(Array.from({ length: w + 1 }, (_, c) => { const x = s.cellData[r]?.[c]; if (!x) return null; const st = typeof x.s === 'string' ? d.styles[x.s] : x.s; return { v: x.v ?? null, t: x.t, f: x.f, pat: st?.n?.pattern } })); return out }
@@ -530,9 +533,14 @@ export const api = {
   /** copia de recuperación: tal cual está, sin tocar el original */
   keep({ id, path: file }) { const d = docs.get(id); if (!d) return null; return writeSafe(file, snapshot(d.pdf)) },
   /* hojas de cálculo */
-  async sheetOpen({ path: file, bytes, name }) { const b = bytes ? Buffer.from(bytes) : fs.readFileSync(file), n = name || path.basename(file); return /\.(csv|tsv|txt)$/i.test(n) ? (await xl()).readCsv(b, n) : (await xl()).read(b, n) },
+  async sheetOpen({ path: file, bytes, name, keepDir }) { const b = bytes ? Buffer.from(bytes) : fs.readFileSync(file), n = name || path.basename(file); return /\.(csv|tsv|txt)$/i.test(n) ? (await xl()).readCsv(b, n) : sheetKeep(await (await xl()).read(b, n, { keep: !!keepDir }), b, keepDir) },
   async sheetBytes({ data }) { return new Uint8Array(await (await xl()).write(data)) },
-  async sheetSave({ data, path: file, backupDir }) { const b = await (await xl()).write(data); await (await xl()).read(b, 'copia'); if (backupDir) backupOf(file, backupDir); return writeSafe(file, b) },
+/** Si el Excel traía algo que Folio no maneja, se guarda sobre su original. Si aun así se perdería algo, no escribe: devuelve qué */
+  async sheetSave({ data, path: file, backupDir, keepDir, force }) {
+    const X = await xl(), base = data.custom?.base; let b, lost = []
+    if (base && keepDir && /^[0-9a-f]{32}$/.test(base.hash)) { const o = path.join(keepDir, base.hash + '.xlsx'); ({ bytes: b, lost } = await X.writeOver(data, fs.existsSync(o) ? fs.readFileSync(o) : null, { macros: /\.xlsm$/i.test(file) })) } else b = await X.write(data)
+    await X.read(b, 'copia'); if (lost.length && !force) return { lost }; if (backupDir) backupOf(file, backupDir); return writeSafe(file, b)
+  },
   async sheetCsv({ rows, path: file }) { return writeSafe(file, (await xl()).writeCsv(rows)) },
   async sheetPeek({ path: file }) { const { data } = await api.sheetOpen({ path: file }); return data.sheetOrder.map(k => { const g = grid(data, k); return { name: data.sheets[k].name, rows: g.length, head: (g[0] || []).map(c => c?.v ?? '') } }) },
   async sheetJoin({ files, mode, source }) {
