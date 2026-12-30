@@ -1,0 +1,10 @@
+INSTALAR FOLIO
+
+1. Haz doble clic en "Instalar Folio".
+2. Si Windows avisa de que no conoce al editor, pulsa "Mas informacion" y
+   "Ejecutar de todas formas", o "Ejecutar". Sale porque Folio es un programa
+   personal, sin la firma de pago que usan las empresas.
+3. Pulsa "Instalar" y espera. Descarga unos 200 MB, asi que tarda unos minutos.
+
+No hace falta instalar nada mas ni ser administrador.
+Para quitarlo: Configuracion, Aplicaciones, Folio, Desinstalar.

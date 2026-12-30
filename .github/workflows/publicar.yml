@@ -1,0 +1,31 @@
+# Cuando llega a main un número de versión nuevo, lo publica: a partir de ahí Folio avisa a quien lo tenga
+name: Publicar versión
+on:
+  push:
+    branches: [main]
+    paths: ['package.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publicar
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.ref == 'refs/heads/main'
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: ver
+        run: |
+          v=$(node -p "require('./package.json').version"); echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "La $v ya está publicada"; else echo "nueva=si" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.ver.outputs.nueva == 'si'
+        run: |
+          npm ci --no-audit --no-fund && node tools/publicar.mjs
+          v=${{ steps.ver.outputs.v }}
+          gh release create "v$v" --draft --target "$GITHUB_SHA" --title "Folio ${v%.0}" --notes-file dist/notas.md dist/Instalar-Folio.zip "dist/Folio-$v.zip" dist/version.json
+          gh release edit "v$v" --draft=false --latest
