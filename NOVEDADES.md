@@ -2,6 +2,12 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.30.0
+
+- Nuevo: Papeles. Haz una foto a un papel con el móvil y sácalo en un PDF limpio: Folio encuentra los bordes, lo pone recto y le quita las sombras.
+- Varias fotos hacen un solo PDF, y se puede buscar dentro.
+- Copia el texto de cualquier cosa que veas en la pantalla: en Capturas, elige un trozo y pégalo como letras.
+
 ## 2.29.0
 
 - Al guardar un Excel ya no se pierden las fotos, las tablas dinámicas, las macros ni los botones. Y si algo no se pudiera conservar, Folio te lo pregunta antes.
