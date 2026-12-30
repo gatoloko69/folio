@@ -20,9 +20,9 @@ export default s => {
   }
   const VELO = { frame: false, titleBarStyle: 'default', titleBarOverlay: false, resizable: false, movable: false, minimizable: false, skipTaskbar: true, alwaysOnTop: true, enableLargerThanScreen: true, hasShadow: false, thickFrame: false, roundedCorners: false, minWidth: 0, minHeight: 0, backgroundColor: '#000000', title: 'Captura' }
   /** Congela la pantalla y pone encima una ventana por monitor para elegir el trozo */
-  async function tomar({ segundos = 0, apartar = false } = {}) {
+  async function tomar({ segundos = 0, apartar = false, texto = false } = {}) {
     if (toma) return false
-    const t = toma = { velos: new Map(), folio: apartar ? BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find(w => w.isVisible()) : null }
+    const t = toma = { texto, velos: new Map(), folio: apartar ? BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find(w => w.isVisible()) : null }
     try {
       if (t.folio) { t.folio.hide(); await espera(350) } if (segundos) await espera(Math.min(10, segundos) * 1000)
       for (const { d, img } of await fotografia()) {
@@ -38,7 +38,7 @@ export default s => {
     const { width: W, height: H } = v.img.getSize(), x = Math.min(W - 1, Math.max(0, Math.round(r.x * W))), y = Math.min(H - 1, Math.max(0, Math.round(r.y * H))), width = Math.max(1, Math.min(W - x, Math.round(r.w * W))), height = Math.max(1, Math.min(H - y, Math.round(r.h * H)))
     const k = 'r' + ++N, escala = W / v.d.bounds.width, a = v.d.workArea, w = Math.min(a.width, Math.max(720, Math.min(Math.round(a.width * 0.86), Math.round(width / escala) + 64))), h = Math.min(a.height, Math.max(460, Math.min(Math.round(a.height * 0.88), Math.round(height / escala) + 190)))
     recortes.set(k, { img: v.img.crop({ x, y, width, height }), escala })
-    const e = s.ventana('editar', [k], { ventana: { width: w, height: h, x: a.x + Math.round((a.width - w) / 2), y: a.y + Math.round((a.height - h) / 2), minWidth: 640, minHeight: 420, maximizable: true, title: 'Captura - Folio' } }); e.on('closed', () => recortes.delete(k)); acaba(); if (!e.isDestroyed()) e.moveTop()
+    const e = s.ventana(toma.texto ? 'texto' : 'editar', [k], { ventana: { width: w, height: h, x: a.x + Math.round((a.width - w) / 2), y: a.y + Math.round((a.height - h) / 2), minWidth: 640, minHeight: 420, maximizable: true, title: 'Captura - Folio' } }); e.on('closed', () => recortes.delete(k)); acaba(); if (!e.isDestroyed()) e.moveTop()
   }
 
   /* ---------- guardar ---------- */
@@ -63,7 +63,8 @@ export default s => {
   const estado = () => { const l = puede ? lee() : null; return { puede, atajo: nuestro(l) ? l.clave || null : null, carpeta: carpeta() } }
   return {
     orden: ({ orden }) => { if (orden === 'recortar') return tomar() },
-    tomar: a => tomar({ segundos: +a?.segundos || 0, apartar: true }),
+    leer: b => s.leerTexto(b),
+    tomar: a => tomar({ segundos: +a?.segundos || 0, texto: !!a?.texto, apartar: true }),
     /* las ventanas de elegir */
     pantalla: k => crudo(velo(k).img),
     asoma: k => { const { w } = velo(k); w.setOpacity(0); w.show() },
@@ -76,6 +77,7 @@ export default s => {
     recorte: k => { const r = recortes.get(k); if (!r) throw s.error('Esa captura ya no está.'); return { ...crudo(r.img), escala: r.escala } },
     /** El portapapeles cambió en Electron 45. Quien no haya vuelto a hacer «npm install» sigue con el de antes */
     async copiar(b) { if (clipboard.writeImage) return clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(b))); await clipboard.write([new ClipboardItem({ 'image/png': new Blob([b], { type: 'image/png' }) })]) },
+    copiarTexto: t => clipboard.writeText(String(t)),
     /** Nunca pisa otra: si el nombre está cogido, añade (2), (3)... */
     async guardar(b) {
       const d = carpeta(), n = nombre()

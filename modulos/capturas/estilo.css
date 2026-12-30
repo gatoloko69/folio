@@ -29,3 +29,5 @@
 .senalar .sno{color:var(--soft);font-size:12.5px}
 @media(max-width:700px){.senalar .sut button{padding:0 9px;gap:5px}}
 .senalar~#toasts{pointer-events:none}.senalar~#toasts button{pointer-events:auto}
+.senalar.leyendo .slt{opacity:.45;pointer-events:none}#modal .stx{width:100%;height:min(300px,34vh);margin-top:12px;padding:12px 14px;resize:none;line-height:1.5;user-select:text}
+@media(max-width:719px){.senalar .slt span{display:none}}

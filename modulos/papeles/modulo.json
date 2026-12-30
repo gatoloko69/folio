@@ -1,0 +1,12 @@
+{
+  "nombre": "Papeles",
+  "descripcion": "Foto de un papel a PDF",
+  "icono": "receipt-text",
+  "color": "#5f7526",
+  "orden": 35,
+  "palabras": "papel papeles escanear escáner foto documento recibo factura ticket justificante sombra enderezar pdf",
+  "avisa": false,
+  "acciones": [
+    { "clave": "fotos", "corto": "Foto a PDF", "titulo": "Pasar la foto de un papel a PDF", "descripcion": "Encuentra los bordes, lo pone recto y quita las sombras.", "palabras": "escanear escáner digitalizar recibo factura ticket justificante móvil imagen jpg" }
+  ]
+}
