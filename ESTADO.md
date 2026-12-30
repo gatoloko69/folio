@@ -79,7 +79,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | Orden | Módulo | Carpeta | Estado |
 |---|---|---|---|
 | 1 | Base | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | Hecha |
-| 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Probada en Windows, salvo con un USB de verdad |
+| 2 | Renacer | `modulos/renacer/` | Primera versión hecha. Probada en Windows, también con un USB |
 | 3 | Pulso | `modulos/pulso/` | Primera versión hecha. Datos comprobados en Windows; falta probar allí la ventana |
 | 4 | Imágenes | `modulos/imagenes/` | Primera versión hecha. Probada en Windows |
 | 5 | Botón derecho | `modulos/derecho/` | Primera versión hecha. Falta probarla en Windows |
