@@ -23,9 +23,9 @@ const mini = (rows, max = 8) => el('div', { className: 'pv' }, el('table', {}, .
 const BLANK = () => ({ id: 'libro', name: 'Hoja', locale: 'esES', styles: {}, sheetOrder: ['h1'], sheets: { h1: { id: 'h1', name: 'Hoja 1', cellData: {}, rowCount: 300, columnCount: 26, defaultRowHeight: 22, defaultColumnWidth: 88 } }, resources: [], custom: { charts: [] } })
 export const newSheet = () => openData(BLANK(), 'Hoja nueva.xlsx', null, false)
 const accent = () => S.theme.accent, isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark'
-export async function openData(data, name, path, dirty, { key, lost } = {}) {
+export async function openData(data, name, path, dirty, { key, lost, kept } = {}) {
   await app.finish()
-  const frame = el('iframe', { src: 'hoja.html', title: name }), t = { kind: 'sheet', name, path, dirty: !!dirty, rev: dirty ? 1 : 0, frame, key: key || crypto.randomUUID(), lost: lost || [], panel: null }; $('#docs').append(frame)
+  const frame = el('iframe', { src: 'hoja.html', title: name }), t = { kind: 'sheet', name, path, dirty: !!dirty, rev: dirty ? 1 : 0, frame, key: key || crypto.randomUUID(), lost: lost || [], macros: !!data.custom?.base?.macros, panel: null }; $('#docs').append(frame)
   await new Promise(ok => { frame.onload = ok }); const w = frame.contentWindow; if (!w.FolioReady) await new Promise(ok => w.addEventListener('folio-ready', ok, { once: true }))
   const prev = S.cur; app.sizeFrame(t); S.tabs.push(t); await app.show(t)
   try {
@@ -35,18 +35,23 @@ export async function openData(data, name, path, dirty, { key, lost } = {}) {
     })); t.ready = true; app.state(t); B.draw(t); setTimeout(() => B.draw(t), 1500); if (t === S.cur) api(t).focus()
   } catch (e) { S.tabs.splice(S.tabs.indexOf(t), 1); frame.remove(); S.cur = null; prev && S.tabs.includes(prev) ? app.show(prev) : app.goHome(); throw usr('No se ha podido mostrar la hoja: ' + e.message) }
   if (t.lost.length && path) toast(`Folio no conserva ${list(t.lost)} de este Excel. El original no se toca: al guardar te propondrá una copia.`, { ms: 8000 })
+  else if (kept?.length) toast(`Este Excel trae ${list(kept)}. Aquí no se ven, pero al guardar siguen en su sitio.`, { ms: 8000 })
   return t
 }
 const list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l.at(-1)
 export async function openFile(f) {
-  const own = /\.(xlsx|xlsm|csv|tsv)$/i.test(f), r = await busy('Abriendo la hoja', async () => own ? engine('sheetOpen', { path: f }) : engine('sheetOpen', { bytes: await call('sheetConvert', f), name: stem(f) + '.xlsx' }))
-  const x = /\.xlsx$/i.test(f); return openData(r.data, x ? base(f) : stem(f) + '.xlsx', x ? f : null, false, { lost: r.lost })
+  const own = /\.(xlsx|xlsm|csv|tsv)$/i.test(f), r = await busy('Abriendo la hoja', async () => own ? engine('sheetOpen', { path: f, keep: true }) : engine('sheetOpen', { keep: true, bytes: await call('sheetConvert', f), name: stem(f) + '.xlsx' }))
+  const x = /\.xls[xm]$/i.test(f); return openData(r.data, x ? base(f) : stem(f) + '.xlsx', x ? f : null, false, { lost: r.lost, kept: r.kept })
 }
 export async function save(t, as) {
   let path = t.path
   if (path && !as && t.lost.length) { const r = await ask('¿Reemplazar el original?', `Este Excel tiene ${list(t.lost)}, y eso se perdería al guardar encima.`, [{ label: 'Cancelar' }, { label: 'Reemplazar', value: 'r', cls: 'red' }, { label: 'Guardar una copia', value: 'c', cls: 'pri' }]); if (!r) return false; if (r === 'c') as = true }
-  if (as || !path) { path = await call('saveAs', { kind: 'xlsx', name: t.path ? t.lost.length ? t.path.replace(/\.[^.]+$/, ' (Folio).xlsx') : t.path : t.name }); if (!path) return false; if (!/\.xlsx$/i.test(path)) path += '.xlsx' }
-  const rev = t.rev; await busy('Guardando', () => engine('sheetSave', { data: api(t).save(), path })); t.path = path; t.name = base(path); t.lost = []; if (t.rev === rev) t.dirty = false; await app.unkeep(t); S.recents = await call('recent', path); app.tabs(); toast('Guardado'); return true
+  if (as || !path) { path = await call('saveAs', { kind: t.macros ? 'xlsm' : 'xlsx', name: t.path ? t.lost.length ? t.path.replace(/\.[^.]+$/, t.macros ? ' (Folio).xlsm' : ' (Folio).xlsx') : t.path : t.name }); if (!path) return false; if (!(t.macros ? /\.xls[xm]$/i : /\.xlsx$/i).test(path)) path += t.macros ? '.xlsm' : '.xlsx' }
+  const rev = t.rev, write = force => busy('Guardando', () => engine('sheetSave', { data: api(t).save(), path, force })), done = await write(false)
+  if (done?.lost) { // no se ha escrito nada todavía
+    const k = done.lost.join() + path, r = t.agreed === k ? 'r' : await ask('Algo se perdería', `Al guardar así se ${done.lost.length > 1 || /s$/.test(done.lost[0]) ? 'perderían' : 'perdería'} ${list(done.lost)}.`, [{ label: 'Cancelar' }, { label: 'Guardar sin eso', value: 'r', cls: 'red' }, ...path === t.path ? [{ label: 'Guardar una copia', value: 'c', cls: 'pri' }] : []]); if (!r) return false; if (r === 'c') return save(t, true); await write(true); t.agreed = k
+  }
+  t.path = path; t.name = base(path); t.lost = []; if (t.rev === rev) t.dirty = false; await app.unkeep(t); S.recents = await call('recent', path); app.tabs(); toast('Guardado'); return true
 }
 export const modes = t => [B.bar(t, [['chart-column', 'Gráfico', 'Dibuja la tabla seleccionada', () => panel('charts', true)], ['table', 'Resumen', 'Agrupa y totaliza una tabla sin fórmulas', pivot], ['brush', 'Limpiar', 'Quita espacios, duplicados y textos que deberían ser números', clean], ['square-function', 'Fórmulas', 'Elige qué quieres calcular y Folio escribe la fórmula', () => panel('formulas')], ['search-check', 'Revisar', 'Busca errores y descuidos', () => panel('review')],
   ['table-properties', 'Cruzar con otra tabla', 'Trae datos de otra tabla cuando coincidan', cross], ['target', 'Buscar objetivo', 'Qué valor hace falta para llegar a un resultado', () => panel('goal')], ['columns-2', 'Comparar con otro Excel', 'Lista los cambios y los marca en color', () => compare()], ['scissors', 'Dividir en varios archivos', 'Un archivo por cliente, por hoja o por número de filas', () => split()], ['combine', 'Unir varios Excel', 'En una sola tabla o con una hoja por archivo', () => join()], ['file-down', 'Guardar como PDF', 'Una hoja o todo el libro', pdf], ['file-text', 'Guardar esta hoja como CSV', 'Solo los datos, sin formato', csv]].map(([i, l, d, run]) => [i, l, d, again(() => run())]))]

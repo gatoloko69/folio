@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.28.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar y Buscar · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.29.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar y Buscar · **Actualizado:** 30 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -29,7 +29,7 @@ Cuatro partes que hablan entre sí:
 | Inicio | `ui/home.js`, `src/thumb.mjs` (miniaturas) | `inicio` |
 | PDF | `ui/editor.js`, `src/convert.mjs` | `pdf-herramientas`, `pdf-imagenes` |
 | Word | `ui/doc.html`, `ui/doc.js`, `ui/doc-pre.js`, `ui/doc.css` | `word-escribir`, `word-foco`, `word-teclas` |
-| Excel | `ui/sheets.js`, `ui/barra.js` (la barra de botones), `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos`, `barra-excel` |
+| Excel | `ui/sheets.js`, `ui/barra.js` (la barra de botones), `ui/hoja.*`, `ui/ops.mjs`, `ui/chart.js`, `ui/formulas-es.js`, `src/xlsx.mjs`, `src/conserva.mjs`, `tools/hoja/`, `assets/hojas/` | `excel-herramientas`, `excel-casos`, `excel-conserva`, `barra-excel` |
 | Plantillas de Word | `ui/templates.js`, `src/template.mjs`, `assets/plantillas/` | `plantillas-y-recetas` |
 | Recetas | `ui/recipes.js` | `plantillas-y-recetas` |
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
@@ -57,6 +57,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Word:** crear, abrir, editar, guardar y pasar a PDF. Plantillas con huecos.
 - **Barra de Excel:** una sola fila. Lo de cada día a la vista, «Herramientas» con las de Folio y «Más» con las 55 del motor. Lo que no cabe se esconde solo, pero sigue en esos menús. Las órdenes se piden a Univer por su nombre (`tool`, en `ui/hoja.js`): si una versión nueva trae otra herramienta, `barra-excel` avisa.
 - **Excel:** fórmulas en español, filtros, formatos, gráficos, resumen, limpiar, cruzar, comparar, unir, dividir, revisar, buscar objetivo, fórmulas explicadas, PDF y CSV. Tres plantillas.
+- **Excel sin pérdidas:** si el archivo trae algo que Folio no maneja (fotos, tablas dinámicas, macros, botones, segmentaciones, protección…), al abrirlo se guarda una copia en `originales`, y al guardar se escribe sobre ella: solo se cambian las celdas y lo que se haya tocado (`graft`, en `src/conserva.mjs`). Cada fila y columna lleva una marca con su sitio de origen, así fotos, gráficos y tablas se mueven con ellas. Si algo no se puede conservar, `sheetSave` no escribe y devuelve la lista, y Folio pregunta. Las macros solo caben en `.xlsm` y nunca se ejecutan.
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
@@ -65,7 +66,8 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 
 ## Qué falta o falla
 
-- Un Excel con imágenes, tablas dinámicas o macros las pierde al guardarlo. Folio avisa y propone una copia.
+- Las fotos, las tablas dinámicas, los botones y algunos gráficos de un Excel se conservan al guardar, pero dentro de Folio no se ven. Una tabla dinámica se pone al día cuando se abre en Excel, no en Folio.
+- Lo que guarda Folio se ha comprobado con el validador de Microsoft y con LibreOffice, no con un Excel de verdad.
 - La conversión de `.xls` y `.ods` necesita Excel o LibreOffice instalado y no está probada.
 - Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
 - Si cambias el color del tema con un Excel abierto, la barra de esa hoja conserva el color anterior hasta reabrirla.
