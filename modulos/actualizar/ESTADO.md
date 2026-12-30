@@ -25,4 +25,4 @@ Que una persona que no programa instale Folio desde GitHub con doble clic, y que
 
 ## Qué falta
 
-- Verlo en un portátil de verdad, con los avisos de Windows al descargar.
+- Verlo en un portátil de verdad, con los avisos de Windows al descargar. En el Windows de GitHub todo sale bien, pero ahí esos avisos no aparecen.
