@@ -1,0 +1,22 @@
+# Instala, actualiza, estropea y desinstala Folio en un Windows de verdad
+name: Probar en Windows
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['modulos/actualizar/**', 'tools/instalador/**', 'tools/publicar.mjs', 'test/windows.mjs', '.github/workflows/probar-windows.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node test/windows.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: C:\fotos }

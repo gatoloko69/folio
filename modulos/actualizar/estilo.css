@@ -1,0 +1,11 @@
+.mod-actualizar .apa{max-width:680px;margin:0 auto;padding:30px 32px}
+.mod-actualizar h1{font-size:25px;line-height:1.15;letter-spacing:-.02em;margin:0;font-weight:680;text-wrap:balance}
+.mod-actualizar h2{font-size:15px;margin:0 0 8px;font-weight:650}
+.mod-actualizar .asu{margin:8px 0 0;color:var(--soft);max-width:56ch}
+.mod-actualizar .abo{margin:20px 0 4px}
+.mod-actualizar .aba{display:flex;align-items:center;gap:14px;margin:20px 0 4px}
+.mod-actualizar progress{flex:1;appearance:none;height:8px;border:0;border-radius:8px;overflow:hidden;background:var(--fill)}
+.mod-actualizar progress::-webkit-progress-bar{background:var(--fill)}.mod-actualizar progress::-webkit-progress-value{background:var(--act);border-radius:8px;transition:width .2s}
+.mod-actualizar .ama{display:flex;gap:11px;align-items:center;margin:16px 0 0;padding:12px 15px;border-radius:calc(12px*var(--r));background:var(--tint)}.mod-actualizar .ama .ic{flex:none;width:20px;height:20px;color:var(--tint-ink)}
+.mod-actualizar .ano{margin-top:22px}.mod-actualizar ul{margin:0;padding-left:19px;display:grid;gap:5px}
+.mod-actualizar .aav{display:flex;align-items:center;gap:20px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}.mod-actualizar .aav span{flex:1}.mod-actualizar .aav b{display:block;font-weight:630}.mod-actualizar .aav small{display:block;color:var(--soft);font-size:12.5px;margin-top:2px}
