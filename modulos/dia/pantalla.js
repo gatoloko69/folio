@@ -1,5 +1,6 @@
 /* Mi día: hoy, mes, semana, listas y hábitos. Las cuentas con fechas están en logica.js */
 import * as L from './logica.js'
+import { panelMovil } from './conecta.js'
 const { TIPOS, DIAS, MESES, suma, semanal, lunes, cae, hecha, delDia, corta, minutos } = L, PARTE = { m: ['sunrise', 'Mañana'], t: ['sun', 'Tarde'], n: ['moon', 'Noche'] }, may = t => t[0].toUpperCase() + t.slice(1)
 const ICONOS = ['repeat', 'dumbbell', 'footprints', 'book-open', 'languages', 'glass-water', 'piggy-bank', 'bed', 'heart', 'music', 'brush'], DUDA = 'folio/dia'
 const DICHO = { null: 'Sin aviso', 0: 'A la hora', 10: '10 minutos antes', 30: 'Media hora antes', 60: 'Una hora antes', 120: 'Dos horas antes', 1440: 'Un día antes' }
@@ -162,10 +163,11 @@ export async function abrir(f) {
     const [a, b] = L.frase(D, hoy, L.horaDe()), c2 = [visible('calendario') && chico(), visible('cuenta') && cuentaAtras()].filter(Boolean), c3 = [visible('habitos') && habitosHoy(), visible('listas') && D.listas[0] && unaLista(D.listas[0], true)].filter(Boolean), fe = D.ajustes.festivos && L.festivo(hoy)
     return el('div', { className: 'vis' }, el('div', { className: 'top' }, el('div', { className: 'frase' }, el('h1', {}, a + ' ', el('em', { textContent: b })), el('p', { className: 'sub', textContent: may(L.largo(hoy)) + (fe ? `. Festivo: ${fe}` : '') })), cajaApunta()), el('div', { className: `tres n${1 + !!c2.length + !!c3.length}` }, el('section', { className: 'panel' }, cab('Hoy', cuenta(hoy)), ...lista(hoy), acerca()), ...[c2, c3].filter(x => x.length).map(x => el('div', { className: 'col' }, ...x))))
   }
+  const movil = panelMovil(f, bien)
   function ajustes() {
     const av = elige(L.AVISOS.map(a => [a, DICHO[a]]), D.ajustes.aviso), ch = (t, si, nota) => { const i = el('input', { type: 'checkbox', checked: si }); return [i, el('label', { className: 'chk' }, i, el('span', {}, t, nota ? el('small', { textContent: nota }) : null))] }
     const ps = Object.entries(L.PARTES).map(([k, n]) => [k, ...ch(n, visible(k))]), [fe, feL] = ch('Marcar los festivos de toda España', D.ajustes.festivos, 'Los de tu comunidad y tu pueblo no salen: apúntalos tú.'), [fo, foL] = ch('Avisar también con Folio cerrado', fondo.si, fondo.puede ? 'Crea en Windows una tarea programada que abre solo el aviso a su hora. Al quitarlo, se borra. El portátil tiene que estar encendido.' : 'Solo funciona en Windows.'); fo.disabled = !fondo.puede
-    modal({ title: 'Ajustes de Mi día', width: 500, body: el('div', { className: 'dia-ficha' }, el('h3', { textContent: 'Qué se ve en Hoy' }), ...ps.map(x => x[2]), el('h3', { textContent: 'Avisos' }), campo('En las citas con hora', av), foL, el('h3', { textContent: 'Calendario' }), feL), buttons: [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: bien(async c => { c(); if (fo.checked !== fondo.si) fondo = await f.busy(fo.checked ? 'Activando los avisos…' : 'Quitando los avisos…', () => sistema('fondo', fo.checked)); await cambia(x => { Object.assign(x.ajustes, { aviso: av.value === 'null' ? null : +av.value, festivos: fe.checked, ocultas: ps.filter(p => !p[1].checked).map(p => p[0]) }) }) }) }] })
+    modal({ title: 'Ajustes de Mi día', width: 500, body: el('div', { className: 'dia-ficha' }, el('h3', { textContent: 'Qué se ve en Hoy' }), ...ps.map(x => x[2]), el('h3', { textContent: 'Avisos' }), campo('En las citas con hora', av), foL, el('h3', { textContent: 'Calendario' }), feL, el('h3', { textContent: 'En el móvil' }), movil.linea()), buttons: [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: bien(async c => { c(); if (fo.checked !== fondo.si) fondo = await f.busy(fo.checked ? 'Activando los avisos…' : 'Quitando los avisos…', () => sistema('fondo', fo.checked)); await cambia(x => { Object.assign(x.ajustes, { aviso: av.value === 'null' ? null : +av.value, festivos: fe.checked, ocultas: ps.filter(p => !p[1].checked).map(p => p[0]) }) }) }) }] })
   }
   const V = { hoy: ['sun', 'Hoy', verHoy], mes: ['calendar-days', 'Mes', verMes], semana: ['calendar-range', 'Semana', verSemana], listas: ['list-checks', 'Listas', verListas], habitos: ['repeat', 'Hábitos', verHabitos] }
   let antes = ''
@@ -177,6 +179,6 @@ export async function abrir(f) {
   }
   const mira = new ResizeObserver(() => { if (vista === 'mes') recorta() }); mira.observe(caja)
   const reloj = setInterval(() => { const d = L.diaDe(); if (d !== hoy) { if (sel === hoy) sel = d; hoy = d } if (caja.hidden || caja.contains(document.activeElement) && document.activeElement.matches('input')) return; if (!document.querySelector('.dlg')) pinta() }, 60000)
-  f.al('cambio', d => { D = d; pinta() }); pinta()
-  return { accion: k => { if (V[k]) ve(k, k === 'mes' || k === 'semana' ? hoy : null); else if (k === 'apuntar') { foco = 'apunta'; ve('hoy') } }, volver: () => { if (L.diaDe() !== hoy) { if (sel === hoy) sel = L.diaDe(); hoy = L.diaDe() } pinta() }, cerrar: async () => { clearInterval(reloj); mira.disconnect(); await turno.catch(() => {}) } }
+  f.al('cambio', d => { D = d; if (caja.contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value) foco = document.activeElement.closest('[data-foco]')?.dataset.foco || null; pinta() }); pinta()
+  return { accion: k => { if (V[k]) ve(k, k === 'mes' || k === 'semana' ? hoy : null); else if (k === 'apuntar') { foco = 'apunta'; ve('hoy') } }, volver: () => { if (L.diaDe() !== hoy) { if (sel === hoy) sel = L.diaDe(); hoy = L.diaDe() } pinta() }, cerrar: async () => { clearInterval(reloj); mira.disconnect(); movil.cerrar(); await turno.catch(() => {}) } }
 }

@@ -1,6 +1,6 @@
 # Mi día
 
-Citas, tareas, hábitos, listas y cuentas atrás. Sin internet: todo se queda en el ordenador.
+Citas, tareas, hábitos, listas y cuentas atrás. Todo se queda en el ordenador, salvo que el usuario conecte su móvil: entonces viaja cerrado con llave por su propio buzón.
 
 ## Qué funciona
 
@@ -11,6 +11,7 @@ Citas, tareas, hábitos, listas y cuentas atrás. Sin internet: todo se queda en
 - **Listas, hábitos y cuenta atrás:** «A hoy» pasa algo de una lista a su día. De los hábitos se ven las últimas 12 semanas.
 - **Avisos:** una ventana abajo a la derecha, con Hecho, En 10 minutos y En 1 hora. Con Folio cerrado funcionan si se activan en Ajustes.
 - **Esconder partes:** en Ajustes.
+- **En el móvil:** «Conectar mi móvil», en Ajustes. Viene apagado. La página y el buzón están en `movil/`, con su `ESTADO.md`.
 
 ## Archivos
 
@@ -21,7 +22,11 @@ Citas, tareas, hábitos, listas y cuentas atrás. Sin internet: todo se queda en
 | `tarea.mjs` | La tarea programada de Windows |
 | `pantalla.js`, `estilo.css` | Lo que se ve |
 | `mini.js` | La ventana de avisos |
-| `prueba.mjs` | La prueba de siempre |
+| `junta.js` | Juntar lo cambiado en el ordenador y en el móvil, y cerrarlo con la llave. Lo usan los dos |
+| `charla.js` | «¿Qué me falta?», el resumen y entender lo que se dice. Lo usa el móvil. Son reglas, sin IA |
+| `movil.mjs` | La parte de Folio que habla con el buzón |
+| `conecta.js`, `qr.js` | La ventana «Conectar mi móvil» y su código |
+| `prueba.mjs` | La prueba de siempre, con un buzón de mentira |
 | `windows.mjs` | La tarea de Windows de verdad. La lanza GitHub (`.github/workflows/probar-dia.yml`) |
 
 Fuera de la carpeta: el tema «Azul noche», en `ui/theme.js`.
@@ -29,6 +34,8 @@ Fuera de la carpeta: el tema «Azul noche», en `ui/theme.js`.
 ## Cuidado con
 
 - **Datos:** `datos.json`, con una copia por día (las 10 últimas). Si se estropea, se aparta como `danado-…` y se vuelve a la última copia. `rev` evita que la pantalla y un aviso se pisen.
+- **El móvil:** `movil.json` guarda la llave, protegida por Windows, y lo último que tenían igual los dos (`base`). Sin `base` no se borra nada: se suma. Si se recuperan los datos de una copia, `sinBase()` lo olvida para no borrar lo del móvil. Lo que se añada a los datos hay que ponerlo también en `junta.js`.
+- **La conexión** sale solo de `movil.mjs`, solo al buzón del usuario. La pantalla sigue sin poder conectarse a nada.
 - **La tarea de Windows** lleva solo fechas y la ruta de Folio, nunca lo que ha escrito el usuario. Es una sola, «Folio - Avisos de Mi dia», con los 40 avisos siguientes. Se pone al día con cada cambio.
 - **Clases:** `ui/style.css` ya usa nombres cortos como `.fr` o `.sh`. Dos chocaron aquí.
 - **`el()` no admite variables de CSS** en `style`: las ignora sin avisar.
@@ -38,5 +45,5 @@ Fuera de la carpeta: el tema «Azul noche», en `ui/theme.js`.
 
 - Probar las pantallas en Windows.
 - Festivos de cada comunidad: ahora se apuntan a mano.
-- Verlo en el móvil: no, porque Folio va sin internet.
+- Conectar una IA, opcional y de cada uno. Ahora no hay ninguna.
 - Un resumen del mes y del año, cuando haya datos. Ver el Excel «Mi dinero» como un panel va aparte.

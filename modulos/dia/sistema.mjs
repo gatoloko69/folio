@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { limpia, VACIO, frase, diaDe, horaDe, avisos, hecha, momento, cae } from './logica.js'
 import { guion, quitar, lanza, suelta } from './tarea.mjs'
+import conMovil from './movil.mjs'
 const DIA = 864e5
 export default s => {
   const { app, screen, powerMonitor } = s.electron, puede = s.windows || !!process.env.FOLIO_TAREAS
@@ -12,13 +13,15 @@ export default s => {
     if (D) return D; let texto; try { texto = fs.readFileSync(f('datos.json'), 'utf8') } catch (e) { if (e.code !== 'ENOENT') throw s.error('No se pueden leer los datos de Mi día. Cierra Folio y vuelve a abrirlo.'); if (!copias().length) return D = VACIO() }
     try { const x = JSON.parse(texto); if (!Array.isArray(x.cosas)) throw 0; return D = limpia(x) } catch {}
     if (texto !== undefined) fs.copyFileSync(f('datos.json'), f(`danado-${Date.now()}.json`))
-    for (const n of copias().reverse()) try { const x = JSON.parse(fs.readFileSync(f(n), 'utf8')); if (Array.isArray(x.cosas)) { D = limpia(x); try { s.guardar('datos', D) } catch {} D.recuperado = n.slice(6, 16); return D } } catch {}
-    D = VACIO(); try { s.guardar('datos', D) } catch {} D.recuperado = 'nada'; return D
+    for (const n of copias().reverse()) try { const x = JSON.parse(fs.readFileSync(f(n), 'utf8')); if (Array.isArray(x.cosas)) { D = limpia(x); try { s.guardar('datos', D) } catch {} D.recuperado = n.slice(6, 16); movil.sinBase(); return D } } catch {}
+    D = VACIO(); try { s.guardar('datos', D) } catch {} D.recuperado = 'nada'; movil.sinBase(); return D
   }
   function escribe(n) {
     const hoy = f(`copia-${diaDe()}.json`); if (!fs.existsSync(hoy) && fs.existsSync(f('datos.json')) && !D?.recuperado) { fs.copyFileSync(f('datos.json'), hoy); for (const x of copias().slice(0, -10)) fs.rmSync(f(x), { force: true }) }
-    const x = limpia(n); x.rev = (datos().rev || 0) + 1; try { s.guardar('datos', x) } catch (e) { throw s.error(e.code === 'ENOSPC' ? 'No queda sitio en el disco. Lo último no se ha guardado.' : 'No se ha podido guardar. Lo último no se ha apuntado.') } D = x; programa(); return D
+    const x = limpia(n); x.rev = (datos().rev || 0) + 1; try { s.guardar('datos', x) } catch (e) { throw s.error(e.code === 'ENOSPC' ? 'No queda sitio en el disco. Lo último no se ha guardado.' : 'No se ha podido guardar. Lo último no se ha apuntado.') } D = x; programa(); movil.cambio(); return D
   }
+
+  const movil = conMovil(s, { datos, escribe: n => { escribe(n); s.avisar('cambio', D) } })
 
   /* ---------- avisos ---------- */
   let vistos = s.leer('vistos', {}), luego = s.leer('luego', []), reloj = null, ventana = null, cola = []
@@ -56,7 +59,7 @@ export default s => {
   app.on('before-quit', () => { if (!espera) return; clearTimeout(espera); espera = null; const p = plan(); if (p.firma !== fondo.puesto) { suelta(p.guion); try { s.guardar('fondo', { ...fondo, puesto: '' }) } catch {} } }) // sin apuntar como puesto: al abrir otra vez se repasa
 
   return {
-    arrancar: () => { powerMonitor?.on?.('resume', () => setTimeout(mira, 2000)); mira(); programa() },
+    arrancar: () => { powerMonitor?.on?.('resume', () => setTimeout(() => { mira(); movil.pronto() }, 2000)); mira(); programa(); movil.arranca() },
     /** Lo abre la tarea de Windows. Si no hay nada que enseñar, se va sin hacer ruido */
     orden: async () => { mira(); if (puede && fondo.si) await pasa().catch(() => {}); if (!ventana && !s.electron.BrowserWindow.getAllWindows().length) app.quit() },
     aviso: () => { const d = datos(); return d.cosas.length ? frase(d, diaDe(), horaDe())[0] : '' },
@@ -68,6 +71,8 @@ export default s => {
       if (si) { const p = plan(); try { await lanza(p.guion) } catch { throw s.error('Windows no ha dejado activar los avisos con Folio cerrado.') } fondo = { si: true, puesto: p.firma } } else { try { await lanza(quitar()) } catch { throw s.error('Windows no ha dejado quitar los avisos. Prueba otra vez.') } fondo = { si: false, puesto: '' } }
       s.guardar('fondo', fondo); return { puede, si: fondo.si }
     }),
+    /* el móvil */
+    movil: movil.estado, conecta: movil.conecta, codigo: movil.codigo, desconecta: movil.desconecta, alDia: movil.alDia, colores: movil.colores,
     /* la ventana de avisos */
     avisos: () => cola, alto: n => coloca(Math.max(80, Math.min(900, +n || 0))),
     visto: ({ clave }) => quitaDe(clave),

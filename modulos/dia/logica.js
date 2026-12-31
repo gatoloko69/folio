@@ -122,7 +122,7 @@ export function entender(texto, hoy, avisoDe = 60) {
 }
 
 /* ---------- datos ---------- */
-export const VACIO = () => ({ v: 1, rev: 0, cosas: [], listas: [{ id: 'compra', n: 'Lista de la compra' }, { id: 'pendiente', n: 'Para cuando pueda' }], habitos: [], cuentas: [], ajustes: { aviso: 60, festivos: true, ocultas: [], tapa: false } })
+export const VACIO = () => ({ v: 1, rev: 0, cosas: [], listas: [{ id: 'compra', n: 'Lista de la compra' }, { id: 'pendiente', n: 'Para cuando pueda' }], habitos: [], cuentas: [], ajustes: { aviso: 60, festivos: true, ocultas: [], tapa: false, resumen: '08:30', falta: '' } })
 export const PARTES = { calendario: 'Calendario', habitos: 'Hábitos', cuenta: 'Cuenta atrás', listas: 'Listas' }, AVISOS = [null, 0, 10, 30, 60, 120, 1440]
 export const nuevoId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)
 /** Deja pasar solo lo que tiene sentido. Lo que venga de más, fuera */
@@ -139,5 +139,5 @@ export function limpia(x) {
   })
   const habitos = li(x.habitos, 30).map(h => ({ id: id(h.id), n: tx(h.n, 60) || 'Hábito', i: /^[a-z0-9-]{1,30}$/.test(h.i || '') ? h.i : 'repeat', meta: Number.isInteger(h.meta) ? Math.max(1, Math.min(7, h.meta)) : 3, dias: Object.fromEntries(Object.keys(h.dias || {}).filter(esDia).map(d => [d, 1])) }))
   const cuentas = li(x.cuentas, 40).filter(c => esDia(c.d)).map(c => ({ id: id(c.id), n: tx(c.n, 80) || 'Algo bueno', d: c.d, de: esDia(c.de) && c.de < c.d ? c.de : suma(c.d, -1), pasos: li(c.pasos, 60).filter(p => tx(p.t, 120).trim()).map(p => ({ t: tx(p.t, 120).trim(), ok: !!p.ok })) }))
-  const A = x.ajustes || {}; return { v: 1, rev: Number.isInteger(x.rev) ? x.rev : 0, cosas, listas, habitos, cuentas, ajustes: { aviso: AVISOS.includes(A.aviso) ? A.aviso : 60, festivos: A.festivos !== false, ocultas: (Array.isArray(A.ocultas) ? A.ocultas : []).filter(k => Object.hasOwn(PARTES, k)), tapa: !!A.tapa } }
+  const A = x.ajustes || {}; return { v: 1, rev: Number.isInteger(x.rev) ? x.rev : 0, cosas, listas, habitos, cuentas, ajustes: { aviso: AVISOS.includes(A.aviso) ? A.aviso : 60, festivos: A.festivos !== false, ocultas: (Array.isArray(A.ocultas) ? A.ocultas : []).filter(k => Object.hasOwn(PARTES, k)), tapa: !!A.tapa, resumen: A.resumen === '' || esHora(A.resumen) ? A.resumen : '08:30', falta: esHora(A.falta) ? A.falta : '' } }
 }
