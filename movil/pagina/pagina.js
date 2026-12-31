@@ -104,7 +104,7 @@ function verFalta() {
 const detalle = r => [may(L.largo(r.d, hoy)) + (r.z ? ' al ' + L.largo(r.z, hoy) : '') + (r.h ? `, ${r.f ? 'de' : 'a las'} ${corta(r.h)}${r.f ? ' a ' + corta(r.f) : ''}` : ''), L.repite(r), L.dichoAviso(r.a, r.h)].filter(Boolean).join('. ') + '.'
 async function apunta(r, t) { const c = { ...L.alcanza(r), id: L.nuevoId(), hecho: [] }, fn = await cambia(x => x.cosas.push(c)); di(yo(t), () => { const o = buscar(c); return o ? el_(`Apuntado: ${o.t}`, detalle(o), bts(deshacer(fn), boton('Cambiar', () => ficha(o, o.d)))) : el_('Borrado') }) }
 async function responde(t) {
-  let r = C.entiende(t, D, hoy, L.horaDe(), true); if (r.tipo === 'nada') return; if (vista === 'notas' && r.tipo === 'apunta') r = { tipo: 'nota', t: may(t) }
+  let r = C.entiende(t, D, hoy, L.horaDe()); if (r.tipo === 'nada') return; if (vista === 'notas' && r.tipo === 'apunta') r = { tipo: 'nota', t: may(t) }
   if (r.tipo === 'falta') return di(yo(t), verFalta); if (r.tipo === 'recuerda') return recordar(t, r.d, r.h)
   if (r.tipo === 'dia') return di(yo(t), () => { const l = delDia(D, r.d); return el_(l.length ? `${may(L.cerca(r.d, hoy))} tienes ${l.length === 1 ? 'una cosa' : l.length + ' cosas'}:` : `${may(L.cerca(r.d, hoy))} no tienes nada apuntado.`, '', ...l.map(c => fila(c, r.d))) })
   if (r.tipo === 'verlista') return verNota(r.l)
