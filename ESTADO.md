@@ -102,6 +102,7 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 10 | Foto a PDF (dentro de PDF) | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
 | 11 | Mi día | `modulos/dia/` | Primera versión hecha. Falta probar las pantallas en Windows |
 | 12 | Ayuda | `modulos/guia/`, `tools/videos/` | Primera versión hecha, con 20 vídeos. Falta probarla en Windows |
+| 13 | Mi día en el móvil | `movil/` (no va en lo que se publica) | Solo una prueba de avisos. Falta hacerla en un Android de verdad |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
