@@ -2,6 +2,14 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.47.0
+
+- Mi día: hábitos con cantidad, como vasos de agua, páginas o pasos. Pones cuánto quieres al día y lo vas sumando con un botón.
+- Mi día: un círculo dice cuánto llevas del día, y debajo ves cómo va la semana.
+- Mi día: marca con la estrella hasta tres cosas importantes y se quedan arriba.
+- Mi día: «Mi año» enseña un cuadro por cada día y todo lo que has sumado.
+- Todo eso está también en el móvil. Allí puedes decir «he bebido 2 vasos de agua». Actualiza Folio en todos tus ordenadores para que se vea igual en todos.
+
 ## 2.46.0
 
 - El tema de Mi día en el móvil se puede cambiar desde el propio móvil, con los mismos temas y colores que Folio.

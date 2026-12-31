@@ -9,14 +9,24 @@ const es = (a, b) => fijo(a) === fijo(b), POR = ['cosas', 'listas', 'habitos', '
 export const igual = (a, b) => { const o = s => ({ ...s, D: { ...s.D, rev: 0, ...Object.fromEntries(POR.map(k => [k, [...s.D[k]].sort((x, y) => x.id < y.id ? -1 : 1)])) }, luego: [...s.luego || []].sort((x, y) => x.clave < y.clave ? -1 : 1) }); return es(o(a), o(b)) }
 /** De un conjunto de días cuentan los que cada lado ha puesto o quitado */
 const dias = (b = [], m = [], s = []) => [...new Set([...b, ...m, ...s])].filter(d => { const B = b.includes(d), M = m.includes(d), S = s.includes(d); return M === B ? S : M }).sort()
+/** Lo sumado en cada lado se suma: un vaso aquí y otro allí son dos. Sin base no se sabe si es el mismo, y se queda el mayor */
+const cantidades = (b, m = {}, s = {}) => { const o = {}; for (const d of Object.keys({ ...m, ...s })) { const M = m[d] || 0, S = s[d] || 0, n = b ? M + S - (b[d] || 0) : Math.max(M, S); if (n > 0) o[d] = Math.round(n * 100) / 100 } return o }
+/** Un Folio o un móvil de antes de la 2.47 quita sin querer lo que no conoce: se le vuelve a poner lo que había */
+function completa(s, b) {
+  if (!s.viejo || !b) return s; const H = id(b.D.habitos), C = id(b.D.cosas), A = b.D.ajustes.ocultas.filter(k => ['avance', 'ano'].includes(k))
+  return { ...s, D: { ...s.D, ajustes: { ...s.D.ajustes, ocultas: [...s.D.ajustes.ocultas, ...A] }, cosas: s.D.cosas.map(c => C.get(c.id)?.im ? { ...c, im: C.get(c.id).im } : c), habitos: s.D.habitos.map(h => { const x = H.get(h.id); return x?.pide ? { ...h, pide: x.pide, cant: Object.fromEntries(Object.entries(x.cant).filter(([d]) => h.dias[d] || !x.dias[d])) } : h }) } }
+}
 /** Un objeto campo a campo: gana quien lo ha cambiado. Si han sido los dos, «mio», que es el último en llegar */
 function campos(b, m, s) {
   const o = {}; for (const k of new Set([...Object.keys(b || {}), ...Object.keys(m), ...Object.keys(s)])) {
     if (k === 'hecho' || k === 'salta') o[k] = dias(b?.[k], m[k], s[k]); else if (k === 'dias' && m.meta) o[k] = Object.fromEntries(dias(...[b, m, s].map(x => Object.keys(x?.dias || {}))).map(d => [d, 1]))
+    else if (k === 'cant') o[k] = cantidades(b?.cant, m.cant, s.cant)
     else if (k === 'pasos') { const P = x => new Map((x?.pasos || []).map(p => [p.t, p.ok])), B = P(b), M = P(m), S = P(s); o[k] = es(m.pasos, b?.pasos) ? s.pasos : [...M].filter(([t]) => S.has(t) || !B.has(t)).map(([t, ok]) => ({ t, ok: ok === B.get(t) && S.has(t) ? S.get(t) : ok })).concat([...S].filter(([t]) => !M.has(t) && !B.has(t)).map(([t, ok]) => ({ t, ok }))) }
     else o[k] = es(m[k], b?.[k]) ? s[k] : m[k]
     if (o[k] === undefined) delete o[k]
-  } return o
+  }
+  if (o.pide && b) for (const d of Object.keys({ ...m.cant, ...s.cant })) { const B = b.cant?.[d], n = o.cant[d] || 0; if (m.cant?.[d] !== B && s.cant?.[d] !== B) if (n >= o.pide.n) o.dias[d] = 1; else delete o.dias[d] }
+  if (o.pide) o.cant ||= {}; else delete o.cant; return o
 }
 /** Tres montones: «base» es lo último que los dos tenían igual. Lo borrado en un lado se borra, salvo que el otro lo haya cambiado mientras. Sin base, se queda todo */
 function monton(b, m, s) {
@@ -27,7 +37,7 @@ function monton(b, m, s) {
 const vistas = (b, m, s) => !s ? m : !m ? s : Object.fromEntries(['f', 'm', 'mias'].map(k => [k, es(m[k], b?.[k]) ? s[k] : m[k]]))
 /** Un estado es { D: los datos, vista: { f: el tema de Folio, m: el del móvil si va aparte, mias: los guardados por el usuario }, tema: los colores que mandaba Folio antes de la 2.46, luego: avisos pospuestos } */
 export function junta(base, mio, suyo, ahora = Date.now()) {
-  const b = base || { D: { ajustes: mio.D.ajustes } }, D = { v: 1, rev: mio.D.rev || 0, ajustes: campos(b.D.ajustes, mio.D.ajustes, suyo.D.ajustes) }; for (const k of POR) D[k] = monton(b.D[k], mio.D[k], suyo.D[k])
+  suyo = completa(suyo, base || mio); const b = base || { D: { ajustes: mio.D.ajustes } }, D = { v: 2, rev: mio.D.rev || 0, ajustes: campos(b.D.ajustes, mio.D.ajustes, suyo.D.ajustes) }; for (const k of POR) D[k] = monton(b.D[k], mio.D[k], suyo.D[k])
   const l = x => (x || []).map(a => ({ ...a, id: a.clave, de: a.id })), luego = monton(l(b.luego), l(mio.luego), l(suyo.luego)).map(({ de, ...a }) => ({ ...a, id: de }))
   return estado({ D, tema: es(mio.tema, b.tema) ? suyo.tema : mio.tema, vista: vistas(b.vista, mio.vista, suyo.vista), luego }, ahora)
 }
@@ -62,7 +72,7 @@ export async function llaves(llave) {
 }
 const pasa = async (b, t) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(t)).arrayBuffer()), AAD = txt('folio-mi-dia-1')
 export async function cierra(k, S) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: AAD }, k, await pasa(txt(JSON.stringify(S)), new CompressionStream('gzip')))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return a64(o) }
-export async function abre(k, t) { const b = de64(t); return estado(JSON.parse(new TextDecoder().decode(await pasa(await sub.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: AAD }, k, b.subarray(12)), new DecompressionStream('gzip'))))) }
+export async function abre(k, t) { const b = de64(t), x = JSON.parse(new TextDecoder().decode(await pasa(await sub.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: AAD }, k, b.subarray(12)), new DecompressionStream('gzip')))); return { ...estado(x), ...(x.D?.v >= 2 ? {} : { viejo: true }) } }
 
 /* ---------- hablar con el buzón ---------- */
 export const fallo = (m, tipo) => Object.assign(new Error(m), { tipo })

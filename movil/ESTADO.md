@@ -5,6 +5,7 @@ La página que se instala en el móvil y el buzón por el que se habla con Folio
 ## Qué funciona
 
 - **Hoy, Mes, Compra y Hábitos**, con el tema de Folio o uno propio, que se elige en Ajustes, Aspecto. Sin cobertura también: se pone al día al volver.
+- **Cantidades, lo importante, lo que llevas del día y «Mi año»** (desde Hábitos). «He bebido 2 vasos de agua» lo suma.
 - **Hablarle o escribirle:** apuntar, marcar, la compra, «¿Qué me falta?» y que lo recuerde. Son reglas, sin IA.
 - **Avisos** de las citas, resumen de la mañana y repaso de la tarde, con botones. Salen del buzón, con el ordenador apagado.
 

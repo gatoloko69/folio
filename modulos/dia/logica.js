@@ -59,6 +59,36 @@ export function frase(D, hoy, hora) {
 export const enSemana = (h, lun) => { let n = 0; for (let i = 0; i < 7; i++) if (h.dias[suma(lun, i)]) n++; return n }
 /** Semanas seguidas cumplidas. La de ahora solo suma si ya está cumplida */
 export function racha(h, hoy) { let l = lunes(hoy), n = enSemana(h, l) >= h.meta ? 1 : 0; for (l = suma(l, -7); enSemana(h, l) >= h.meta; l = suma(l, -7)) n++; return n }
+/* Un hábito con cantidad: «pide» es { n: cuánto al día, u: de qué, p: lo que suma cada toque } y «cant» lo que se lleva cada día. «dias» sigue siendo los días cumplidos, así que lo demás no cambia */
+const dosD = n => Math.round(n * 100) / 100
+export const IDEAS = [['Beber agua', 'glass-water', 7, 8, 'vasos', 1], ['Leer', 'book-open', 5, 15, 'páginas', 5], ['Andar', 'footprints', 5, 8000, 'pasos', 1000], ['Dormir', 'bed', 7, 8, 'horas', 1], ['Estudiar', 'languages', 5, 60, 'minutos', 15]]
+export const cifra = n => dosD(n).toLocaleString('es-ES', { useGrouping: 'always' })
+export const lleva = (h, d) => h.cant?.[d] ?? (h.pide && h.dias[d] ? h.pide.n : 0)
+export const vaPor = (h, d) => `${cifra(lleva(h, d))} de ${cifra(h.pide.n)} ${h.pide.u}`.trim()
+/** Deja un día en esa cantidad, y lo da por cumplido si llega */
+export function pon(h, d, n) { n = Math.min(1e6, Math.max(0, dosD(n))); h.cant ||= {}; if (n) h.cant[d] = n; else delete h.cant[d]; if (n >= h.pide.n) h.dias[d] = 1; else delete h.dias[d] }
+/** Marca o desmarca un día entero */
+export function marcaDia(h, d) { const si = h.dias[d]; if (h.pide) return pon(h, d, si ? 0 : h.pide.n); if (si) delete h.dias[d]; else h.dias[d] = 1 }
+
+/* ---------- lo que llevas del día y del año ---------- */
+/** Los hábitos que cuentan un día: los cumplidos y los que aún hacían falta esa semana. Antes de estrenarlo no cuenta */
+const cuentan = (D, d) => { const lun = lunes(d); return D.habitos.filter(h => { if (h.dias[d]) return true; let n = 0; for (let x = lun; x < d; x = suma(x, 1)) if (h.dias[x]) n++; return n < h.meta }) }
+export function avance(D, d, hoy) {
+  const l = delDia(D, d), hab = cuentan(D, d).filter(h => d === hoy || [...Object.keys(h.dias), ...Object.keys(h.cant || {})].some(x => x <= d)), n = l.length + hab.length
+  const va = l.filter(c => hecha(c, d)).length + hab.reduce((a, h) => a + (h.dias[d] ? 1 : h.pide ? Math.min(1, lleva(h, d) / h.pide.n) : 0), 0); return { n, por: n ? va >= n ? 100 : Math.min(99, Math.round(va / n * 100)) : 0 }
+}
+/** Las importantes de un día, tres como mucho */
+export const importantes = (D, d) => delDia(D, d).filter(c => c.im === d)
+/** El año día a día: { d, cosas, hab }, y los totales de cada hábito */
+export function anio(D, a) {
+  const dias = [], c = {}; for (const x of D.cosas) for (const d of x.hecho || []) c[d] = (c[d] || 0) + 1
+  for (let d = `${a}-01-01`; d.startsWith(a); d = suma(d, 1)) dias.push({ d, cosas: c[d] || 0, hab: D.habitos.filter(h => h.dias[d] || h.cant?.[d]).length })
+  const habitos = D.habitos.map(h => ({ h, dias: Object.keys(h.dias).filter(d => d.startsWith(a)).length, total: h.pide ? dosD(dias.reduce((s, x) => s + lleva(h, x.d), 0)) : 0 }))
+  return { dias, activos: dias.filter(x => x.cosas + x.hab).length, cosas: dias.reduce((s, x) => s + x.cosas, 0), habitos }
+}
+/** De 0 a 4, para pintar el día */
+export const tono = x => { const n = x.cosas + x.hab; return n > 6 ? 4 : n > 3 ? 3 : n > 1 ? 2 : n }
+export const dichoDia = x => [x.cosas && `${x.cosas} ${x.cosas === 1 ? 'cosa hecha' : 'cosas hechas'}`, x.hab && `${x.hab} ${x.hab === 1 ? 'hábito' : 'hábitos'}`].filter(Boolean).join(' y ') || 'nada marcado'
 /** Semanas desde que se apuntó hasta el día, y por cuál se va */
 export const semanas = (c, hoy) => { const total = Math.max(1, Math.ceil(entre(c.de, c.d) / 7)); return { total, va: Math.max(0, Math.min(total, Math.floor(entre(c.de, hoy) / 7))) } }
 
@@ -128,8 +158,8 @@ export function entender(texto, hoy, avisoDe = 60) {
 }
 
 /* ---------- datos ---------- */
-export const VACIO = () => ({ v: 1, rev: 0, cosas: [], listas: [{ id: 'compra', n: 'Lista de la compra' }, { id: 'pendiente', n: 'Para cuando pueda' }], habitos: [], cuentas: [], ajustes: { aviso: 60, festivos: true, ocultas: [], tapa: false, resumen: '08:30', falta: '' } })
-export const PARTES = { calendario: 'Calendario', habitos: 'Hábitos', cuenta: 'Cuenta atrás', listas: 'Listas' }, AVISOS = [null, 0, 10, 30, 60, 120, 1440]
+export const VACIO = () => ({ v: 2, rev: 0, cosas: [], listas: [{ id: 'compra', n: 'Lista de la compra' }, { id: 'pendiente', n: 'Para cuando pueda' }], habitos: [], cuentas: [], ajustes: { aviso: 60, festivos: true, ocultas: [], tapa: false, resumen: '08:30', falta: '' } })
+export const PARTES = { avance: 'Lo que llevas del día', calendario: 'Calendario', habitos: 'Hábitos', cuenta: 'Cuenta atrás', listas: 'Listas', ano: 'Mi año' }, AVISOS = [null, 0, 10, 30, 60, 120, 1440]
 export const nuevoId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)
 /** Deja pasar solo lo que tiene sentido. Lo que venga de más, fuera */
 export function limpia(x) {
@@ -141,9 +171,10 @@ export function limpia(x) {
     if (!esDia(c.d)) return [{ ...o, d: null, l: hay.has(c.l) ? c.l : listas[0]?.id || null, ok: !!c.ok }]
     o.d = c.d; o.h = esHora(c.h) ? c.h : ''; if (o.h && esHora(c.f) && c.f > o.h) o.f = c.f; if (!o.h && ['m', 't', 'n'].includes(c.p)) o.p = c.p; o.a = Number.isInteger(c.a) && c.a >= 0 && c.a <= 43200 ? c.a : null
     const R = c.r; if (R && ['dia', 'semana', 'mes', 'ano'].includes(R.c)) { o.r = { c: R.c }; if (R.c === 'semana') { o.r.dias = [...new Set((Array.isArray(R.dias) ? R.dias : []).filter(i => Number.isInteger(i) && i >= 0 && i < 7))].sort(); if (!o.r.dias.length) o.r.dias = [semanal(o.d)] } if (esDia(R.hasta)) o.r.hasta = R.hasta; o.salta = dd(c.salta) } else if (esDia(c.z) && c.z > c.d) o.z = c.z
-    if (c.l && hay.has(c.l)) o.l = c.l; o.hecho = dd(c.hecho); return [o]
+    if (c.l && hay.has(c.l)) o.l = c.l; o.hecho = dd(c.hecho); if (esDia(c.im)) o.im = c.im; return [o]
   })
-  const habitos = li(x.habitos, 30).map(h => ({ id: id(h.id), n: tx(h.n, 60) || 'Hábito', i: /^[a-z0-9-]{1,30}$/.test(h.i || '') ? h.i : 'repeat', meta: Number.isInteger(h.meta) ? Math.max(1, Math.min(7, h.meta)) : 3, dias: Object.fromEntries(Object.keys(h.dias || {}).filter(esDia).map(d => [d, 1])) }))
+  const num = (v, m) => typeof v === 'number' && v > 0 && v <= m ? dosD(v) : 0, cant = h => { const p = h.pide, n = num(p?.n, 1e5); if (!n) return {}; return { pide: { n, u: tx(p.u, 20).trim(), p: Math.min(n, num(p.p, 1e5) || 1) }, cant: Object.fromEntries(Object.entries(h.cant || {}).filter(([d, v]) => esDia(d) && num(v, 1e6)).map(([d, v]) => [d, dosD(v)])) } }
+  const habitos = li(x.habitos, 30).map(h => ({ id: id(h.id), n: tx(h.n, 60) || 'Hábito', i: /^[a-z0-9-]{1,30}$/.test(h.i || '') ? h.i : 'repeat', meta: Number.isInteger(h.meta) ? Math.max(1, Math.min(7, h.meta)) : 3, dias: Object.fromEntries(Object.keys(h.dias || {}).filter(esDia).map(d => [d, 1])), ...cant(h) }))
   const cuentas = li(x.cuentas, 40).filter(c => esDia(c.d)).map(c => ({ id: id(c.id), n: tx(c.n, 80) || 'Algo bueno', d: c.d, de: esDia(c.de) && c.de < c.d ? c.de : suma(c.d, -1), pasos: li(c.pasos, 60).filter(p => tx(p.t, 120).trim()).map(p => ({ t: tx(p.t, 120).trim(), ok: !!p.ok })) }))
-  const A = x.ajustes || {}; return { v: 1, rev: Number.isInteger(x.rev) ? x.rev : 0, cosas, listas, habitos, cuentas, ajustes: { aviso: AVISOS.includes(A.aviso) ? A.aviso : 60, festivos: A.festivos !== false, ocultas: (Array.isArray(A.ocultas) ? A.ocultas : []).filter(k => Object.hasOwn(PARTES, k)), tapa: !!A.tapa, resumen: A.resumen === '' || esHora(A.resumen) ? A.resumen : '08:30', falta: esHora(A.falta) ? A.falta : '' } }
+  const A = x.ajustes || {}; return { v: 2, rev: Number.isInteger(x.rev) ? x.rev : 0, cosas, listas, habitos, cuentas, ajustes: { aviso: AVISOS.includes(A.aviso) ? A.aviso : 60, festivos: A.festivos !== false, ocultas: (Array.isArray(A.ocultas) ? A.ocultas : []).filter(k => Object.hasOwn(PARTES, k)), tapa: !!A.tapa, resumen: A.resumen === '' || esHora(A.resumen) ? A.resumen : '08:30', falta: esHora(A.falta) ? A.falta : '' } }
 }
