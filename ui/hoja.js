@@ -84,10 +84,12 @@ const tool = {
 // El motor oscurece menús y celdas a la vez. Aquí solo se oscurecen los menús: el color del folio lo pone Folio, igual que en Word y PDF
 let night = false; const html = document.documentElement, tint = () => { if (html.classList.contains('univer-dark') !== night) html.classList.toggle('univer-dark', night) }
 new MutationObserver(tint).observe(html, { attributes: true, attributeFilter: ['class'] })
+/* el color del tema, también con la hoja ya abierta */
+let puesto; const color = c => { if (api && c && c !== puesto) api.setTheme(theme(puesto = c)) }
 const dark = v => { night = !!v; tint() }
 window.FolioHoja = {
   async open(data, h = {}) {
-    hooks = h; dark(h.dark); const r = U.createUniver({ locale: U.LocaleType.ES_ES, locales: { [U.LocaleType.ES_ES]: U.locale }, theme: theme(h.accent || '#1b6a53'), darkMode: false, presets: U.presets({ container: 'h', ribbonType: 'classic' }) })
+    hooks = h; dark(h.dark); const r = U.createUniver({ locale: U.LocaleType.ES_ES, locales: { [U.LocaleType.ES_ES]: U.locale }, theme: theme(puesto = h.accent || '#1b6a53'), darkMode: false, presets: U.presets({ container: 'h', ribbonType: 'classic' }) })
     api = r.univerAPI; inj = r.univer.__getInjector()
     wb = api.createWorkbook(data); spanish(); wb.setNumfmtLocal?.('es')
     try { fotos = monta({ U, inj, wb, base: data.custom?.base, pide: p => hooks.foto?.(p), vieja: n => live && hooks.vieja?.(n), avisa: (n, que) => live && hooks.dinamica?.(n, que) }) } catch (e) { console.error('Fotos:', e) } // sin ellas la hoja se usa igual
@@ -113,7 +115,7 @@ window.FolioHoja = {
   charts: l => { if (l) { wb.setCustomMetadata({ ...wb.getCustomMetadata(), charts: l }); if (live) hooks.dirty?.('charts') } return wb.getCustomMetadata()?.charts || [] },
   display(name) { const all = this.grid(name), ws = sheetOf(name), seen = c => (c?.v ?? '') !== '', h = Math.max(0, all.cells.findLastIndex(r => r.some(seen))) + 1, w = Math.max(0, ...all.cells.map(r => r.findLastIndex(seen))) + 1, g = { ...all, endRow: h - 1, endColumn: w - 1, cells: all.cells.slice(0, h).map(r => r.slice(0, w)) }; return { ...g, text: ws.getRange(0, 0, h, w).getDisplayValues().map((r, i) => r.map((v, j) => g.cells[i][j].t === 3 ? +g.cells[i][j].v ? 'VERDADERO' : 'FALSO' : v)), style: g.cells.map((l, r) => l.map((_, c) => { const x = ws.getSheet().getCell(r, c); return (typeof x?.s === 'string' ? wb.getWorkbook().getStyles().get(x.s) : x?.s) || {} })), widths: Array.from({ length: w }, (_, c) => ws.getSheet().getColVisible(c) ? ws.getColumnWidth(c) : 0), heights: Array.from({ length: h }, (_, r) => ws.getSheet().getRowVisible(r) ? ws.getRowHeight(r) : 0), merges: ws.getMergeData().map(m => m.getRange()) } },
   focus() { window.focus(); document.querySelector('#h canvas')?.focus?.() },
-  dark, tool, fotos: () => fotos,
+  dark, color, tool, fotos: () => fotos,
   api: () => api, book: () => wb, inj: () => inj, es: { toES, toEN },
   save: () => { fotos?.dia(); return wb.save() }, run: m => m === 'undo' ? api.undo() : m === 'redo' ? api.redo() : m === 'find' ? find() : null, can: m => !!un[m]
 }

@@ -7,7 +7,7 @@ Que cualquiera aprenda a usar Folio en un rato, y que se entere de lo nuevo sin 
 - **Es una ventana, no una pestaña:** se abre encima de lo que haya, con la lista a la izquierda y el vídeo a la derecha. Lo pidió Miguel. Sale de `"ventana": 1040` en `modulo.json`.
 - **Botón de ayuda**, arriba a la derecha (`#ayuda`, en `ui/app.js`). Con algo abierto, empieza por los vídeos de eso (`parte`, en cada guion).
 - **Bienvenida:** a quien estrena Folio le sale una tira en el inicio con el primer vídeo. No tapa nada y se puede quitar.
-- **Novedades:** tras actualizar, la tira cuenta lo nuevo. Sale de `NOVEDADES.md`, el mismo texto que usa el aviso de versión nueva: no hay que escribir nada dos veces. Si un vídeo tiene `desde` con esa versión, aparece junto a ella.
+- **Novedades:** tras actualizar, la tira cuenta lo nuevo. Sale de `NOVEDADES.md`, el mismo texto que usa el aviso de versión nueva: no hay que escribir nada dos veces. Quien se salta versiones las ve todas; la primera vez, la versión que tenía se lee de `.anterior`, que sigue ahí mientras se termina de actualizar. Si un vídeo tiene `desde` con esa versión, aparece junto a ella.
 - **Vídeos:** WebM sin sonido, en `videos/`. El texto va aparte, en `videos/lista.json`, así que se lee bien a cualquier tamaño. Un vídeo solo está en memoria mientras se ve.
 
 ## Hacer o rehacer un vídeo

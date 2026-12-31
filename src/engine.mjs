@@ -514,7 +514,7 @@ export const api = {
     if (!IMG.test(file) && pdf.wasRepaired()) return { ...register(pdf, llave ? { clave: true, llave } : {}), repaired: true }
     return register(pdf, IMG.test(file) || !pdf.getTrailer().get('Encrypt').isNull() ? { clave: !IMG.test(file), llave } : { huella: sello(bytes) })
   },
-  openBytes({ bytes, name }) { return register(rawOpen(bytes, name || 'x.pdf')) },
+  openBytes({ bytes, name, password }) { const pdf = rawOpen(bytes, name || 'x.pdf', password); return register(pdf, password ? { clave: true, llave: { clave: password, permisos: pdf.getTrailer().get('Encrypt').get('P').asNumber() } } : {}) },
   /** miniatura para el inicio: dibujo de la primera página, o datos para dibujarla */
   async thumb({ path: file }) {
     const ext = path.extname(file).toLowerCase(), big = fs.statSync(file).size; if (big > (ext === '.pdf' ? 8e7 : 4e6)) return null
@@ -529,8 +529,8 @@ export const api = {
     return register(pdf)
   },
   info: ({ id }) => info(id),
-  /** copia de recuperación: tal cual está, sin tocar el original */
-  keep({ id, path: file }) { const d = docs.get(id); if (!d) return null; return writeSafe(file, snapshot(d.pdf)) },
+  /** copia de recuperación: tal cual está, sin tocar el original. Si el PDF tenía contraseña, la copia también */
+  keep({ id, path: file }) { const d = docs.get(id); if (!d) return null; return writeSafe(file, cabe(d.llave) ? finalBytes(d.pdf, cierra(d.llave)) : snapshot(d.pdf)) },
   /* hojas de cálculo */
   async sheetOpen({ path: file, bytes, name, keepDir }) {
     const b = bytes ? Buffer.from(bytes) : fs.readFileSync(file), n = name || path.basename(file)

@@ -27,4 +27,9 @@ await paso('la copia de un documento viejo no se borra la primera',()=>{ // en W
 await paso('muchas copias en el mismo segundo: quedan las últimas',()=>{
   const d=D+'/seg',f=D+'/s.txt';for(let i=0;i<12;i++){fs.writeFileSync(f,'v'+i);C.copia(f,d)}const q=fs.readdirSync(d).map(n=>fs.readFileSync(d+'/'+n,'utf8'));for(const v of ['v0','v7','v8','v9','v10','v11'])igual(q.includes(v),true,v);return q.length})
 await paso('un archivo de solo lectura lo dice',()=>{const f=D+'/leer.docx';fs.writeFileSync(f,'bueno');fs.chmodSync(f,0o444);fs.mkdirSync(f+'.folio-tmp');try{C.guarda(f,Buffer.from('x'));throw new Error('no ha fallado')}catch(e){igual(/solo lectura/.test(e.message),true,e.message);return e.message}finally{fs.rmdirSync(f+'.folio-tmp')}})
-await app.evaluate(({app})=>app.exit(0))
+await paso('tras un cierre brusco, un PDF con contraseña se recupera con ella',async()=>{
+  const f=D+'/clave.pdf',R='/tmp/fdata/recuperar';await w.waitForFunction(()=>!__S.tabs.some(t=>t.dirty),null,{timeout:2000}).catch(()=>{});await w.evaluate(async f=>{const t=__S.tabs.find(t=>t.path===f);await folio.call('keepPdf',{key:t.key,id:t.id,name:t.name,path:t.path,sello:t.sello})},f)
+  const mu=await import('mupdf'),c=fs.readdirSync(R).find(x=>x.endsWith('.pdf'));igual(mu.PDFDocument.openDocument(fs.readFileSync(R+'/'+c),'application/pdf').needsPassword(),true,'la copia lleva clave')
+  app.process().kill('SIGKILL');await new Promise(r=>setTimeout(r,1500));const x=await launch();x.w.setDefaultTimeout(9000);await x.w.locator('.dlg input[type=password]').fill('azul 1');await x.w.locator('.dlg .btn',{hasText:'Abrir'}).click();await x.w.waitForFunction(f=>window.__S?.cur?.path===f&&__S.cur.dirty,f)
+  await x.w.keyboard.press('Control+s');await x.w.waitForFunction(()=>!__S.cur.dirty);const d=mu.PDFDocument.openDocument(fs.readFileSync(f),'application/pdf'),r=[d.needsPassword(),!!d.authenticatePassword('azul 1'),d.hasPermission('print')];await x.app.evaluate(({app})=>app.exit(0));return igual(r,[true,true,false])})
+await app.evaluate(({app})=>app.exit(0)).catch(()=>{})
