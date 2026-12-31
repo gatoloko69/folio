@@ -158,23 +158,30 @@ export function entender(texto, hoy, avisoDe = 60) {
 }
 
 /* ---------- datos ---------- */
-export const VACIO = () => ({ v: 2, rev: 0, cosas: [], listas: [{ id: 'compra', n: 'Lista de la compra' }, { id: 'pendiente', n: 'Para cuando pueda' }], habitos: [], cuentas: [], ajustes: { aviso: 60, festivos: true, ocultas: [], tapa: false, resumen: '08:30', falta: '' } })
-export const PARTES = { avance: 'Lo que llevas del día', calendario: 'Calendario', habitos: 'Hábitos', cuenta: 'Cuenta atrás', listas: 'Listas', ano: 'Mi año' }, AVISOS = [null, 0, 10, 30, 60, 120, 1440]
+export const VACIO = () => ({ v: 3, rev: 0, cosas: [], listas: [{ id: 'compra', n: 'Lista de la compra' }, { id: 'pendiente', n: 'Para cuando pueda' }], habitos: [], cuentas: [], ajustes: { aviso: 60, festivos: true, ocultas: [], tapa: false, resumen: '08:30', falta: '' } })
+export const PARTES = { avance: 'Lo que llevas del día', calendario: 'Calendario', habitos: 'Hábitos', cuenta: 'Cuenta atrás', listas: 'Notas', ano: 'Mi año' }, AVISOS = [null, 0, 10, 30, 60, 120, 1440]
+/* Una nota es una «lista» con sus líneas: cada línea es una cosa sin día. k: 't' es texto, 'h' es título y sin k es una casilla; o es su sitio. El recordatorio es una cosa con día y «rec» */
+export const COLORES = { am: 'Amarillo', az: 'Azul', ro: 'Rosa', ve: 'Verde' }
+export const lineas = (D, l) => D.cosas.filter(c => !c.d && c.l === l).map((c, i) => ({ c, i })).sort((a, b) => (a.c.o ?? 1e12) - (b.c.o ?? 1e12) || a.i - b.i).map(x => x.c)
+export const recordatorio = (D, l) => D.cosas.find(c => c.d && c.rec && c.l === l)
+/** Las fijadas primero, y después las últimas tocadas */
+export const notas = D => D.listas.map((l, i) => ({ l, i })).sort((a, b) => !!b.l.pin - !!a.l.pin || (b.l.m || 0) - (a.l.m || 0) || a.i - b.i).map(x => x.l)
+export const nombreNota = (D, l) => l.n || lineas(D, l.id)[0]?.t.split('\n').find(x => x.trim())?.trim().slice(0, 60) || 'Sin título'
 export const nuevoId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)
 /** Deja pasar solo lo que tiene sentido. Lo que venga de más, fuera */
 export function limpia(x) {
   const b = VACIO(), tx = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', id = v => /^[\w-]{1,30}$/.test(v || '') ? v : nuevoId(), li = (v, n) => Array.isArray(v) ? v.filter(o => o && typeof o === 'object').slice(0, n) : [], dd = v => Array.isArray(v) ? [...new Set(v.filter(esDia))].sort() : []
   if (!x || typeof x !== 'object') return b
-  const listas = li(x.listas, 40).map(l => ({ id: id(l.id), n: tx(l.n, 60) || 'Lista' })), hay = new Set(listas.map(l => l.id))
+  const listas = li(x.listas, 500).map(l => ({ id: id(l.id), n: tx(l.n, 100).trim(), ...(Object.hasOwn(COLORES, l.co) ? { co: l.co } : {}), ...(l.pin ? { pin: true } : {}), ...(Number.isInteger(l.m) && l.m > 0 ? { m: l.m } : {}) })), hay = new Set(listas.map(l => l.id))
   const cosas = li(x.cosas, 20000).flatMap(c => {
-    const t = tx(c.t, 200).trim(); if (!t) return []; const o = { id: id(c.id), t, g: Object.hasOwn(TIPOS, c.g) ? c.g : 'personal' }; if (tx(c.n, 2000)) o.n = tx(c.n, 2000)
-    if (!esDia(c.d)) return [{ ...o, d: null, l: hay.has(c.l) ? c.l : listas[0]?.id || null, ok: !!c.ok }]
+    const k = !esDia(c.d) && ['t', 'h'].includes(c.k) ? c.k : '', T = tx(c.t, k === 't' ? 20000 : 500), t = k === 't' ? T.trimEnd() : T.trim(); if (!t.trim()) return []; const o = { id: id(c.id), t, g: Object.hasOwn(TIPOS, c.g) ? c.g : 'personal' }; if (tx(c.n, 2000)) o.n = tx(c.n, 2000)
+    if (!esDia(c.d)) return [{ ...o, d: null, l: hay.has(c.l) ? c.l : listas[0]?.id || null, ok: !k && !!c.ok, ...(k ? { k } : {}), ...(Number.isFinite(c.o) ? { o: c.o } : {}) }]
     o.d = c.d; o.h = esHora(c.h) ? c.h : ''; if (o.h && esHora(c.f) && c.f > o.h) o.f = c.f; if (!o.h && ['m', 't', 'n'].includes(c.p)) o.p = c.p; o.a = Number.isInteger(c.a) && c.a >= 0 && c.a <= 43200 ? c.a : null
     const R = c.r; if (R && ['dia', 'semana', 'mes', 'ano'].includes(R.c)) { o.r = { c: R.c }; if (R.c === 'semana') { o.r.dias = [...new Set((Array.isArray(R.dias) ? R.dias : []).filter(i => Number.isInteger(i) && i >= 0 && i < 7))].sort(); if (!o.r.dias.length) o.r.dias = [semanal(o.d)] } if (esDia(R.hasta)) o.r.hasta = R.hasta; o.salta = dd(c.salta) } else if (esDia(c.z) && c.z > c.d) o.z = c.z
-    if (c.l && hay.has(c.l)) o.l = c.l; o.hecho = dd(c.hecho); if (esDia(c.im)) o.im = c.im; return [o]
+    if (c.l && hay.has(c.l)) { o.l = c.l; if (c.rec) o.rec = true } o.hecho = dd(c.hecho); if (esDia(c.im)) o.im = c.im; return [o]
   })
   const num = (v, m) => typeof v === 'number' && v > 0 && v <= m ? dosD(v) : 0, cant = h => { const p = h.pide, n = num(p?.n, 1e5); if (!n) return {}; return { pide: { n, u: tx(p.u, 20).trim(), p: Math.min(n, num(p.p, 1e5) || 1) }, cant: Object.fromEntries(Object.entries(h.cant || {}).filter(([d, v]) => esDia(d) && num(v, 1e6)).map(([d, v]) => [d, dosD(v)])) } }
   const habitos = li(x.habitos, 30).map(h => ({ id: id(h.id), n: tx(h.n, 60) || 'Hábito', i: /^[a-z0-9-]{1,30}$/.test(h.i || '') ? h.i : 'repeat', meta: Number.isInteger(h.meta) ? Math.max(1, Math.min(7, h.meta)) : 3, dias: Object.fromEntries(Object.keys(h.dias || {}).filter(esDia).map(d => [d, 1])), ...cant(h) }))
   const cuentas = li(x.cuentas, 40).filter(c => esDia(c.d)).map(c => ({ id: id(c.id), n: tx(c.n, 80) || 'Algo bueno', d: c.d, de: esDia(c.de) && c.de < c.d ? c.de : suma(c.d, -1), pasos: li(c.pasos, 60).filter(p => tx(p.t, 120).trim()).map(p => ({ t: tx(p.t, 120).trim(), ok: !!p.ok })) }))
-  const A = x.ajustes || {}; return { v: 2, rev: Number.isInteger(x.rev) ? x.rev : 0, cosas, listas, habitos, cuentas, ajustes: { aviso: AVISOS.includes(A.aviso) ? A.aviso : 60, festivos: A.festivos !== false, ocultas: (Array.isArray(A.ocultas) ? A.ocultas : []).filter(k => Object.hasOwn(PARTES, k)), tapa: !!A.tapa, resumen: A.resumen === '' || esHora(A.resumen) ? A.resumen : '08:30', falta: esHora(A.falta) ? A.falta : '' } }
+  const A = x.ajustes || {}; return { v: 3, rev: Number.isInteger(x.rev) ? x.rev : 0, cosas, listas, habitos, cuentas, ajustes: { aviso: AVISOS.includes(A.aviso) ? A.aviso : 60, festivos: A.festivos !== false, ocultas: (Array.isArray(A.ocultas) ? A.ocultas : []).filter(k => Object.hasOwn(PARTES, k)), tapa: !!A.tapa, resumen: A.resumen === '' || esHora(A.resumen) ? A.resumen : '08:30', falta: esHora(A.falta) ? A.falta : '' } }
 }

@@ -11,17 +11,24 @@ export const igual = (a, b) => { const o = s => ({ ...s, D: { ...s.D, rev: 0, ..
 const dias = (b = [], m = [], s = []) => [...new Set([...b, ...m, ...s])].filter(d => { const B = b.includes(d), M = m.includes(d), S = s.includes(d); return M === B ? S : M }).sort()
 /** Lo sumado en cada lado se suma: un vaso aquí y otro allí son dos. Sin base no se sabe si es el mismo, y se queda el mayor */
 const cantidades = (b, m = {}, s = {}) => { const o = {}; for (const d of Object.keys({ ...m, ...s })) { const M = m[d] || 0, S = s[d] || 0, n = b ? M + S - (b[d] || 0) : Math.max(M, S); if (n > 0) o[d] = Math.round(n * 100) / 100 } return o }
-/** Un Folio o un móvil de antes de la 2.47 quita sin querer lo que no conoce: se le vuelve a poner lo que había */
+/** Un Folio o un móvil de antes de la 2.50 no conoce las notas: quita su color, corta los textos y deja solo 40 */
+function completaNotas(s, b) {
+  if (!(s.viejo < 3) || !b) return s; const B = id(b.D.listas), C = id(b.D.cosas), hay = new Set(s.D.listas.map(l => l.id)), fuera = b.D.listas.slice(40).filter(l => !hay.has(l.id)), F = new Set(fuera.map(l => l.id)), extra = (o, x, ks) => Object.fromEntries(ks.filter(k => x[k] !== undefined && o[k] === undefined).map(k => [k, x[k]]))
+  return { ...s, D: { ...s.D, listas: [...s.D.listas.map(l => { const x = B.get(l.id); return x ? { ...l, ...extra(l, x, ['co', 'pin', 'm']), ...((x.n.slice(0, 60).trim() || 'Lista') === l.n.trim() ? { n: x.n } : {}) } : l }), ...fuera],
+    cosas: s.D.cosas.map(c => { const x = C.get(c.id); if (!x) return c; const n = { ...c, ...extra(c, x, c.d ? ['rec'] : ['k', 'o']) }; if (x.t.slice(0, 200).trim() === c.t) n.t = x.t; if (F.has(x.l)) n.l = x.l; return n }) } }
+}
+/** Uno de antes de la 2.47 quita sin querer lo que no conoce: se le vuelve a poner lo que había */
 function completa(s, b) {
-  if (!s.viejo || !b) return s; const H = id(b.D.habitos), C = id(b.D.cosas), A = b.D.ajustes.ocultas.filter(k => ['avance', 'ano'].includes(k))
+  if (!(s.viejo < 2) || !b) return s; const H = id(b.D.habitos), C = id(b.D.cosas), A = b.D.ajustes.ocultas.filter(k => ['avance', 'ano'].includes(k))
   return { ...s, D: { ...s.D, ajustes: { ...s.D.ajustes, ocultas: [...s.D.ajustes.ocultas, ...A] }, cosas: s.D.cosas.map(c => C.get(c.id)?.im ? { ...c, im: C.get(c.id).im } : c), habitos: s.D.habitos.map(h => { const x = H.get(h.id); return x?.pide ? { ...h, pide: x.pide, cant: Object.fromEntries(Object.entries(x.cant).filter(([d]) => h.dias[d] || !x.dias[d])) } : h }) } }
 }
 /** Un objeto campo a campo: gana quien lo ha cambiado. Si han sido los dos, «mio», que es el último en llegar */
 function campos(b, m, s) {
-  const o = {}; for (const k of new Set([...Object.keys(b || {}), ...Object.keys(m), ...Object.keys(s)])) {
+  const o = {}, dos = m.k === 't' && s.k === 't' && m.t !== s.t && b && m.t !== b.t && s.t !== b.t; for (const k of new Set([...Object.keys(b || {}), ...Object.keys(m), ...Object.keys(s)])) {
     if (k === 'hecho' || k === 'salta') o[k] = dias(b?.[k], m[k], s[k]); else if (k === 'dias' && m.meta) o[k] = Object.fromEntries(dias(...[b, m, s].map(x => Object.keys(x?.dias || {}))).map(d => [d, 1]))
     else if (k === 'cant') o[k] = cantidades(b?.cant, m.cant, s.cant)
     else if (k === 'pasos') { const P = x => new Map((x?.pasos || []).map(p => [p.t, p.ok])), B = P(b), M = P(m), S = P(s); o[k] = es(m.pasos, b?.pasos) ? s.pasos : [...M].filter(([t]) => S.has(t) || !B.has(t)).map(([t, ok]) => ({ t, ok: ok === B.get(t) && S.has(t) ? S.get(t) : ok })).concat([...S].filter(([t]) => !M.has(t) && !B.has(t)).map(([t, ok]) => ({ t, ok }))) }
+    else if (k === 't' && dos) o[k] = m.t.startsWith(s.t) ? m.t : s.t.startsWith(m.t) ? s.t : `${s.t}\n${m.t}` // el mismo texto cambiado en los dos sitios: se quedan los dos
     else o[k] = es(m[k], b?.[k]) ? s[k] : m[k]
     if (o[k] === undefined) delete o[k]
   }
@@ -37,7 +44,7 @@ function monton(b, m, s) {
 const vistas = (b, m, s) => !s ? m : !m ? s : Object.fromEntries(['f', 'm', 'mias'].map(k => [k, es(m[k], b?.[k]) ? s[k] : m[k]]))
 /** Un estado es { D: los datos, vista: { f: el tema de Folio, m: el del móvil si va aparte, mias: los guardados por el usuario }, tema: los colores que mandaba Folio antes de la 2.46, luego: avisos pospuestos } */
 export function junta(base, mio, suyo, ahora = Date.now()) {
-  suyo = completa(suyo, base || mio); const b = base || { D: { ajustes: mio.D.ajustes } }, D = { v: 2, rev: mio.D.rev || 0, ajustes: campos(b.D.ajustes, mio.D.ajustes, suyo.D.ajustes) }; for (const k of POR) D[k] = monton(b.D[k], mio.D[k], suyo.D[k])
+  suyo = completaNotas(completa(suyo, base || mio), base || mio); const b = base || { D: { ajustes: mio.D.ajustes } }, D = { v: 3, rev: mio.D.rev || 0, ajustes: campos(b.D.ajustes, mio.D.ajustes, suyo.D.ajustes) }; for (const k of POR) D[k] = monton(b.D[k], mio.D[k], suyo.D[k])
   const l = x => (x || []).map(a => ({ ...a, id: a.clave, de: a.id })), luego = monton(l(b.luego), l(mio.luego), l(suyo.luego)).map(({ de, ...a }) => ({ ...a, id: de }))
   return estado({ D, tema: es(mio.tema, b.tema) ? suyo.tema : mio.tema, vista: vistas(b.vista, mio.vista, suyo.vista), luego }, ahora)
 }
@@ -72,7 +79,7 @@ export async function llaves(llave) {
 }
 const pasa = async (b, t) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(t)).arrayBuffer()), AAD = txt('folio-mi-dia-1')
 export async function cierra(k, S) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await sub.encrypt({ name: 'AES-GCM', iv, additionalData: AAD }, k, await pasa(txt(JSON.stringify(S)), new CompressionStream('gzip')))), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return a64(o) }
-export async function abre(k, t) { const b = de64(t), x = JSON.parse(new TextDecoder().decode(await pasa(await sub.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: AAD }, k, b.subarray(12)), new DecompressionStream('gzip')))); return { ...estado(x), ...(x.D?.v >= 2 ? {} : { viejo: true }) } }
+export async function abre(k, t) { const b = de64(t), x = JSON.parse(new TextDecoder().decode(await pasa(await sub.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: AAD }, k, b.subarray(12)), new DecompressionStream('gzip')))); return { ...estado(x), ...(x.D?.v >= 3 ? {} : { viejo: x.D?.v || 1 }) } }
 
 /* ---------- hablar con el buzón ---------- */
 export const fallo = (m, tipo) => Object.assign(new Error(m), { tipo })

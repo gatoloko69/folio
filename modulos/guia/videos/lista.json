@@ -285,25 +285,25 @@
  },
  {
   "id": "dia-habitos",
-  "titulo": "Listas y hábitos",
+  "titulo": "Notas y hábitos",
   "parte": "dia",
-  "desde": "2.32.0",
-  "dura": 19.2,
+  "desde": "2.50.0",
+  "dura": 22.8,
   "pasos": [
    {
     "t": 0,
-    "texto": "En «Listas», escribe varias cosas separadas por comas."
+    "texto": "En «Notas», abre una o empieza otra."
    },
    {
-    "t": 5.54,
-    "texto": "Un clic y queda tachado."
+    "t": 3.36,
+    "texto": "Con «Casillas», cada línea se puede tachar."
    },
    {
-    "t": 8.09,
+    "t": 12.01,
     "texto": "En «Hábitos», añade algo que quieras hacer a menudo."
    },
    {
-    "t": 15.09,
+    "t": 18.75,
     "texto": "Marca cada día que lo cumplas y verás tu racha."
    }
   ]
