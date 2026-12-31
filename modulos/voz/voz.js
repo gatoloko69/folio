@@ -15,7 +15,7 @@ export function descarga(pon) {
 }
 function pregunta(megas) {
   return new Promise(ok => {
-    let hecho = false, bajando = false; const c = el('div', {}, el('p', { textContent: `Para entenderte, Folio tiene que bajar una vez un archivo de ${megas} MB. Después funciona sin internet.` }), el('p', { textContent: 'Tu voz no sale de este ordenador, y no se guarda.' })); c.style.cssText = 'display:grid;gap:10px'
+    let hecho = false, bajando = false; const c = el('div', {}, el('p', { textContent: `Para entenderte, Folio tiene que bajar una vez un archivo de ${megas} MB. Después funciona sin internet. Tu voz no sale de este ordenador, y no se guarda.` })); c.style.cssText = 'display:grid;gap:10px'
     const cierra = modal({ title: 'Hablar con Folio', width: 440, body: c, onclose: () => { if (bajando) pide('parar'); ok(hecho) }, buttons: [{ label: 'Cancelar' }, { label: 'Bajar', cls: 'pri', fn: async () => { if (bajando) return; bajando = true; c.closest('.dlg').querySelector('footer .pri').disabled = true; try { hecho = await descarga(x => c.replaceChildren(x)) } catch (e) { fail(e) } bajando = false; cierra() } }] })
   })
 }
@@ -29,7 +29,7 @@ export function voz({ texto, estado = () => {} }) {
     try {
       const e = await pide('estado'); if (!e.hay && !await pregunta(e.megas)) return pon('quieto'); otra?.deja(); otra = yo
       yoC = c = { trozos: [], ruido: .004, hablo: 0, callo: 0 }; pide('preparar').catch(() => {}) // si falla, lo dirá al entender
-      const pista = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); if (c !== yoC) return pista.getTracks().forEach(t => t.stop()); c.pista = pista
+      /* quitar el eco y el ruido hacía oír «martas hasta» por «martes»: solo se ajusta el volumen */ const pista = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); if (c !== yoC) return pista.getTracks().forEach(t => t.stop()); c.pista = pista
       c.ctx = new AudioContext({ sampleRate: HZ }); await c.ctx.audioWorklet.addModule('folio://app/modulos/voz/coge.js'); if (c !== yoC) return
       const n = new AudioWorkletNode(c.ctx, 'coge', { numberOfOutputs: 0 }); n.port.onmessage = m => { if (c === yoC) oye(m.data) }; c.ctx.createMediaStreamSource(pista).connect(n); pon('oyendo')
     } catch (e) { suelta(); pon('quieto'); const m = porque(e); m ? toast(m, { bad: true }) : fail(e) }

@@ -2,6 +2,12 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.48.0
+
+- Ahora puedes hablarle a Mi día también en el ordenador: pulsa el micrófono y di «dentista el martes a las diez».
+- Tu voz no sale del ordenador ni se guarda. La primera vez, Folio baja un archivo de 132 MB; después funciona sin internet.
+- Hablando o escribiendo, Mi día también contesta: «¿qué me falta?», «he bebido 2 vasos de agua» o «apunta leche en la compra».
+
 ## 2.47.0
 
 - Mi día: hábitos con cantidad, como vasos de agua, páginas o pasos. Pones cuánto quieres al día y lo vas sumando con un botón.
