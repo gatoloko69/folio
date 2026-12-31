@@ -9,7 +9,7 @@ Citas, tareas, hábitos, listas y cuentas atrás. Todo se queda en el ordenador,
 - **Mes y Semana:** se arrastra para mover. Doble clic en un día del mes, o un clic en un hueco de la semana, abre la ficha. Festivos de toda España.
 - **Lo que se repite:** cada día, semana, mes o año. Mover afecta solo a ese día. Al borrar pregunta si solo ese o también los siguientes.
 - **Listas, hábitos y cuenta atrás:** «A hoy» pasa algo de una lista a su día. De los hábitos se ven las últimas 12 semanas.
-- **Avisos:** una ventana abajo a la derecha, con Hecho, En 10 minutos y En 1 hora. Con Folio cerrado funcionan si se activan en Ajustes.
+- **Avisos:** una ventana abajo a la derecha, con Hecho, En 10 minutos y En 1 hora. Con Folio cerrado funcionan si se activan en Ajustes. Si al apuntar algo el aviso ya habría pasado, se acerca al que aún llega (`alcanza`).
 - **Esconder partes:** en Ajustes.
 - **En el móvil:** «Conectar mi móvil», en Ajustes. Viene apagado. La página y el buzón están en `movil/`, con su `ESTADO.md`.
 
