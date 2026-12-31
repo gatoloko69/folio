@@ -4,7 +4,7 @@ fs.rmSync('/tmp/fdata',{recursive:true,force:true});fs.mkdirSync('/tmp/xs',{recu
 let {app,w}=await launch();w.setDefaultTimeout(7000);const W=t=>w.waitForTimeout(t),S=n=>w.screenshot({path:`/tmp/xs/${n}.png`})
 const step=async(n,f)=>{try{const r=await f();console.log('OK  ',n,typeof r==='string'?r:JSON.stringify(r)??'')}catch(e){console.log('FALLA',n,e.message.split('\n').slice(0,3).join(' '));await S('error-'+n.replace(/\W/g,''));await w.keyboard.press('Escape');await W(200)}}
 const dlg=o=>app.evaluate(({dialog},o)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:o.open||[]});dialog.showSaveDialog=async()=>({canceled:false,filePath:o.save})},o)
-const A=(fn,a)=>w.evaluate(([s,a])=>{const H=__S.cur.frame.contentWindow.FolioHoja;return (0,eval)('('+s+')')(H,a)},[fn.toString(),a]), pal=async q=>{await w.locator('#extra button').first().click();await W(250);await w.locator('#cmd input').fill(q);await w.keyboard.press('Enter');await W(700)}
+const A=(fn,a)=>w.evaluate(([s,a])=>{const H=__S.cur.frame.contentWindow.FolioHoja;return (0,eval)('('+s+')')(H,a)},[fn.toString(),a]), pal=async q=>{await w.locator('#extra [aria-label="Buscar una acción"]').click();await W(250);await w.locator('#cmd input').fill(q);await w.keyboard.press('Enter');await W(700)}
 const open=async f=>{await dlg({open:[f]});await w.locator('[title^="Abrir (Ctrl"],.btn:has-text("Abrir archivo")').first().click();await W(3200)}
 const toast=()=>w.locator('.toast').last().innerText()
 const tool=async n=>{await w.locator('#xbar .xtools').click();await w.locator('.xpop button',{hasText:n}).first().click()} // las de Folio, dentro de «Herramientas»
