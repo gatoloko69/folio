@@ -1,15 +1,34 @@
 # Mi día en el móvil
 
-Primer paso: una prueba de si los avisos llegan a su hora con el móvil en reposo. Todavía no guarda ni enseña nada de Mi día, y Folio no se conecta a esto. No va en lo que se publica de Folio.
+La página que se instala en el móvil y el buzón por el que se habla con Folio. No va en lo que se publica de Folio: se monta desde aquí en la cuenta de Cloudflare de cada uno.
 
-- `buzon.js`: el buzón, en la cuenta de Cloudflare de cada uno. Manda avisos vacíos a su hora y apunta cuándo llegan. Hace él sus claves de firma y no salen de allí. A la semana sin usarse, borra la prueba.
-- `public/`: la página que se instala en el móvil. `avisos.js` es lo que se despierta con cada aviso.
+## Qué funciona
+
+- **Hoy, Mes, Compra y Hábitos**, con los colores del tema que haya en Folio. Sin cobertura también: se pone al día al volver.
+- **Hablarle o escribirle:** apuntar, marcar, la compra, «¿Qué me falta?» y que lo recuerde. Son reglas, sin IA.
+- **Avisos** de las citas, resumen de la mañana y repaso de la tarde, con botones. Salen del buzón, con el ordenador apagado.
+
+## Archivos
+
+- `buzon.js`: el buzón. Guarda una copia cerrada, la versión y las horas de los avisos. No puede leer nada.
+- `pagina/`: la página. `sw.js` es lo que se despierta con cada aviso, `caja.js` guarda en el móvil.
+- `prepara.mjs`: junta en `dist/` la página, la letra de Folio y `logica.js`, `junta.js` y `charla.js` de `modulos/dia/`. Lo lanza solo el montaje.
 - `wrangler.jsonc`: cómo se monta. El nombre `folio-movil` tiene que ser el mismo en Cloudflare.
-- Probar: `npm install` en `movil/` (y en la raíz) y `node prueba.mjs`. Levanta el buzón en local con un servicio de avisos de mentira, que comprueba la firma.
+- `prueba.mjs`: `npm install` en `movil/` y en la raíz, y `node prueba.mjs`. Con una palabra detrás, solo esos pasos.
+
+## Cuidado con
+
+- **La llave** va en el enlace del código, detrás de `#`, y no llega al buzón. De ella salen el nombre del buzón, el permiso y el cifrado.
+- **Si dos cambian a la vez**, el buzón rechaza al segundo, que baja lo nuevo, lo junta y repite.
+- **Los avisos van vacíos:** el móvil los rellena con lo suyo. Google y Cloudflare solo saben a qué hora hay uno.
+- Con 180 días sin uso, el buzón se vacía. Como mucho 5 buzones, con 4 móviles cada uno.
+- Lo que se junta en `main` cambia la página de quien la tenga montada desde este repositorio.
+- La dirección de cada uno lleva su nombre: no ponerla aquí.
 
 ## Montarlo en Cloudflare
-Workers & Pages, crear una aplicación e importar el repositorio. Carpeta (`Root directory`): `movil`. Lo demás, como viene.
+
+Workers & Pages, crear una aplicación e importar el repositorio. Carpeta (`Root directory`): `movil`. Lo demás, como viene. La dirección que da se pone en Folio: Mi día, Ajustes, «Conectar mi móvil».
 
 ## Falta
-- Saber si llegan puntuales en un Android de verdad. Aquí no se puede probar: el servicio de Google es de mentira.
-- Si llegan: Hoy, ¿Qué me falta?, compra, hábitos y mes, todo cifrado con una llave que solo tienen el portátil y el móvil, y «Conectar mi móvil» en Ajustes.
+
+- Saber si los avisos llegan puntuales en un Android en reposo, y probar la voz. Aquí no se puede.

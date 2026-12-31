@@ -2,6 +2,14 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.44.0
+
+- Mi día se puede llevar al móvil Android: citas, hábitos y lista de la compra, iguales en los dos sitios.
+- Los avisos llegan al móvil aunque el ordenador esté apagado. También hay un resumen por la mañana.
+- En el móvil puedes hablarle: «dentista el martes a las 10», «añade leche a la compra» o «¿qué me falta?».
+- Viene apagado y es gratis, pero cada uno necesita su propia cuenta de Cloudflare. Se conecta en Mi día, en Ajustes. Todo va cerrado con una llave que solo tienen tu ordenador y tu móvil.
+- Si no lo conectas, Mi día sigue como siempre, sin salir de tu ordenador.
+
 ## 2.43.0
 
 - Al cambiar de tema, el Excel que tengas abierto cambia de color en el momento.
