@@ -81,7 +81,8 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - Lo que se crea a partir de un PDF con contraseña (comprimir, unir) sale sin ella. Uno con dos contraseñas, la de abrir y la de permisos, se guarda solo con la de abrir y sin límites.
 - Los `.xls` y `.ods` los lee Folio. Solo si uno se le resiste prueba con el Excel o el LibreOffice del ordenador, y ese camino está sin probar en Windows. No pasan, y se avisa: macros, dibujos, cuadros de texto, botones, tablas dinámicas (quedan sus datos), hojas que solo son un gráfico, la protección y las fórmulas que miran a otro archivo o usan nombres que no son una celda o un trozo (queda su resultado). Tampoco los que tienen contraseña ni los `.doc`, que siguen pidiendo Word.
 - Guardar solo se hace en `.xlsx`: Folio no escribe `.xls` ni `.ods`.
-- Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
+- Las pruebas automáticas son de Linux. La 2.43 se repasó además en el portátil del dueño con una copia aparte: arranque, ayuda, Excel antiguos, papeles escaneados, foto a PDF y recuperar un PDF con contraseña.
+- En Windows, si Folio se corta de golpe, la siguiente vez puede tardar unos 6 segundos en abrir. Se va en la primera lectura de `localStorage` (`store`, en `ui/home.js`).
 
 ## Mapa de módulos
 

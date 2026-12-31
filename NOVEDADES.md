@@ -5,6 +5,7 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 ## 2.43.0
 
 - Al cambiar de tema, el Excel que tengas abierto cambia de color en el momento.
+- Algunos Excel hechos por otros programas salían con los totales a 0. Ahora se calculan al abrirlos.
 - Si te saltas varias versiones, Folio te cuenta lo nuevo de todas, no solo de la última.
 - Si el ordenador se apaga con un PDF con contraseña a medias, al recuperarlo sigue teniendo su contraseña.
 - En el inicio, los botones de las tarjetas caben siempre, también con la ventana estrecha.

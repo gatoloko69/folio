@@ -81,10 +81,10 @@ export async function read(bytes, name = 'Libro', { keep } = {}) {
   const files = Object.keys(zip.files), has = r => files.some(f => r.test(f))
   if (has(/^xl\/pivotTables\//)) lost.add('tablas dinámicas'); if (has(/vbaProject\.bin$/)) lost.add('macros'); if (has(/^xl\/slicers?\//)) lost.add('segmentaciones'); if (has(/^xl\/media\//)) lost.add('imágenes'); if (has(/^xl\/externalLinks\//)) lost.add('enlaces a otros archivos'); if (has(/^xl\/tables\//)) lost.add('el diseño de las tablas con formato'); if (has(/^xl\/threadedComments\//)) lost.add('hilos de comentarios')
   const th = themeColors(wb._themes?.theme1), d1904 = !!wb.properties?.date1904, styles = {}, seen = new Map(), out = { id: 'libro', name, appVersion: '1.7.0', locale: 'esES', styles, sheetOrder: [], sheets: {}, resources: [], custom: { charts: [] } }
-  const CF = {}, DV = {}, FI = {}, NO = {}, DN = {}, sheetIds = new Map()
+  const CF = {}, DV = {}, FI = {}, NO = {}, DN = {}, sheetIds = new Map(), sinHacer = /<(?:\w+:)?calcPr\b[^>]*fullCalcOnLoad="(1|true)"/.test(await zip.file('xl/workbook.xml')?.async('string') || '')
   const sid = c => { const s = styleIn(c, th), k = JSON.stringify(s); if (!seen.has(k)) { const i = 's' + seen.size; seen.set(k, i); styles[i] = s } return seen.get(k) }
   for (const ws of wb.worksheets) {
-    const key = 'h' + ws.id; sheetIds.set(ws.name, key); const cellData = {}, rowData = {}, columnData = {}, merges = [], notes = {}; let maxR = 0, maxC = 0
+    const key = 'h' + ws.id; sheetIds.set(ws.name, key); const cellData = {}, rowData = {}, columnData = {}, merges = [], notes = {}, cuentas = []; let maxR = 0, maxC = 0
     for (const r of Object.values(ws._merges || {})) merges.push({ startRow: r.top - 1, endRow: r.bottom - 1, startColumn: r.left - 1, endColumn: r.right - 1 })
     const def = ws.properties.defaultColWidth || 9.14
     ws.eachRow({ includeEmpty: true }, (row, n) => {
@@ -93,12 +93,14 @@ export async function read(bytes, name = 'Libro', { keep } = {}) {
         const c = m - 1, o = {}, slave = cell.isMerged && cell.master !== cell, v = slave ? null : fotos[ws.name]?.has(cell.address) ? FOTO : cell.value; if ((v === null || v === undefined) && !slave && !Object.values(cell.style || {}).some(Boolean)) return; o.s = sid(cell)
         const put = x => { if (x instanceof Date) { o.v = serial(x, d1904); o.t = 2 } else if (typeof x === 'number') { o.v = x; o.t = 2 } else if (typeof x === 'boolean') { o.v = x ? 1 : 0; o.t = 3 } else if (x?.error) { o.v = x.error; o.t = 1 } else if (x?.richText) { o.v = x.richText.map(z => z.text).join(''); o.t = 1 } else if (x !== null && x !== undefined && typeof x !== 'object') { o.v = String(x); o.t = 1 } }
         if (v !== null && v !== undefined) {
-          if (cell.type === X.ValueType.Formula) { o.f = '=' + String(cell.formula ?? '').replace(/_xlfn\.(_xlws\.)?|_xlpm\./g, ''); o.f = untable(o.f, tables, ws.name, r); put(cell.result) }
+          if (cell.type === X.ValueType.Formula) { o.f = '=' + String(cell.formula ?? '').replace(/_xlfn\.(_xlws\.)?|_xlpm\./g, ''); o.f = untable(o.f, tables, ws.name, r); put(cell.result); cuentas.push(o) }
           else if (v.hyperlink !== undefined && v.text !== undefined) { const t = v.text?.richText ? v.text.richText.map(z => z.text).join('') : String(v.text); o.p = link(t, v.hyperlink); o.v = t; o.t = 1 } else put(v)
         }
         ;(cellData[r] ||= {})[c] = o; if (r < 5000 || o.v !== undefined || o.f) maxR = Math.max(maxR, r); maxC = Math.max(maxC, c)
       })
     })
+    // hay programas que escriben las fórmulas sin calcular, todas a 0, y piden que se calculen al abrir: sin resultado, la hoja las calcula
+    if (sinHacer && cuentas.every(o => !o.v)) for (const o of cuentas) { delete o.v; delete o.t }
     for (const [a, note] of Object.entries(memo[ws.name] || {})) { const q = parseRef(a); (notes[q.startRow] ||= {})[q.startColumn] = { width: 220, height: 90, note, id: id(), row: q.startRow, col: q.startColumn } }
     for (const col of ws.columns || []) if (col.number <= 702 && (col.width || col.hidden)) columnData[col.number - 1] = { ...(col.width ? { w: Math.round(col.width * 7 + 5) } : {}), ...(col.hidden ? { hd: 1 } : {}) }
     const v = ws.views?.[0] || {}, fz = v.state === 'frozen' ? { xSplit: v.xSplit || 0, ySplit: v.ySplit || 0, startRow: v.ySplit || -1, startColumn: v.xSplit || -1 } : { xSplit: 0, ySplit: 0, startRow: -1, startColumn: -1 }
