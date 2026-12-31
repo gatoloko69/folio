@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.42.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día y Ayuda · **Actualizado:** 30 de diciembre de 2026
+**Versión entregada:** 2.43.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día y Ayuda · **Actualizado:** 31 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -69,7 +69,7 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - **Fotos:** se abren en Imágenes desde el inicio, también las HEIC de iPhone, y varias van a «Muchas fotos». Las TIFF, y las herramientas de PDF como firmar o reconocer texto, las siguen pasando a PDF.
 - **Inicio:** una tarjeta por cada parte (Word, Excel, PDF y los módulos), con lo principal a la vista y «Más» para desplegar el resto y las plantillas. Debajo, lo reciente y lo que más se usa. El saludo solo sale si se escribe uno en Personalizar.
 - **Guardar:** en Word, Excel, PDF e Imágenes es el último botón de la derecha y el único con color. Un módulo pone ahí los suyos con `derecha: true` en `f.barra`.
-- **Guardar sin perder nada:** todo lo que se escribe pasa por `escribe` o `guarda`, en `src/copias.js`: primero a un archivo aparte, y se cambia al final. Antes de guardar encima se hace copia en `copias`: quedan las 5 últimas de cada documento y la primera de cada día. Se ordenan por la fecha del nombre, porque en Windows la del archivo es la del original. Si otro programa ha cambiado el archivo mientras estaba abierto, Folio pregunta (`sella` y `puedeReemplazar`). Un PDF que se abrió con contraseña se guarda con la misma.
+- **Guardar sin perder nada:** todo lo que se escribe pasa por `escribe` o `guarda`, en `src/copias.js`: primero a un archivo aparte, y se cambia al final. Antes de guardar encima se hace copia en `copias`: quedan las 5 últimas de cada documento y la primera de cada día. Se ordenan por la fecha del nombre, porque en Windows la del archivo es la del original. Si otro programa ha cambiado el archivo mientras estaba abierto, Folio pregunta (`sella` y `puedeReemplazar`). Un PDF que se abrió con contraseña se guarda con la misma, y su copia de recuperación también la lleva.
 - **Memoria:** al cerrar un Word o un Excel se devuelve lo que ocupaban (`forget` y `tidy`). Para que siga así, nada de fuera puede quedarse con la pestaña cerrada: lo vigila `encaje`.
 - **General:** inicio con miniaturas, buscador Ctrl+K (si no hay nada exacto, propone lo parecido), recetas, comparador, recuperación tras un cierre brusco, temas, folio independiente del tema y modo noche con horario.
 
@@ -78,11 +78,10 @@ Los datos del usuario (recientes, firma, temas, plantillas y copias) se guardan 
 - De un Excel, los botones, las formas, algunos gráficos y las fotos EMF, WMF, TIFF o SVG sueltas se conservan al guardar, pero no se ven. Las fotos se ven, pero no se pueden mover, añadir ni borrar. Las tablas dinámicas se ponen al día solas, pero en Folio no se pueden crear, ni cambiarles los campos o los filtros. Las que Folio no sabe calcular se quedan como estaban hasta abrirlas en Excel, y se avisa si cambian sus datos. Un gráfico hecho sobre una tabla dinámica no se alarga cuando ella crece.
 - Lo que guarda Folio se ha comprobado con el validador de Microsoft y con LibreOffice, no con un Excel de verdad.
 - Firmar está probado con un certificado de la FNMT en el portátil del dueño (la firma, no la pantalla). Falta el DNI electrónico y la web de Valide. No pone sello de tiempo, y Folio no dice si la firma de otra persona es de fiar.
-- Un PDF con contraseña que se recupera tras un cierre brusco sale sin ella, y lo que se crea a partir de él (comprimir, unir) también. Uno con dos contraseñas, la de abrir y la de permisos, se guarda solo con la de abrir y sin límites.
+- Lo que se crea a partir de un PDF con contraseña (comprimir, unir) sale sin ella. Uno con dos contraseñas, la de abrir y la de permisos, se guarda solo con la de abrir y sin límites.
 - Los `.xls` y `.ods` los lee Folio. Solo si uno se le resiste prueba con el Excel o el LibreOffice del ordenador, y ese camino está sin probar en Windows. No pasan, y se avisa: macros, dibujos, cuadros de texto, botones, tablas dinámicas (quedan sus datos), hojas que solo son un gráfico, la protección y las fórmulas que miran a otro archivo o usan nombres que no son una celda o un trozo (queda su resultado). Tampoco los que tienen contraseña ni los `.doc`, que siguen pidiendo Word.
 - Guardar solo se hace en `.xlsx`: Folio no escribe `.xls` ni `.ods`.
 - Las pruebas se han hecho en Linux. En Windows, solo con el uso del dueño.
-- Si cambias el color del tema con un Excel abierto, la barra de esa hoja conserva el color anterior hasta reabrirla.
 
 ## Mapa de módulos
 

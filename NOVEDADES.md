@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.43.0
+
+- Si te saltas varias versiones, Folio te cuenta lo nuevo de todas, no solo de la última.
+- Al cambiar de tema, el Excel que tengas abierto cambia de color en el momento.
+- Si el ordenador se apaga con un PDF con contraseña a medias, al recuperarlo sigue teniendo su contraseña.
+- En el inicio, los botones de las tarjetas caben siempre, también con la ventana estrecha.
+
 ## 2.42.0
 
 - Pasar la foto de un papel a PDF está ahora dentro de PDF: pulsa «Foto» en su tarjeta. Papeles ya no ocupa una tarjeta propia.
