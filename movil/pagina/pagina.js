@@ -4,6 +4,7 @@ import * as C from './charla.js'
 import { junta, esLlave } from './junta.js'
 import { ICONOS } from './iconos.js'
 import * as M from './caja.js'
+import * as T from './temas.js'
 const { TIPOS, DIAS, MESES, suma, lunes, semanal, hecha, delDia, corta } = L, $ = i => document.getElementById(i), caja = $('caja'), ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n] || ICONOS.repeat}</svg>`, may = t => t[0].toUpperCase() + t.slice(1)
 const el = (t, p = {}, ...k) => { const e = document.createElement(t); for (const [a, v] of Object.entries(p)) if (v === null || v === undefined) continue; else if (a === 'html') e.innerHTML = v; else if (a in e && a !== 'list') e[a] = v; else e.setAttribute(a, v); e.append(...k.flat().filter(x => x !== null && x !== undefined && x !== false)); return e }
 const dentro = matchMedia('(display-mode: standalone)').matches, DICHO = { null: 'Sin aviso', 0: 'A la hora', 10: '10 minutos antes', 30: 'Media hora antes', 60: 'Una hora antes', 120: 'Dos horas antes', 1440: 'Un día antes' }, HAB = ['repeat', 'dumbbell', 'footprints', 'book-open', 'languages', 'glass-water', 'piggy-bank', 'bed', 'heart', 'music', 'brush']
@@ -12,7 +13,7 @@ const error = e => { console.error(e); if (e.tipo === 'fuera') return fuera(); d
 
 /* ---------- cambiar los datos y ponerse al día ---------- */
 let turnoDicho; function dice(t, boton, fn) { clearTimeout(turnoDicho); const d = $('dicho'); d.replaceChildren(el('span', { textContent: t }), boton ? el('button', { textContent: boton, onclick: bien(async () => { d.hidden = true; await fn() }) }) : ''); d.hidden = false; turnoDicho = setTimeout(() => { d.hidden = true }, boton ? 7000 : 4500) }
-async function recarga() { const x = await M.lee(); if (!x) { if (S) location.reload(); return } S = x.S; D = S.D; colores(S.tema); if (!document.querySelector('dialog[open]')) pinta() }
+async function recarga() { const x = await M.lee(); if (!x) { if (S) location.reload(); return } S = x.S; D = S.D; viste(); if (!document.querySelector('dialog[open]')) pinta() }
 /** Cambia una copia, la guarda y la manda. Devuelve cómo deshacerlo, sin tocar lo que haya llegado después */
 async function cambia(fn, dicho) {
   const antes = S; await M.cambia(s => fn(s.D, s)); const x = await M.lee(), luego = x.S; S = luego; D = S.D; pinta(); subir()
@@ -24,10 +25,14 @@ function vuelta() {
 }
 async function fuera() { S = D = null; await M.pon(null); await (await sw?.pushManager.getSubscription())?.unsubscribe().catch(() => {}); bienvenida('Folio ha desconectado este móvil. Aquí ya no queda nada guardado.') }
 
-/* ---------- colores: los del tema de Folio ---------- */
+/* ---------- colores: los del tema de Folio, o los suyos si se han separado ---------- */
+const plano = t => ({ ...t, bg: { ...t.bg, type: t.bg.type === 'solid' ? 'solid' : 'grad' } }) // la foto de fondo se queda en el ordenador
+function deReceta(x) { const t = plano(T.clean(x)), v = T.vars(t), p = T.palette(t), base = v['--base']; return { act: v['--act'], on: v['--on'], ink: v['--ink'], soft: v['--soft'], base, sol: v['--solid'], w: t.bg.type === 'solid' ? Array(4).fill(base) : p.wall.map(w => w.c), osc: T.isDark(t) } }
+function viste(s = S) { const v = s?.vista, t = v ? deReceta(v.m || v.f) : s?.tema; if (t) colores(t) }
 function colores(t) {
-  const r = document.documentElement; if (!t) return; for (const k of ['act', 'on', 'ink', 'soft', 'base', 'sol']) r.style.setProperty('--' + k, t[k]); t.w.forEach((c, i) => r.style.setProperty('--w' + (i + 1), c)); r.classList.toggle('osc', t.osc); document.querySelector('meta[name=theme-color]').content = t.base
+  const r = document.documentElement; for (const k of ['act', 'on', 'ink', 'soft', 'base', 'sol']) r.style.setProperty('--' + k, t[k]); t.w.forEach((c, i) => r.style.setProperty('--w' + (i + 1), c)); r.classList.toggle('osc', t.osc); document.querySelector('meta[name=theme-color]').content = t.base
 }
+T.sysDark?.addEventListener('change', () => viste()); setInterval(() => { if (!document.hidden) viste() }, 30000) // el modo noche con horario
 
 /* ---------- piezas ---------- */
 const boton = (t, fn, cls = 'btn') => el('button', { type: 'button', className: cls, textContent: t, onclick: bien(fn) }), redondo = (i, t, fn) => el('button', { type: 'button', className: 'red', 'aria-label': t, html: ic(i), onclick: bien(fn) })
@@ -139,8 +144,35 @@ async function apuntaMovil() {
 function ajustes() {
   const A = D.ajustes, linea = (t, sub, k, h) => { const c = el('input', { type: 'checkbox', checked: !!A[k], 'aria-label': t }), i = el('input', { type: 'time', value: A[k] || h, hidden: !A[k], 'aria-label': 'Hora: ' + t }), pon = bien(async () => { i.hidden = !c.checked; if (c.checked && !L.esHora(i.value)) return; await cambia(x => { x.ajustes[k] = c.checked ? i.value : '' }) }); c.onchange = i.onchange = pon; return el('div', { className: 'lin' }, el('div', {}, t, el('small', { textContent: sub })), i, c) }
   const f = hoja('Ajustes', el('h3', { textContent: 'Avisos en este móvil' }), avisa ? el('div', { className: 'lin' }, el('div', {}, 'Están activados', el('small', { textContent: 'El de prueba tarda unos segundos.' })), boton('Probar', async () => { await M.con(x => { x.prueba = Date.now() }); await M.manda('/prueba'); dice('Enviado. Debería llegarte ahora.') })) : el('div', { className: 'lin' }, el('div', {}, 'Están desactivados'), boton('Permitir', async () => { f.close(); await permite() }, 'btn pri')),
-    linea('Resumen de la mañana', 'Lo que tienes ese día.', 'resumen', '08:30'), linea('Repaso de la tarde', 'Lo que te falta por hacer.', 'falta', '20:00'), el('h3', { textContent: 'Conexión con Folio' }), el('p', { className: 'sub', textContent: red || 'Al día. Lo que cambies aquí aparece en Folio, y al revés. Va cerrado con una llave que solo tienen los dos.' }),
+    linea('Resumen de la mañana', 'Lo que tienes ese día.', 'resumen', '08:30'), linea('Repaso de la tarde', 'Lo que te falta por hacer.', 'falta', '20:00'), el('h3', { textContent: 'Aspecto' }), el('div', { className: 'lin' }, el('div', {}, S.vista ? (S.vista.m || S.vista.f).name : 'Tema de Folio', el('small', { textContent: !S.vista ? 'Para cambiarlo desde aquí, actualiza Folio en el ordenador.' : S.vista.m ? 'Solo en este móvil' : 'El mismo que en Folio' })), S.vista ? boton('Cambiar', () => { f.close(); aspecto() }) : null), el('h3', { textContent: 'Conexión con Folio' }), el('p', { className: 'sub', textContent: red || 'Al día. Lo que cambies aquí aparece en Folio, y al revés. Va cerrado con una llave que solo tienen los dos.' }),
     bts(boton('Desconectar este móvil', async () => { f.close(); if (!await pregunta('¿Desconectar este móvil?', 'Se borra Mi día de aquí. En Folio se queda todo.', 'Desconectar')) return; if (red) await vuelta(); if (red && !await pregunta('Hay cambios sin pasar a Folio', 'Sin conexión no se pueden mandar. Si sigues, se pierden.', 'Desconectar igualmente')) return; await M.manda('/suelta').catch(() => {}); await (await sw?.pushManager.getSubscription())?.unsubscribe(); await M.pon(null); location.reload() }, 'btn mal'), boton('Cerrar', () => f.close(), 'btn pri')))
+}
+
+/* ---------- el tema ---------- */
+const COLS = ['#1b6a53', '#0f8f8c', '#1463b8', '#4c5fd7', '#6b46c1', '#b0368f', '#c2415b', '#d1481f', '#b7791f', '#5c6b00', '#3f4b55', '#111111']
+/** Los mismos temas y colores que «Personalizar» en Folio. Si van juntos, lo que se cambia aquí cambia también allí */
+function aspecto() {
+  const atras = [], dentroA = el('div', { className: 'asp' }), aviso = el('p', { className: 'err' }), quien = () => S.vista.m ? 'm' : 'f', suyo = () => T.clean(S.vista[quien()]); let abierto = false
+  const pone = async v => { await cambia((D, x) => { x.vista = { ...x.vista, ...v } }); viste(); dibuja() }
+  const muda = fn => { const { f, m } = S.vista, t = suyo(); atras.push({ f, m }); if (atras.length > 30) atras.shift(); fn(t); return pone({ [quien()]: T.receta(t) }) }
+  const tarjeta = t => { const c = deReceta(t), a = suyo(), si = a.name === t.name && a.accent === t.accent, b = el('button', { type: 'button', className: 'tj', 'aria-pressed': String(si), onclick: bien(() => muda(x => Object.assign(x, structuredClone(t), { night: x.night }))) }, el('i', {}, el('u'), el('u')), t.name); const s = b.firstChild.style; s.background = `radial-gradient(90% 80% at 0 0,${c.w[0]},transparent),radial-gradient(90% 80% at 100% 10%,${c.w[1]},transparent),radial-gradient(90% 80% at 80% 100%,${c.w[2]},transparent),${c.base}`; s.setProperty('--ts', c.sol); s.setProperty('--ta', c.act); return b }
+  const color = (t, v, pon, quita) => { const i = el('input', { type: 'color', value: v, 'aria-label': t }); i.onchange = bien(() => muda(x => pon(x, i.value))); return el('div', { className: 'lin' }, el('div', {}, t), quita ? boton('Automático', () => muda(quita), 'peq') : null, i) }
+  const pal = t => { if (!T.isDark(t)) return t.light; t.dark ||= T.derive(t); return t.dark }
+  function dibuja() {
+    const t = suyo(), p = pal(structuredClone(t)), v = T.vars(plano(t)), y = hojaA?.scrollTop || 0
+    aviso.textContent = T.contrast(v['--ink'], v['--solid']) < 4.5 ? 'El texto se lee mal con estos colores. En «Texto», pulsa Automático.' : ''
+    dentroA.replaceChildren(
+      botones([['f', 'Igual que en Folio'], ['m', 'Solo en este móvil']], quien(), null, bien(async k => { if (k === quien()) return; atras.push({ f: S.vista.f, m: S.vista.m }); await pone({ m: k === 'm' ? S.vista.f : null }) })),
+      el('p', { className: 'sub', textContent: S.vista.m ? 'Folio se queda como está.' : 'Lo que cambies aquí cambia también en el ordenador.' }),
+      el('div', { className: 'tjs' }, ...T.PRESETS.map(x => tarjeta(T.fromPreset(x, t))), ...S.vista.mias.map(x => tarjeta(T.conReceta(t, x)))),
+      botones([['light', 'Claro'], ['dark', 'Oscuro'], ['auto', 'Automático']], t.mode, null, bien(k => muda(x => { T.ponModo(x, k); if (k === 'dark' || k === 'auto') x.night.dark = true }))),
+      el('h3', { textContent: 'Color principal' }), el('div', { className: 'cls' }, ...COLS.map(c => el('button', { type: 'button', 'aria-label': 'Color ' + c, 'aria-pressed': String(c === t.accent), style: `background:${c}`, onclick: bien(() => muda(x => { x.accent = c })) }))),
+      aviso, ...(abierto ? [color('Otro color principal', t.accent, (x, c) => { x.accent = c }), color('Tarjetas y barras', p.surface, (x, c) => { pal(x).surface = c }), color('Texto', p.ink || v['--ink'], (x, c) => { pal(x).ink = c }, p.ink ? x => { delete pal(x).ink } : null), color('Fondo', p.base, (x, c) => { pal(x).base = c }), ...(t.bg.type === 'solid' ? [] : p.wall.slice(0, 3).map((w, i) => color(`Mancha de color ${i + 1}`, w.c, (x, c) => { pal(x).wall[i].c = c })))] : []),
+      bts(boton('Sorpréndeme', () => muda(T.sorpresa)), abierto ? null : boton('Más colores', () => { abierto = true; dibuja() })),
+      bts(Object.assign(boton('Deshacer', () => pone(atras.pop())), { disabled: !atras.length }), boton('Listo', () => hojaA.close(), 'btn pri')))
+    if (hojaA) hojaA.scrollTop = y
+  }
+  let hojaA; dibuja(); hojaA = hoja('Aspecto', dentroA)
 }
 
 /* ---------- pantalla ---------- */
@@ -158,7 +190,7 @@ async function entra(llave) {
   if (!esLlave(llave)) throw Object.assign(new Error('Ese enlace no vale. Cópialo entero.'), { tipo: 'llave' }); const a = await M.lee(); await M.conecta(llave).catch(e => { if (e.name === 'OperationError') throw Object.assign(new Error('Este código no abre ese buzón.'), { tipo: 'llave' }); throw e }); if (a) avisa = false; await arranca()
 }
 async function arranca() {
-  const x = await M.lee(); if (!x) return bienvenida(); S = x.S; D = S.D; colores(S.tema); if (new URLSearchParams(location.search).get('ver') === 'falta') { vista = 'charla'; charla = [[yo('¿Qué me falta?'), verFalta]] } history.replaceState(null, '', '/'); pinta(); vuelta(); navigator.storage?.persist?.()
+  const x = await M.lee(); if (!x) return bienvenida(); S = x.S; D = S.D; viste(); if (new URLSearchParams(location.search).get('ver') === 'falta') { vista = 'charla'; charla = [[yo('¿Qué me falta?'), verFalta]] } history.replaceState(null, '', '/'); pinta(); vuelta(); navigator.storage?.persist?.()
   if (sw && 'Notification' in window && Notification.permission === 'granted') { avisa = !!await sw.pushManager.getSubscription(); await apuntaMovil().catch(() => {}); if (S) pinta() }
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instala = e; if (D && vista === 'hoy') pinta() })

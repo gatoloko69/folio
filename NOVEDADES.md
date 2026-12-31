@@ -2,6 +2,12 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.46.0
+
+- El tema de Mi día en el móvil se puede cambiar desde el propio móvil, con los mismos temas y colores que Folio.
+- De serie, el móvil y Folio llevan el mismo: lo cambias en uno y cambia en el otro. Si prefieres que cada uno tenga el suyo, elige «Solo en este móvil».
+- Desde el ordenador, el tema del móvil está en Mi día, en Ajustes.
+
 ## 2.45.0
 
 - En Mi día, si apuntas algo para dentro de poco, te avisa igual. Antes, si faltaba menos de una hora, el aviso se perdía.

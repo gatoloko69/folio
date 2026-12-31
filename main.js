@@ -32,7 +32,7 @@ const TMP = path.join(os.tmpdir(), 'folio-' + process.pid)
 process.on('uncaughtException', e => { try { fs.appendFileSync(U('errores.log'), new Date().toISOString() + ' ' + (e?.stack || e) + '\n') } catch {} })
 // el material translúcido de la ventana existe desde Windows 11 22H2
 const CAN_WIN = process.platform === 'win32' && +os.release().split('.')[2] >= 22621
-const theme = () => readJson('theme.json', {})
+const theme = () => readJson('theme.json', {}), oyenTema = new Set()
 const wantsWin = t => CAN_WIN && t.theme?.bg?.type === 'win'
 const dress = t => {
   const m = t.theme?.mode; nativeTheme.themeSource = m === 'dark' ? 'dark' : m === 'auto' ? 'system' : 'light'
@@ -300,6 +300,8 @@ function modTools(id) {
     elegirCarpeta: async titulo => { const r = await dialog.showOpenDialog(win, { title: titulo, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? null : r.filePaths[0] },
     elegirArchivos: async (titulo, filtros) => { const r = await dialog.showOpenDialog(win, { title: titulo, filters: filtros, properties: ['openFile', 'multiSelections'] }); return r.canceled ? [] : r.filePaths },
     motor, leerTexto, reconocer: ocr, pararReconocer: () => { cancelOcr = true }, aPdf: officeToPdf, programa: __dirname, copias: () => U('copias'), abrirEnFolio: f => abreFolio(f), ventana: (orden, archivos, mas) => abreMini({ id, orden, archivos }, mas),
+    /* el aspecto de Folio: verlo, enterarse si cambia y cambiarlo. Se escribe siempre, por si la ventana aún no ha leído el suyo */
+    tema: theme, alTema: fn => { oyenTema.add(fn) }, ponTema: (t, receta) => { writeJson('theme.json', { ...theme(), theme: t }); win?.webContents.send('modulo', { id: 'folio', evento: 'tema', datos: receta }) },
     error: m => Object.assign(new Error(m), { user: true }), electron: require('electron') }
 }
 async function modCall(id, fn, args) {
@@ -311,7 +313,7 @@ const handlers = {
   mini: e => { const o = minis.get(e.sender.id); return o && { ...o, tema: theme().theme || null, modulo: modList().find(m => m.id === o.id) } },
   modulo: (e, id, fn, args) => modCall(id, String(fn), args),
   ready: () => { if (!ready) tidyOriginals(); ready = true; for (const m of modList()) if (m.arranca) modCall(m.id, 'arrancar').catch(x => console.error('Módulo ' + m.id + ':', x.message)); const q = queue; queue = []; return { files: q, recents: readJson('recents.json', []).filter(r => fs.existsSync(r.path)), sign: readJson('sign.json', null), icon: canIcon(), canWin: CAN_WIN, theme: theme(), uses: readJson('usos.json', {}), recipes: readJson('recetas.json', null), mine: readJson('misdatos.json', {}) } },
-  theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t) },
+  theme: (e, t) => { if (!t?.theme || JSON.stringify(t).length > 4e5) return; writeJson('theme.json', t); dress(t); for (const fn of oyenTema) try { fn() } catch (x) { console.error(x) } },
   wall: (e, b) => { if (b[0] !== 0xff || b[1] !== 0xd8 || b.length > 3e7) throw new Error('imagen no válida'); fs.mkdirSync(U(), { recursive: true }); fs.writeFileSync(U('fondo.jpg'), b) },
   themeExport: async (e, t) => {
     const r = await dialog.showSaveDialog(win, { filters: [{ name: 'Tema de Folio', extensions: ['json'] }], defaultPath: String(t.name || 'Tema').replace(/[^\p{L}\d _-]/gu, '') + ' - tema Folio.json' })

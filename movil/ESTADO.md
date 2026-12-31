@@ -4,7 +4,7 @@ La página que se instala en el móvil y el buzón por el que se habla con Folio
 
 ## Qué funciona
 
-- **Hoy, Mes, Compra y Hábitos**, con los colores del tema que haya en Folio. Sin cobertura también: se pone al día al volver.
+- **Hoy, Mes, Compra y Hábitos**, con el tema de Folio o uno propio, que se elige en Ajustes, Aspecto. Sin cobertura también: se pone al día al volver.
 - **Hablarle o escribirle:** apuntar, marcar, la compra, «¿Qué me falta?» y que lo recuerde. Son reglas, sin IA.
 - **Avisos** de las citas, resumen de la mañana y repaso de la tarde, con botones. Salen del buzón, con el ordenador apagado.
 
@@ -12,7 +12,7 @@ La página que se instala en el móvil y el buzón por el que se habla con Folio
 
 - `buzon.js`: el buzón. Guarda una copia cerrada, la versión y las horas de los avisos. No puede leer nada.
 - `pagina/`: la página. `sw.js` es lo que se despierta con cada aviso, `caja.js` guarda en el móvil.
-- `prepara.mjs`: junta en `dist/` la página, la letra de Folio y `logica.js`, `junta.js` y `charla.js` de `modulos/dia/`. Lo lanza solo el montaje.
+- `prepara.mjs`: junta en `dist/` la página, la letra de Folio y `logica.js`, `junta.js` y `charla.js` de `modulos/dia/`, y los temas (`ui/temas.js`). Lo lanza solo el montaje.
 - `wrangler.jsonc`: cómo se monta. El nombre `folio-movil` tiene que ser el mismo en Cloudflare.
 - `prueba.mjs`: `npm install` en `movil/` y en la raíz, y `node prueba.mjs`. Con una palabra detrás, solo esos pasos.
 

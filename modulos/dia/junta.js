@@ -1,5 +1,6 @@
 /* Mi día en dos sitios a la vez: junta lo del portátil y lo del móvil, y lo cierra con llave para el buzón. Lo usan Folio y la página del móvil. Nada de aquí toca la pantalla ni el disco */
 import * as L from './logica.js'
+import { receta } from '../../ui/temas.js'
 
 /* ---------- juntar los cambios ---------- */
 const fijo = x => Array.isArray(x) ? '[' + x.map(fijo).join() + ']' : x && typeof x === 'object' ? '{' + Object.keys(x).filter(k => x[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + fijo(x[k])).join() + '}' : JSON.stringify(x ?? null)
@@ -22,17 +23,19 @@ function monton(b, m, s) {
   const B = id(b), M = id(m), S = id(s), o = []
   for (const k of new Set([...M.keys(), ...S.keys()])) { const x = B.get(k), y = M.get(k), z = S.get(k); if (y && z) o.push(campos(x, y, z)); else if (y ? !x || !es(x, y) : !x || !es(x, z)) o.push(y || z) } return o
 }
-/** Un estado es { D: los datos, tema: los colores de Folio, luego: avisos pospuestos } */
+/** El aspecto. Quien no trae ninguno es un Folio de antes de la 2.46, que lo quita sin querer: se queda el que hay */
+const vistas = (b, m, s) => !s ? m : !m ? s : Object.fromEntries(['f', 'm', 'mias'].map(k => [k, es(m[k], b?.[k]) ? s[k] : m[k]]))
+/** Un estado es { D: los datos, vista: { f: el tema de Folio, m: el del móvil si va aparte, mias: los guardados por el usuario }, tema: los colores que mandaba Folio antes de la 2.46, luego: avisos pospuestos } */
 export function junta(base, mio, suyo, ahora = Date.now()) {
   const b = base || { D: { ajustes: mio.D.ajustes } }, D = { v: 1, rev: mio.D.rev || 0, ajustes: campos(b.D.ajustes, mio.D.ajustes, suyo.D.ajustes) }; for (const k of POR) D[k] = monton(b.D[k], mio.D[k], suyo.D[k])
   const l = x => (x || []).map(a => ({ ...a, id: a.clave, de: a.id })), luego = monton(l(b.luego), l(mio.luego), l(suyo.luego)).map(({ de, ...a }) => ({ ...a, id: de }))
-  return estado({ D, tema: es(mio.tema, b.tema) ? suyo.tema : mio.tema, luego }, ahora)
+  return estado({ D, tema: es(mio.tema, b.tema) ? suyo.tema : mio.tema, vista: vistas(b.vista, mio.vista, suyo.vista), luego }, ahora)
 }
 const COL = /^#[0-9a-f]{6}$/i
 /** Deja pasar solo lo que tiene sentido, venga de donde venga */
 export function estado(x, ahora = Date.now()) {
   const t = x?.tema, luego = (Array.isArray(x?.luego) ? x.luego : []).filter(a => a && typeof a.clave === 'string' && a.clave.length < 120 && Number.isFinite(a.cuando) && a.cuando > ahora - 864e5).slice(-60).map(a => ({ clave: a.clave, id: String(a.id || '').slice(0, 30), d: L.esDia(a.d) ? a.d : '', h: L.esHora(a.h) ? a.h : '', cuando: a.cuando }))
-  return { D: L.limpia(x?.D), tema: t && ['act', 'on', 'ink', 'soft', 'base', 'sol'].every(k => COL.test(t[k])) && Array.isArray(t.w) && t.w.length === 4 && t.w.every(c => COL.test(c)) ? { act: t.act, on: t.on, ink: t.ink, soft: t.soft, base: t.base, sol: t.sol, w: t.w, osc: !!t.osc } : null, luego }
+  return { D: L.limpia(x?.D), tema: t && ['act', 'on', 'ink', 'soft', 'base', 'sol'].every(k => COL.test(t[k])) && Array.isArray(t.w) && t.w.length === 4 && t.w.every(c => COL.test(c)) ? { act: t.act, on: t.on, ink: t.ink, soft: t.soft, base: t.base, sol: t.sol, w: t.w, osc: !!t.osc } : null, vista: x?.vista?.f ? { f: receta(x.vista.f), m: x.vista.m ? receta(x.vista.m) : null, mias: (Array.isArray(x.vista.mias) ? x.vista.mias : []).slice(0, 12).map(receta) } : null, luego }
 }
 
 /* ---------- cuándo tiene que avisar el móvil ---------- */

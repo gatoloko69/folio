@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.45.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día y Ayuda · **Actualizado:** 31 de diciembre de 2026
+**Versión entregada:** 2.46.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día y Ayuda · **Actualizado:** 31 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -34,7 +34,7 @@ Cuatro partes que hablan entre sí:
 | Plantillas de Word | `ui/templates.js`, `src/template.mjs`, `assets/plantillas/` | `plantillas-y-recetas` |
 | Recetas | `ui/recipes.js` | `plantillas-y-recetas` |
 | Comparar versiones | `ui/compare.js`, `src/diff.mjs` | `comparar-y-buscador` |
-| Aspecto y modo noche | `ui/theme.js` | `personalizar`, `modo-noche` |
+| Aspecto y modo noche | `ui/theme.js`, y los temas y sus colores en `ui/temas.js`, que también usa el móvil | `personalizar`, `modo-noche` |
 | Icono de Folio | `tools/icono/` (dibujos a píxeles, uno por tamaño), `tools/icono.py` (los monta), `assets/folio2.ico`, `assets/icon.ico`, `assets/icon.png`, `assets/logo.png` | |
 | Base de módulos | `ui/modulos.js`, `tools/nuevo-modulo.mjs` | `modulos` |
 | Guardar y copias de seguridad | `src/copias.js`, `puedeReemplazar` en `ui/core.js` | `guardar` |
