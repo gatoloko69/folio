@@ -15,6 +15,7 @@
     "docx": "9.21.0",
     "jszip": "3.10.2",
     "mupdf": "1.28.6",
+    "sherpa-onnx": "2.0.4",
     "superdoc": "2.43.1",
     "tesseract.js": "7.0.0"
   },

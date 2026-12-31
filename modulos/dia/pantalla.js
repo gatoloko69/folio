@@ -1,6 +1,8 @@
 /* Mi día: hoy, mes, semana, listas y hábitos. Las cuentas con fechas están en logica.js */
 import * as L from './logica.js'
 import { panelMovil } from './conecta.js'
+import * as C from './charla.js'
+import { voz } from '../voz/voz.js'
 const { TIPOS, DIAS, MESES, suma, semanal, lunes, cae, hecha, delDia, corta, minutos } = L, PARTE = { m: ['sunrise', 'Mañana'], t: ['sun', 'Tarde'], n: ['moon', 'Noche'] }, may = t => t[0].toUpperCase() + t.slice(1)
 const ICONOS = ['repeat', 'dumbbell', 'footprints', 'book-open', 'languages', 'glass-water', 'piggy-bank', 'bed', 'heart', 'music', 'brush'], DUDA = 'folio/dia'
 const DICHO = { null: 'Sin aviso', 0: 'A la hora', 10: '10 minutos antes', 30: 'Media hora antes', 60: 'Una hora antes', 120: 'Dos horas antes', 1440: 'Un día antes' }
@@ -14,7 +16,7 @@ export async function abrir(f) {
   let turno = Promise.resolve()
   /** Aplica fn a una copia, la guarda y repinta. Con «dicho», sale un aviso con Deshacer */
   const cambia = (fn, dicho) => turno = turno.catch(() => {}).then(async () => {
-    const antes = D; for (let i = 0; i < 3; i++) { const n = structuredClone(D); fn(n); const r = await sistema('guardar', { rev: D.rev, datos: n }); D = r.datos; if (!r.choque) { pinta(); if (dicho) toast(dicho, { action: 'Deshacer', fn: () => bien(() => cambia(x => { for (const k of ['cosas', 'listas', 'habitos', 'cuentas']) x[k] = structuredClone(antes[k]) }))() }); return } }
+    const antes = D, vuelve = () => cambia(x => { for (const k of ['cosas', 'listas', 'habitos', 'cuentas']) x[k] = structuredClone(antes[k]) }); for (let i = 0; i < 3; i++) { const n = structuredClone(D); fn(n); const r = await sistema('guardar', { rev: D.rev, datos: n }); D = r.datos; if (!r.choque) { pinta(); if (dicho) toast(dicho, { action: 'Deshacer', fn: bien(vuelve) }); return vuelve } }
     throw new Error('los datos han cambiado. Prueba otra vez.')
   })
   const de = (x, c) => x.cosas.find(o => o.id === c.id)
@@ -48,14 +50,43 @@ export async function abrir(f) {
     modal({ title: nueva ? 'Apuntar' : c.r ? 'Cambiar todos los días' : 'Cambiar', width: 560, body: el('div', { className: 'dia-ficha' }, campo('Qué', t), el('div', { className: 'fil' }, campo('Día', dia), campo('Hora', h), cFh), el('div', { className: 'fil' }, campo('Se repite', rep), campo('Aviso', av)), cChips, cFin, campo('Tipo', tipos), campo('Nota', nota), nota2), buttons: [...(nueva ? [] : [{ label: 'Borrar', cls: 'izq', fn: bien(async cierra => { cierra(); await borra(c, d || c.d) }) }]), { label: 'Cancelar' }, { label: nueva ? 'Apuntar' : 'Guardar', cls: 'pri', fn: bien(guarda) }] })
   }
 
+  /* ---------- lo que contesta al escribirle o hablarle, con las mismas reglas que el móvil ---------- */
+  let resp = null // { t: título, s: detalle, l: filas, b: botones }. Se queda hasta la siguiente
+  const contesta = r => { resp = r; pinta() }, conDeshacer = (fn, ...b) => [...b, ['Deshacer', async () => { resp = null; await fn(); toast('Deshecho') }]]
+  const detalle = r => [`${may(L.largo(r.d, hoy))}${r.z ? ' al ' + L.largo(r.z, hoy) : ''}${r.h ? `, ${r.f ? 'de' : 'a las'} ${corta(r.h)}${r.f ? ' a ' + corta(r.f) : ''}` : r.p ? ', por la ' + PARTE[r.p][1].toLowerCase() : ''}`, L.repite(r), L.dichoAviso(r.a, r.h)].filter(Boolean).join('. ') + '.'
+  /** Lo que se haría con esa frase, para enseñarlo antes. Vacío si es algo que apuntar */
+  const anuncia = r => ({ falta: ['¿Qué me falta?', 'Ver'], dia: r.d && [`Lo que tienes ${L.cerca(r.d, hoy)}`, 'Ver'], verlista: ['Ver tus listas', 'Ver'], recuerda: r.d && [`Recordarte ${L.cerca(r.d, hoy)}, a las ${corta(r.h || '')}, mirar qué te falta`, 'Recordar'], lista: r.cosas && [`Añadir a «${D.listas.find(l => l.id === r.l)?.n}»: ${r.cosas.join(', ')}`, 'Añadir'], cantidad: r.c && [`Sumar ${L.cifra(r.c)} a «${r.n}»`, 'Sumar'], hecho: [`Marcar como hecho: ${r.n}`, 'Marcar'] })[r.tipo]
+  async function haz(r, frase) {
+    if (r.tipo === 'falta') return contesta({ falta: true })
+    if (r.tipo === 'dia') return contesta({ dia: r.d })
+    if (r.tipo === 'verlista') { resp = null; return ve(visible('listas') ? 'listas' : 'hoy') }
+    if (r.tipo === 'recuerda') { const fn = await cambia(x => x.cosas.push({ id: L.nuevoId(), t: 'Mirar qué me falta', g: 'personal', d: r.d, h: r.h, a: 0, hecho: [] })); return contesta({ t: `Te lo recuerdo ${L.cerca(r.d, hoy)}, a las ${corta(r.h)}.`, b: conDeshacer(fn) }) }
+    if (r.tipo === 'lista') { const fn = await cambia(x => { for (const t of r.cosas) { const ya = x.cosas.find(c => !c.d && c.l === r.l && c.t.toLowerCase() === t.toLowerCase()); if (ya) ya.ok = false; else x.cosas.push({ id: L.nuevoId(), t, g: 'personal', d: null, l: r.l }) } }); return contesta({ t: `Añadido a «${D.listas.find(l => l.id === r.l)?.n}».`, s: r.cosas.join(', '), b: conDeshacer(fn) }) }
+    if (r.tipo === 'cantidad') { const fn = await cambia(x => { const h = x.habitos.find(h => h.id === r.id); if (h?.pide) L.pon(h, hoy, L.lleva(h, hoy) + r.c) }), h = D.habitos.find(h => h.id === r.id); return contesta({ t: `Sumado a «${r.n}».`, s: h?.pide ? `Hoy llevas ${L.vaPor(h, hoy)}.` : '', b: conDeshacer(fn) }) }
+    if (r.tipo === 'hecho') { const fn = await cambia(x => { if (r.q === 'habito') { const h = x.habitos.find(h => h.id === r.id); if (h && !h.dias[hoy]) L.marcaDia(h, hoy) } else { const c = x.cosas.find(c => c.id === r.id); if (!c) return; if (r.q === 'cosa') c.hecho = [...c.hecho, hoy]; else c.ok = true } }); return contesta({ t: `Hecho: ${r.n}.`, b: conDeshacer(fn) }) }
+    if (r.tipo === 'noencuentro') return contesta({ t: `No encuentro «${r.que}» entre lo que tienes pendiente.`, b: [['Apuntarlo', () => { resp = null; return apuntalo({ ...L.entender(frase, hoy, D.ajustes.aviso), ...(L.entender(frase, hoy).d ? {} : { d: hoy }) }) }]] })
+  }
+  async function apuntalo(r) { const id = L.nuevoId(), n = { ...L.alcanza(r), id, hecho: [] }, fn = await cambia(x => x.cosas.push(n)); contesta({ t: `Apuntado: ${n.t}`, s: detalle(n), b: conDeshacer(fn, ['Cambiar', () => { resp = null; const c = D.cosas.find(c => c.id === id); if (c) ficha(c, c.d); pinta() }]) }) }
+  function respuesta() {
+    let { t, s = '', b = [], falta, dia } = resp, l = []
+    if (falta) { const f = C.falta(D, hoy); t = f.dicho + (f.cosas.length + f.habitos.length ? ':' : '.'); l = [...f.cosas.map(c => fila(c, hoy)), ...f.habitos.map(h => el('li', { className: 'k' }, casilla(false, `Hecho: ${h.n}`, () => marcaHabito(h, hoy)), el('div', { className: 'kt' }, el('b', { textContent: h.n }), el('small', { textContent: h.pide ? `Hábito, ${L.vaPor(h, hoy)}` : 'Hábito' }))))] }
+    if (dia) { const x = delDia(D, dia); t = x.length ? `${may(L.cerca(dia, hoy))} tienes ${x.length === 1 ? 'una cosa' : x.length + ' cosas'}:` : `${may(L.cerca(dia, hoy))} no tienes nada apuntado.`; l = x.map(c => fila(c, dia)) }
+    return el('div', { className: 'ent res', role: 'status' }, el('div', {}, el('b', { textContent: t }), s ? el('small', { textContent: s }) : null), ...b.map(([n, fn]) => texto(n, fn)), boton('x', 'Cerrar', () => { resp = null; pinta() }), l.length ? el('ul', {}, ...l) : null)
+  }
+  /* el micrófono es uno solo, aunque la pantalla se repinte */
+  const MIC = { quieto: ['mic', 'Hablar'], oyendo: ['square', 'Te escucho. Pulsa al terminar'], pensando: ['mic', 'Un momento…'] }, pintaMic = b => { if (!b) return; const [i, t] = MIC[micro.estado]; b.innerHTML = ic(i); b.title = t; b.setAttribute('aria-label', t); b.disabled = micro.estado === 'pensando'; b.classList.toggle('oye', micro.estado === 'oyendo'); const x = b.parentElement?.querySelector('input'); if (x) x.placeholder = micro.estado === 'quieto' ? DI : t }
+  const DI = 'Apunta o pregunta: «dentista el martes a las 10»', micro = voz({ estado: () => { for (const b of caja.querySelectorAll('.mic')) pintaMic(b) }, texto: bien(async t => { const r = C.entiende(t, D, hoy, L.horaDe()); if (r.tipo === 'nada') return; if (r.tipo === 'apunta' && vista !== 'hoy' && sel > hoy && !L.entender(t, hoy).d) r.cosa.d = sel; r.tipo === 'apunta' ? await apuntalo(r.cosa) : await haz(r, t) }) })
+
   /* ---------- apuntar escribiendo ---------- */
   const cajaApunta = () => {
-    const i = el('input', { type: 'text', placeholder: 'Apunta algo: «dentista el martes a las 10»', 'aria-label': 'Apuntar', maxLength: 300 }), ent = el('div', { className: 'ent', hidden: true }), b = el('b'), s = el('small')
+    const i = el('input', { type: 'text', placeholder: DI, 'aria-label': 'Apuntar', maxLength: 300 }), ent = el('div', { className: 'ent', hidden: true }), b = el('b'), s = el('small')
     const lee = () => { const r = L.entender(i.value, L.diaDe(), D.ajustes.aviso); if (!r.d) { r.d = vista === 'hoy' || sel < hoy ? hoy : sel; if (r.d === hoy && r.h && r.h < L.horaDe()) r.d = suma(hoy, 1) } return L.alcanza(r) }
-    const mira = () => { const r = lee(); ent.hidden = !r.t; if (!r.t) return; b.textContent = r.t; s.textContent = [`${may(L.largo(r.d, hoy))}${r.z ? ' al ' + L.largo(r.z, hoy) : ''}${r.h ? `, ${r.f ? 'de' : 'a las'} ${corta(r.h)}${r.f ? ' a ' + corta(r.f) : ''}` : r.p ? ', por la ' + PARTE[r.p][1].toLowerCase() : ''}`, L.repite(r), L.dichoAviso(r.a, r.h)].filter(Boolean).join('. ') + '.' }
-    const vacia = () => { i.value = ''; ent.hidden = true }, pon = async () => { const r = lee(); if (!r.t) return; vacia(); foco = 'apunta'; await cambia(x => x.cosas.push({ ...r, id: L.nuevoId(), hecho: [] })); toast(`Apuntado: ${L.cerca(r.d, hoy)}${r.h ? ', a las ' + corta(r.h) : ''}`) }
+    const orden = () => { const r = C.entiende(i.value, D, hoy, L.horaDe()); return ['nada', 'apunta', 'noencuentro'].includes(r.tipo) ? null : r }
+    const mira = () => { if (resp) { resp = null; c.querySelector('.res')?.remove() } const q = orden(), a = q && anuncia(q); cam.hidden = !!a; if (a) { ent.hidden = false; b.textContent = a[0]; s.textContent = ''; ya.textContent = a[1]; return } ya.textContent = 'Apuntar'; const r = lee(); ent.hidden = !r.t; if (!r.t) return; b.textContent = r.t; s.textContent = detalle(r) }
+    const vacia = () => { i.value = ''; ent.hidden = true }, pon = async () => { const q = orden(); if (q) { const t = i.value; vacia(); foco = 'apunta'; return haz(q, t) } const r = lee(); if (!r.t) return; vacia(); foco = 'apunta'; await cambia(x => x.cosas.push({ ...r, id: L.nuevoId(), hecho: [] })); toast(`Apuntado: ${L.cerca(r.d, hoy)}${r.h ? ', a las ' + corta(r.h) : ''}`) }
     i.oninput = mira; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); bien(pon)() } else if (e.key === 'Escape' && i.value) { e.stopPropagation(); vacia() } }
-    ent.append(el('div', {}, b, s), texto('Cambiar', () => { const r = lee(); vacia(); ficha(r) }), texto('Apuntar', pon, 'btn pri')); const c = el('div', { className: 'apu' }, el('span', { html: ic('plus') }), i, ent); c.dataset.foco = 'apunta'; return c
+    const cam = texto('Cambiar', () => { const r = lee(); vacia(); ficha(r) }), ya = texto('Apuntar', pon, 'btn pri'), mic = el('button', { className: 'q mic', onclick: bien(() => { resp = null; caja.querySelector('.res')?.remove(); return micro.pulsa() }) })
+    ent.append(el('div', {}, b, s), cam, ya); const c = el('div', { className: 'apu' }, el('span', { html: ic('plus') }), i, mic, ent, resp ? respuesta() : null); pintaMic(mic); c.dataset.foco = 'apunta'; return c
   }
 
   /* ---------- piezas ---------- */
@@ -200,5 +231,5 @@ export async function abrir(f) {
   const mira = new ResizeObserver(() => { if (vista === 'mes') recorta() }); mira.observe(caja)
   const reloj = setInterval(() => { const d = L.diaDe(); if (d !== hoy) { if (sel === hoy) sel = d; hoy = d } if (caja.hidden || caja.contains(document.activeElement) && document.activeElement.matches('input')) return; if (!document.querySelector('.dlg')) pinta() }, 60000)
   f.al('cambio', d => { D = d; if (caja.contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value) foco = document.activeElement.closest('[data-foco]')?.dataset.foco || null; pinta() }); pinta()
-  return { accion: k => { if (V[k]) ve(k, k === 'mes' || k === 'semana' ? hoy : null); else if (k === 'apuntar') { foco = 'apunta'; ve('hoy') } }, volver: () => { if (L.diaDe() !== hoy) { if (sel === hoy) sel = L.diaDe(); hoy = L.diaDe() } pinta() }, cerrar: async () => { clearInterval(reloj); mira.disconnect(); await turno.catch(() => {}) } }
+  return { accion: k => { if (V[k]) ve(k, k === 'mes' || k === 'semana' ? hoy : null); else if (k === 'apuntar') { foco = 'apunta'; ve('hoy') } }, volver: () => { if (L.diaDe() !== hoy) { if (sel === hoy) sel = L.diaDe(); hoy = L.diaDe() } pinta() }, cerrar: async () => { micro.deja(); clearInterval(reloj); mira.disconnect(); await turno.catch(() => {}) } }
 }
