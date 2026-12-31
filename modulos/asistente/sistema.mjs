@@ -46,7 +46,7 @@ export default s => {
     dejaPermiso: () => { permiso?.no(IA.fallo('Parado.', 'parado')) },
     conectar: ({ cual, clave = '', url = '', modelo = '' }) => con(async () => {
       clave = String(clave).trim(); modelo = String(modelo).trim(); const signal = AbortSignal.timeout(60000)
-      if (cual === 'claude' || cual === 'openrouter') { if (!clave || /\s/.test(clave)) throw IA.fallo('Pega la clave entera.', 'clave'); return pon({ cual, clave, modelo: await IA.prueba(red, { cual, clave, llave: clave }, signal) || '' }) }
+      if (cual === 'claude' || cual === 'openrouter') { if (!clave || /\s/.test(clave)) throw IA.fallo('Pega la clave entera.', 'clave'); try { return pon({ cual, clave, modelo: await IA.prueba(red, { cual, llave: clave }, signal) || '' }) } catch (e) { throw e.tipo === 'clave' ? IA.fallo('Esa clave no vale. Cópiala entera otra vez.', 'clave') : e } }
       if (cual === 'local') { if (!modelo) throw IA.fallo('Elige un modelo.', 'modelo'); return pon({ cual, modelo }) }
       if (cual === 'otra') { url = IA.direccion(url); if (!modelo) throw IA.fallo('Escribe el nombre del modelo.', 'modelo'); await IA.prueba(red, { cual, llave: clave, url, modelo }, signal); return pon({ cual, clave, url, modelo }) }
       throw IA.fallo('No conozco esa IA.')
