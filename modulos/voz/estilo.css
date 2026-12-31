@@ -1,0 +1,1 @@
+.mod-voz{display:grid;gap:12px}.mod-voz p{margin:0}.mod-voz .sub{color:var(--soft);line-height:1.45}.mod-voz .dicho{font-size:17px;font-weight:600;overflow-wrap:anywhere}.mod-voz .dicho:empty{display:none}.mod-voz .bts{display:flex;gap:8px;justify-content:flex-end}
