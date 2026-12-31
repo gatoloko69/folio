@@ -3,7 +3,7 @@ import { $, el, ic, esc, S, call, toast, fail, modal, ask, busy, base, stem, siz
 import { ICONS } from './icons.js'
 let app; export const bind = a => { app = a }
 const again = fn => (...a) => Promise.resolve(fn(...a)).catch(fail)
-export function init(l) { S.mods = l; for (const m of l) for (const [n, p] of Object.entries(m.iconos)) ICONS[n] ||= p; window.folio.on('modulo', x => { for (const t of S.tabs) if (t.kind === 'mod') (t.id === x.id ? t.on : t.partes?.[x.id]?.on)?.[x.evento]?.(x.datos) }) }
+export function init(l) { S.mods = l; for (const m of l) for (const [n, p] of Object.entries(m.iconos)) ICONS[n] ||= p; botones(); window.folio.on('modulo', x => { for (const t of S.tabs) if (t.kind === 'mod') (t.id === x.id ? t.on : t.partes?.[x.id]?.on)?.[x.evento]?.(x.datos); if (lado?.id === x.id) lado.on?.[x.evento]?.(x.datos) }) }
 /** Con "dentro": "otro" en modulo.json, un módulo no tiene tarjeta: se abre dentro de ese otro. Si el otro no está, va suelto */
 export const madre = m => m.dentro && S.mods.find(x => x.id === m.dentro && x !== m) || null
 export const hijos = m => S.mods.filter(x => madre(x) === m)
@@ -24,6 +24,7 @@ const kit = t => ({
   parte: async (id, barra) => { const m = S.mods.find(x => x.id === id), p = { on: {}, el: el('div', { className: 'mdc mod-' + id, hidden: true }) }; await estilo(m); const code = await import(`folio://app/modulos/${id}/pantalla.js`); $('#mod').append(p.el); (t.partes ||= {})[id] = p; try { p.m = await code.abrir({ ...kit(t), caja: p.el, sistema: system(id), al: (e, fn) => { p.on[e] = fn }, barra }) || {} } catch (e) { p.el.remove(); delete t.partes[id]; throw e } return p.m },
   verParte: (id = null) => { t.parte = id; if (t === S.cur) reparte(t) },
   abrirArchivos: f => app.openFiles(f), abrirEn: d => app.openAt(d), // openAt: por la página, la celda o la palabra que se diga
+  acciones: q => app.encuentra(q), // lo mismo que encuentra Ctrl+K, cada una con su run()
   inicio: () => app.goHome(), cerrar: () => app.close(t)
 })
 const bar = t => $('#modes').replaceChildren(...(t.bar || []).flatMap((b, i, l) => [b.derecha && !l[i - 1]?.derecha ? el('span', { className: 'sep' }) : null, el('button', { className: 'rb' + (b.principal ? ' pri' : '') + (b.activo ? ' on' : ''), title: b.ayuda || b.texto, disabled: !!b.apagado, html: ic(b.icono) + `<span class="t">${esc(b.texto)}</span>`, onclick: again(b.pulsar) })]).filter(Boolean))
@@ -40,8 +41,21 @@ async function ventana(m, action) {
   if (!t.el.isConnected) return t.m.cerrar?.()
   await t.m.accion?.(action)
 }
+/** Con "panel" en modulo.json, el módulo tiene botón arriba y se abre a la derecha, encima de lo que haya. Cerrarlo solo lo esconde */
+let lado = null
+const botones = () => { for (const m of S.mods.filter(m => m.panel)) $('#extra').prepend(el('button', { id: 'pan-' + m.id, className: 'pan', title: m.nombre + ' (Ctrl+J)', 'aria-label': m.nombre, 'aria-expanded': 'false', html: ic(m.icono) + `<span>${esc(m.nombre)}</span>`, onclick: again(() => panel(m.id)) })) }
+const asoma = si => { lado.el.hidden = !si; const b = $('#pan-' + lado.id); b.classList.toggle('on', si); b.setAttribute('aria-expanded', String(si)); if (si) lado.m?.volver?.(); else if (lado.el.contains(document.activeElement) || document.activeElement === document.body) b.focus({ focusVisible: false }) }
+/** Abre o esconde el panel. Con «action» siempre lo abre */
+export async function panel(id = S.mods.find(m => m.panel)?.id, action) {
+  const m = S.mods.find(x => x.id === id && x.panel); if (!m) return
+  if (lado) { if (lado.m) { asoma(lado.el.hidden || !!action); if (action) await lado.m.accion?.(action) } return }
+  const t = lado = { id, el: el('aside', { className: 'lado mod-' + id, 'aria-label': m.nombre, onkeydown: e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); asoma(false) } } }) }
+  try { await estilo(m); document.body.append(t.el); const code = await import(`folio://app/modulos/${id}/pantalla.js`); t.m = await code.abrir({ ...kit(t), cerrar: () => asoma(false) }) || {}; asoma(true) } catch (e) { t.el.remove(); lado = null; throw e }
+  if (action) await t.m.accion?.(action)
+}
 export async function open(id, action) {
   const m = S.mods.find(x => x.id === id); if (!m) throw new Error('No existe ese módulo.')
+  if (m.panel) return panel(id, action || 'ver')
   if (m.ventana) return ventana(m, action)
   if (madre(m)) return open(m.dentro, { parte: id, accion: action })
   let t = S.tabs.find(x => x.kind === 'mod' && x.id === id)

@@ -121,7 +121,7 @@ window.FolioHoja = {
 }
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (k === 'f1' || (e.ctrlKey && k === 'tab')) { e.preventDefault(); e.stopPropagation(); return hooks.key?.(k, e.shiftKey) }
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && ['s', 'p', 'o', 'w', 'n', 'k', 'f', ','].includes(k)) { e.preventDefault(); e.stopPropagation(); hooks.key?.(k, e.shiftKey) }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && ['s', 'p', 'o', 'w', 'n', 'k', 'f', 'j', ','].includes(k)) { e.preventDefault(); e.stopPropagation(); hooks.key?.(k, e.shiftKey) }
 }, true)
 for (const t of ['dragenter', 'dragover', 'drop']) addEventListener(t, e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); if (t === 'drop') { e.stopPropagation(); hooks.drop?.([...e.dataTransfer.files]) } }, true)
 addEventListener('pagehide', () => fotos?.end()) // al cerrar la pestaña se sueltan las fotos

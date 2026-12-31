@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.49.0
+
+- Asistente: un botón arriba, en cualquier pantalla. Escribe «busca la factura de la luz», «unir PDF» o «apunta dentista el martes a las 10» y te lleva o lo hace. También con Ctrl+J.
+- Funciona sin inteligencia artificial y sin internet: lo que escribes no sale de tu ordenador.
+- Si quieres, puedes conectar una IA con tu propia cuenta, y entonces también resume, traduce y contesta sobre el documento que tengas abierto. Con OpenRouter hay una parte gratis y se conecta con un botón, sin copiar claves.
+- Antes de mandar un documento, Folio siempre te pregunta. Y puedes poner un tope de preguntas al día.
+
 ## 2.47.0
 
 - Mi día: hábitos con cantidad, como vasos de agua, páginas o pasos. Pones cuánto quieres al día y lo vas sumando con un botón.
