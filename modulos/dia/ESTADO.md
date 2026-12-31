@@ -5,6 +5,7 @@ Citas, tareas, hábitos, listas y cuentas atrás. Todo se queda en el ordenador,
 ## Qué funciona
 
 - **Apuntar escribiendo:** «dentista el martes a las 10», «gimnasio los lunes y miércoles a las 19:30», «playa del 3 al 9 de agosto». Antes de apuntar enseña lo que ha entendido.
+- **Hablarle o preguntarle:** el micrófono (de `modulos/voz/`) y la caja de escribir contestan con `charla.js`, igual que el móvil. Lo dicho se hace en el momento, con Deshacer.
 - **Hoy:** lo del día por mañana, tarde y noche, lo que se quedó sin hacer, el mes en pequeño, la cuenta atrás, los hábitos y la primera lista.
 - **Mes y Semana:** se arrastra para mover. Doble clic en un día del mes, o un clic en un hueco de la semana, abre la ficha. Festivos de toda España.
 - **Lo que se repite:** cada día, semana, mes o año. Mover afecta solo a ese día. Al borrar pregunta si solo ese o también los siguientes.

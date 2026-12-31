@@ -1,0 +1,13 @@
+{
+  "nombre": "Hablar con Folio",
+  "descripcion": "Entender lo que dices, sin que tu voz salga del ordenador",
+  "icono": "mic",
+  "orden": 91,
+  "oculto": true,
+  "ventana": 460,
+  "avisa": false,
+  "palabras": "voz micrófono dictar hablar decir reconocimiento",
+  "acciones": [
+    { "clave": "abrir", "titulo": "Hablar con Folio", "descripcion": "Bajar o quitar lo que Folio necesita para entender tu voz, y probarlo.", "palabras": "voz micrófono dictar hablar" }
+  ]
+}

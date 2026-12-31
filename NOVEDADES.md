@@ -9,6 +9,12 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 - Si quieres, puedes conectar una IA con tu propia cuenta, y entonces también resume, traduce y contesta sobre el documento que tengas abierto. Con OpenRouter hay una parte gratis y se conecta con un botón, sin copiar claves.
 - Antes de mandar un documento, Folio siempre te pregunta. Y puedes poner un tope de preguntas al día.
 
+## 2.48.0
+
+- Ahora puedes hablarle a Mi día también en el ordenador: pulsa el micrófono y di «dentista el martes a las diez».
+- Tu voz no sale del ordenador ni se guarda. La primera vez, Folio baja un archivo de 132 MB; después funciona sin internet.
+- Hablando o escribiendo, Mi día también contesta: «¿qué me falta?», «he bebido 2 vasos de agua» o «apunta leche en la compra».
+
 ## 2.47.0
 
 - Mi día: hábitos con cantidad, como vasos de agua, páginas o pasos. Pones cuánto quieres al día y lo vas sumando con un botón.

@@ -1,6 +1,6 @@
 # Estado de Folio
 
-**Versión entregada:** 2.49.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día, Ayuda y Asistente · **Actualizado:** 31 de diciembre de 2026
+**Versión entregada:** 2.49.0, con la base de módulos, Renacer, Imágenes, Botón derecho, Pulso, Capturas, Carpetas, Actualizar, Buscar, Mi día, Voz, Ayuda y Asistente · **Actualizado:** 31 de diciembre de 2026
 
 ## Cómo arrancarlo
 
@@ -102,8 +102,9 @@ Decidido con el dueño el 28 de diciembre de 2026. Puede cambiar.
 | 10 | Foto a PDF (dentro de PDF) | `modulos/papeles/` | Primera versión hecha. Probada con un tique de verdad; falta en Windows |
 | 11 | Mi día | `modulos/dia/` | Hecha, y se puede llevar al móvil. Falta probar las pantallas en Windows |
 | 12 | Ayuda | `modulos/guia/`, `tools/videos/` | Primera versión hecha, con 20 vídeos. Falta probarla en Windows |
+| 14 | Hablar con Folio | `modulos/voz/` | Hecha, dentro de Mi día. Sirve para cualquier pantalla. Falta probarla con la voz del usuario |
 | 13 | Mi día en el móvil | `movil/` (no va en lo que se publica) | Hecho. Falta usarlo unos días en un Android de verdad |
-| 14 | Asistente | `modulos/asistente/` | Primera versión hecha. Falta probarla con una IA de verdad y en Windows |
+| 15 | Asistente | `modulos/asistente/` | Primera versión hecha. Falta probarla con una IA de verdad y en Windows |
 | – | Documentos | Word, Excel y PDF, en la tabla de arriba | En marcha: arreglos y mejoras |
 
 **Aparcados por decisión del dueño:** música, y la conexión entre módulos. No se empiezan sin que él lo pida.
