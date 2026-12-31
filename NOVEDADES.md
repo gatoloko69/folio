@@ -2,6 +2,10 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.45.0
+
+- En Mi día, si apuntas algo para dentro de poco, te avisa igual. Antes, si faltaba menos de una hora, el aviso se perdía.
+
 ## 2.44.0
 
 - Mi día se puede llevar al móvil Android: citas, hábitos y lista de la compra, iguales en los dos sitios.

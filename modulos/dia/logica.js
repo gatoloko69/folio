@@ -74,6 +74,12 @@ export function avisos(D, desde, hasta) {
   } return o.sort((a, b) => a.cuando - b.cuando)
 }
 
+/** Si al apuntar o cambiar algo su aviso ya habría pasado, se acerca al que aún llega a tiempo. Lo que se repite no se toca: vale para los demás días */
+export function alcanza(c, antes, ahora = Date.now()) {
+  if (!c.d || !c.h || c.r || c.a === null || c.a === undefined || antes && ['d', 'h', 'a'].every(k => antes[k] === c[k])) return c; const t = momento(c.d, c.h); if (t <= ahora || t - c.a * 6e4 > ahora) return c
+  return { ...c, a: Math.max(...AVISOS.filter(a => a !== null && t - a * 6e4 > ahora)) }
+}
+
 /* ---------- entender lo que se escribe: «dentista el martes a las 10» ---------- */
 const llano = s => s.split('').map(c => c.normalize('NFD')[0].toLowerCase()).join('')
 const NUMS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30 }, N = '(\\d{1,3}|' + Object.keys(NUMS).join('|') + ')', n_ = s => s in NUMS ? NUMS[s] : +s
