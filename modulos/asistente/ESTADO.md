@@ -35,5 +35,5 @@ Un panel a la derecha, en cualquier pantalla, al que se le pide lo que se quiere
 
 - Probar con una cuenta de verdad: las pruebas usan una IA de mentira. De verdad se ha comprobado la lista de IA gratis y que OpenRouter y Claude rechazan una clave falsa como se espera.
 - Ollama está sin probar en el portátil del dueño, que tiene 8 GB.
-- «Lista» y «verlista» de Mi día se guardan en `dia()`, en `pantalla.js`. Si cambian las listas de Mi día, hay que cambiarlo aquí también.
+- «Lista», «verlista» y «nota» de Mi día se guardan en `dia()`, en `pantalla.js`. Si cambian las listas de Mi día, hay que cambiarlo aquí también.
 - No crea documentos ni cambia lo que hay abierto.

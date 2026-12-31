@@ -1,4 +1,4 @@
-FOLIO 2.49 - Word, Excel y PDF en el mismo sitio
+FOLIO 2.50 - Word, Excel y PDF en el mismo sitio
 
 INSTALARLO
 Descarga Instalar-Folio.zip de  github.com/gatoloko69/folio , abrelo y haz doble clic

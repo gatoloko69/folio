@@ -2,6 +2,13 @@
 
 Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión, la más nueva arriba, con frases cortas y sin tecnicismos.
 
+## 2.50.0
+
+- Mi día estrena bloc de notas: en la misma nota mezclas texto y casillas, le pones color, la fijas arriba y la buscas.
+- Cualquier nota te puede avisar el día y a la hora que elijas, también repitiéndose.
+- Las notas son las mismas en el ordenador y en el móvil. Tu lista de la compra y las demás siguen ahí, ahora como notas.
+- Mi día también se puede poner en un iPhone, con iOS 16.4 o más nuevo.
+
 ## 2.49.0
 
 - Asistente: un botón arriba, en cualquier pantalla. Escribe «busca la factura de la luz», «unir PDF» o «apunta dentista el martes a las 10» y te lleva o lo hace. También con Ctrl+J.

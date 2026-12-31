@@ -1,8 +1,9 @@
-/* Mi día: hoy, mes, semana, listas y hábitos. Las cuentas con fechas están en logica.js */
+/* Mi día: hoy, mes, semana, notas y hábitos. Las cuentas con fechas están en logica.js */
 import * as L from './logica.js'
 import { panelMovil } from './conecta.js'
 import * as C from './charla.js'
 import { voz } from '../voz/voz.js'
+import { notas } from './notas.js'
 const { TIPOS, DIAS, MESES, suma, semanal, lunes, cae, hecha, delDia, corta, minutos } = L, PARTE = { m: ['sunrise', 'Mañana'], t: ['sun', 'Tarde'], n: ['moon', 'Noche'] }, may = t => t[0].toUpperCase() + t.slice(1)
 const ICONOS = ['repeat', 'dumbbell', 'footprints', 'book-open', 'languages', 'glass-water', 'piggy-bank', 'bed', 'heart', 'music', 'brush'], DUDA = 'folio/dia'
 const DICHO = { null: 'Sin aviso', 0: 'A la hora', 10: '10 minutos antes', 30: 'Media hora antes', 60: 'Una hora antes', 120: 'Dos horas antes', 1440: 'Un día antes' }
@@ -35,6 +36,7 @@ export async function abrir(f) {
   /* ---------- la ficha de una cita o tarea ---------- */
   const campo = (nombre, ...k) => el('label', { className: 'cam' }, el('span', { textContent: nombre }), ...k), elige = (ops, v) => { const s = el('select', {}, ...ops.map(([k, t]) => el('option', { value: String(k), textContent: t }))); s.value = String(v); return s }
   function ficha(c, d) {
+    if (c.rec && visible('listas') && D.listas.some(l => l.id === c.l)) return bien(verNota)(c.l) // un recordatorio se cambia en su nota
     const nueva = !c.id, t = el('input', { type: 'text', value: c.t || '', maxLength: 200, placeholder: 'Qué es' }), dia = el('input', { type: 'date', value: c.d || '' }), fin = el('input', { type: 'date', value: c.z || '' }), h = el('input', { type: 'time', value: c.h || '' }), fh = el('input', { type: 'time', value: c.f || '' })
     const rep = elige([['', 'No'], ['dia', 'Cada día'], ['semana', 'Cada semana'], ['mes', 'Cada mes'], ['ano', 'Cada año']], c.r?.c || ''), av = elige(L.AVISOS.includes(c.a ?? null) ? L.AVISOS.map(a => [a, DICHO[a]]) : [...L.AVISOS.map(a => [a, DICHO[a]]), [c.a, L.dichoAviso(c.a, '10:00').replace('Aviso ', '')]], c.a ?? null), nota = el('textarea', { rows: 2, value: c.n || '', maxLength: 2000 }); let g = c.g || 'personal'
     const dias = new Set(c.r?.dias || []), chips = el('div', { className: 'chs' }, ...DIAS.map((n, i) => { const b = el('button', { type: 'button', className: 'ch', textContent: ['L', 'M', 'X', 'J', 'V', 'S', 'D'][i], title: may(n), 'aria-label': may(n), 'aria-pressed': String(dias.has(i)), onclick: () => { dias.has(i) ? dias.delete(i) : dias.add(i); b.setAttribute('aria-pressed', String(dias.has(i))) } }); return b }))
@@ -44,7 +46,7 @@ export async function abrir(f) {
     const guarda = async cierra => {
       const mal = m => { nota2.textContent = m; nota2.classList.add('mal') }; if (!t.value.trim()) return mal('Escribe qué es.'); if (dia.value && !L.esDia(dia.value)) return mal('Ese día no vale.'); if (!dia.value && (h.value || rep.value)) return mal('Para poner hora o repetirlo hace falta un día.'); if (fin.value && !rep.value && fin.value < dia.value) return mal('El último día es anterior al primero.'); if (h.value && fh.value && fh.value <= h.value) return mal('La hora de acabar es anterior a la de empezar.'); if (rep.value === 'semana' && !dias.size) return mal('Elige al menos un día de la semana.')
       let d0 = dia.value || null; const r = rep.value ? { c: rep.value, ...(rep.value === 'semana' ? { dias: [...dias].sort() } : {}), ...(c.r?.hasta && c.r.hasta >= d0 ? { hasta: c.r.hasta } : {}) } : null; if (r?.dias) for (let i = 0; i < 7 && !r.dias.includes(semanal(d0)); i++) d0 = suma(d0, 1)
-      const n = { id: c.id || L.nuevoId(), t: t.value.trim(), g, n: nota.value.trim(), d: d0, h: h.value, f: h.value ? fh.value : '', z: r ? null : fin.value || null, r, a: av.value === 'null' ? null : +av.value, p: c.p, l: c.l, salta: c.salta || [], hecho: c.hecho || [], ok: c.ok, im: d0 === c.d || r ? c.im : undefined }, b = L.alcanza(n, nueva ? null : c), cerca = b.a !== n.a ? `. ${L.dichoAviso(b.a, b.h)}` : ''; Object.assign(n, b)
+      const n = { id: c.id || L.nuevoId(), t: t.value.trim(), g, n: nota.value.trim(), d: d0, h: h.value, f: h.value ? fh.value : '', z: r ? null : fin.value || null, r, a: av.value === 'null' ? null : +av.value, p: c.p, l: c.l, rec: c.rec, k: c.k, o: c.o, salta: c.salta || [], hecho: c.hecho || [], ok: c.ok, im: d0 === c.d || r ? c.im : undefined }, b = L.alcanza(n, nueva ? null : c), cerca = b.a !== n.a ? `. ${L.dichoAviso(b.a, b.h)}` : ''; Object.assign(n, b)
       cierra(true); await cambia(x => { const i = x.cosas.findIndex(o => o.id === n.id); if (i < 0) x.cosas.push(n); else { if (x.cosas[i].d && !n.r && x.cosas[i].d !== n.d) n.hecho = []; x.cosas[i] = n } }); if (nueva) toast(n.d ? `Apuntado: ${L.cerca(n.d, hoy)}${n.h ? ', a las ' + corta(n.h) : ''}${cerca}` : 'Apuntado'); else if (cerca) toast('Guardado' + cerca)
     }
     modal({ title: nueva ? 'Apuntar' : c.r ? 'Cambiar todos los días' : 'Cambiar', width: 560, body: el('div', { className: 'dia-ficha' }, campo('Qué', t), el('div', { className: 'fil' }, campo('Día', dia), campo('Hora', h), cFh), el('div', { className: 'fil' }, campo('Se repite', rep), campo('Aviso', av)), cChips, cFin, campo('Tipo', tipos), campo('Nota', nota), nota2), buttons: [...(nueva ? [] : [{ label: 'Borrar', cls: 'izq', fn: bien(async cierra => { cierra(); await borra(c, d || c.d) }) }]), { label: 'Cancelar' }, { label: nueva ? 'Apuntar' : 'Guardar', cls: 'pri', fn: bien(guarda) }] })
@@ -54,16 +56,18 @@ export async function abrir(f) {
   let resp = null // { t: título, s: detalle, l: filas, b: botones }. Se queda hasta la siguiente
   const contesta = r => { resp = r; pinta() }, conDeshacer = (fn, ...b) => [...b, ['Deshacer', async () => { resp = null; await fn(); toast('Deshecho') }]]
   const detalle = r => [`${may(L.largo(r.d, hoy))}${r.z ? ' al ' + L.largo(r.z, hoy) : ''}${r.h ? `, ${r.f ? 'de' : 'a las'} ${corta(r.h)}${r.f ? ' a ' + corta(r.f) : ''}` : r.p ? ', por la ' + PARTE[r.p][1].toLowerCase() : ''}`, L.repite(r), L.dichoAviso(r.a, r.h)].filter(Boolean).join('. ') + '.'
+  const nombre = id => { const l = D.listas.find(l => l.id === id); return l ? L.nombreNota(D, l) : '' }
   /** Lo que se haría con esa frase, para enseñarlo antes. Vacío si es algo que apuntar */
-  const anuncia = r => ({ falta: ['¿Qué me falta?', 'Ver'], dia: r.d && [`Lo que tienes ${L.cerca(r.d, hoy)}`, 'Ver'], verlista: ['Ver tus listas', 'Ver'], recuerda: r.d && [`Recordarte ${L.cerca(r.d, hoy)}, a las ${corta(r.h || '')}, mirar qué te falta`, 'Recordar'], lista: r.cosas && [`Añadir a «${D.listas.find(l => l.id === r.l)?.n}»: ${r.cosas.join(', ')}`, 'Añadir'], cantidad: r.c && [`Sumar ${L.cifra(r.c)} a «${r.n}»`, 'Sumar'], hecho: [`Marcar como hecho: ${r.n}`, 'Marcar'] })[r.tipo]
+  const anuncia = r => ({ falta: ['¿Qué me falta?', 'Ver'], dia: r.d && [`Lo que tienes ${L.cerca(r.d, hoy)}`, 'Ver'], verlista: ['Ver la nota', 'Ver'], nota: [`Nota nueva: ${r.t}`, 'Crear'], recuerda: r.d && [`Recordarte ${L.cerca(r.d, hoy)}, a las ${corta(r.h || '')}, mirar qué te falta`, 'Recordar'], lista: r.cosas && [`Añadir a «${nombre(r.l)}»: ${r.cosas.join(', ')}`, 'Añadir'], cantidad: r.c && [`Sumar ${L.cifra(r.c)} a «${r.n}»`, 'Sumar'], hecho: [`Marcar como hecho: ${r.n}`, 'Marcar'] })[r.tipo]
   async function haz(r, frase) {
     if (r.tipo === 'falta') return contesta({ falta: true })
     if (r.tipo === 'dia') return contesta({ dia: r.d })
-    if (r.tipo === 'verlista') { resp = null; return ve(visible('listas') ? 'listas' : 'hoy') }
+    if (r.tipo === 'verlista') { resp = null; return visible('listas') && r.l ? verNota(r.l) : ve('hoy') }
     if (r.tipo === 'recuerda') { const fn = await cambia(x => x.cosas.push({ id: L.nuevoId(), t: 'Mirar qué me falta', g: 'personal', d: r.d, h: r.h, a: 0, hecho: [] })); return contesta({ t: `Te lo recuerdo ${L.cerca(r.d, hoy)}, a las ${corta(r.h)}.`, b: conDeshacer(fn) }) }
-    if (r.tipo === 'lista') { const fn = await cambia(x => { for (const t of r.cosas) { const ya = x.cosas.find(c => !c.d && c.l === r.l && c.t.toLowerCase() === t.toLowerCase()); if (ya) ya.ok = false; else x.cosas.push({ id: L.nuevoId(), t, g: 'personal', d: null, l: r.l }) } }); return contesta({ t: `Añadido a «${D.listas.find(l => l.id === r.l)?.n}».`, s: r.cosas.join(', '), b: conDeshacer(fn) }) }
-    if (r.tipo === 'cantidad') { const fn = await cambia(x => { const h = x.habitos.find(h => h.id === r.id); if (h?.pide) L.pon(h, hoy, L.lleva(h, hoy) + r.c) }), h = D.habitos.find(h => h.id === r.id); return contesta({ t: `Sumado a «${r.n}».`, s: h?.pide ? `Hoy llevas ${L.vaPor(h, hoy)}.` : '', b: conDeshacer(fn) }) }
-    if (r.tipo === 'hecho') { const fn = await cambia(x => { if (r.q === 'habito') { const h = x.habitos.find(h => h.id === r.id); if (h && !h.dias[hoy]) L.marcaDia(h, hoy) } else { const c = x.cosas.find(c => c.id === r.id); if (!c) return; if (r.q === 'cosa') c.hecho = [...c.hecho, hoy]; else c.ok = true } }); return contesta({ t: `Hecho: ${r.n}.`, b: conDeshacer(fn) }) }
+    if (r.tipo === 'lista') { const fn = await cambia(C.efecto(r, hoy)); return contesta({ t: `Añadido a «${nombre(r.l)}».`, s: r.cosas.join(', '), b: conDeshacer(fn) }) }
+    if (r.tipo === 'nota') { const fn = await cambia(C.efecto(r, hoy)); return contesta({ t: 'Nota guardada.', s: r.t, b: conDeshacer(fn, ...(visible('listas') ? [['Abrir', () => { resp = null; return verNota(r.id) }]] : [])) }) }
+    if (r.tipo === 'cantidad') { const fn = await cambia(C.efecto(r, hoy)), h = D.habitos.find(h => h.id === r.id); return contesta({ t: `Sumado a «${r.n}».`, s: h?.pide ? `Hoy llevas ${L.vaPor(h, hoy)}.` : '', b: conDeshacer(fn) }) }
+    if (r.tipo === 'hecho') { const fn = await cambia(C.efecto(r, hoy)); return contesta({ t: `Hecho: ${r.n}.`, b: conDeshacer(fn) }) }
     if (r.tipo === 'noencuentro') return contesta({ t: `No encuentro «${r.que}» entre lo que tienes pendiente.`, b: [['Apuntarlo', () => { resp = null; return apuntalo({ ...L.entender(frase, hoy, D.ajustes.aviso), ...(L.entender(frase, hoy).d ? {} : { d: hoy }) }) }]] })
   }
   async function apuntalo(r) { const id = L.nuevoId(), n = { ...L.alcanza(r), id, hecho: [] }, fn = await cambia(x => x.cosas.push(n)); contesta({ t: `Apuntado: ${n.t}`, s: detalle(n), b: conDeshacer(fn, ['Cambiar', () => { resp = null; const c = D.cosas.find(c => c.id === id); if (c) ficha(c, c.d); pinta() }]) }) }
@@ -104,7 +108,7 @@ export async function abrir(f) {
   }
   /** Lo de las próximas tres semanas, debajo de lo de hoy */
   const acerca = () => { const l = L.proximas(D, suma(hoy, 1), 21, 4); return l.length ? el('div', { className: 'ace' }, el('h2', { textContent: 'Se acerca' }), el('ul', { className: 'mas' }, ...l.map(({ c, d }) => el('li', {}, el('button', { className: 'kt', textContent: c.t, onclick: () => ficha(c, d) }), el('span', { textContent: L.cerca(d, hoy) }))))) : null }
-  const cuenta = d => { const l = delDia(D, d); return l.length ? el('span', { textContent: `${l.filter(c => hecha(c, d)).length} de ${l.length}` }) : null }, ve = (v, d) => { if (d) { sel = d; mes = d.slice(0, 8) + '01'; sem = lunes(d) } vista = v; pinta() }
+  const cuenta = d => { const l = delDia(D, d); return l.length ? el('span', { textContent: `${l.filter(c => hecha(c, d)).length} de ${l.length}` }) : null }, ve = (v, d) => { if (d) { sel = d; mes = d.slice(0, 8) + '01'; sem = lunes(d) } if (vista === 'listas' && v !== vista) bien(N.guarda)(); vista = v; pinta() }
 
   /* ---------- hoy ---------- */
   function chico() {
@@ -147,19 +151,15 @@ export async function abrir(f) {
       const hechos = new Set((c?.pasos || []).filter(y => y.ok).map(y => y.t)), v = { n: n.value.trim(), d: d.value, pasos: p.value.split('\n').map(y => y.trim()).filter(Boolean).map(t => ({ t, ok: hechos.has(t) })) }
       x(); await cambia(y => { const o = y.cuentas.find(z => z.id === c?.id); if (o) Object.assign(o, v); else y.cuentas.push({ id: L.nuevoId(), de: hoy, ...v }) }) }) }] })
   }
-  /* ---------- listas ---------- */
-  function unaLista(l, corto) {
-    const x = D.cosas.filter(c => !c.d && c.l === l.id), quedan = x.filter(c => !c.ok), hechas = x.filter(c => c.ok), i = el('input', { type: 'text', placeholder: 'Añadir…', 'aria-label': `Añadir a ${l.n}`, maxLength: 200 })
-    i.onkeydown = e => { if (e.key !== 'Enter' || !i.value.trim()) return; const v = i.value.split(',').map(t => t.trim()).filter(Boolean); i.value = ''; foco = 'lista-' + l.id; bien(() => cambia(y => { for (const t of v) y.cosas.push({ id: L.nuevoId(), t: may(t), g: 'personal', d: null, l: l.id }) }))() }
-    const linea = c => el('li', { className: 'k' + (c.ok ? ' ok' : '') }, casilla(!!c.ok, `Hecho: ${c.t}`, () => marca(c)), el('button', { className: 'kt', title: 'Cambiar o ponerle día', onclick: () => ficha(c) }, el('b', { textContent: c.t })), c.ok ? null : texto('A hoy', () => cambia(y => { Object.assign(de(y, c), { d: hoy, h: '', a: null, hecho: [] }) }, 'Pasado a hoy'), 'peq'))
-    const mete = el('div', { className: 'mete' }, el('span', { html: ic('plus') }), i); mete.dataset.foco = 'lista-' + l.id
-    return el('section', { className: 'panel lis' }, cab(l.n, el('span', { textContent: quedan.length ? `${quedan.length} ${quedan.length === 1 ? 'cosa' : 'cosas'}` : '' }), corto ? boton('arrow-right', 'Ver todas las listas', () => ve('listas')) : boton('pencil', `Cambiar ${l.n}`, () => fichaLista(l))), mete, el('ul', {}, ...(corto ? quedan.slice(0, 6) : [...quedan, ...hechas]).map(linea)), corto && quedan.length > 6 ? texto(`Y ${quedan.length - 6} más`, () => ve('listas'), 'lnk') : null, !corto && hechas.length ? texto('Quitar lo tachado', () => cambia(y => { y.cosas = y.cosas.filter(c => c.d || c.l !== l.id || !c.ok) }, 'Quitado'), 'lnk') : null)
+  /* ---------- notas ---------- */
+  const N = notas({ el, ic, D: () => D, hoy: () => hoy, cambia, error: f.error, dice: toast, ficha: c => ficha(c), hoja: (t, cuerpo, bs) => modal({ title: t, width: 460, body: el('div', { className: 'dia-ficha' }, cuerpo), buttons: bs.map(b => ({ label: b.t, cls: b.pri ? 'pri' : 'izq', fn: bien(b.fn) })) }) })
+  const verNotas = () => N.raiz, verNota = id => { ve('listas'); return N.abre(id) }
+  /** La nota de la columna de hoy: la primera fijada o, si no hay, la compra */
+  function notaHoy() {
+    const l = D.listas.find(l => l.pin) || D.listas.find(l => /compra/i.test(l.n)) || D.listas[0], x = L.lineas(D, l.id).filter(c => !c.k), q = x.filter(c => !c.ok), i = el('input', { type: 'text', placeholder: 'Añadir…', 'aria-label': `Añadir a ${L.nombreNota(D, l)}`, maxLength: 200 }), mete = el('div', { className: 'mete' }, el('span', { html: ic('plus') }), i); mete.dataset.foco = 'lista-' + l.id
+    i.onkeydown = e => { if (e.key !== 'Enter' || !i.value.trim()) return; const v = i.value.split(',').map(t => may(t.trim() || ' ').trim()).filter(Boolean); i.value = ''; foco = 'lista-' + l.id; bien(() => cambia(C.efecto({ tipo: 'lista', l: l.id, cosas: v }, hoy)))() }
+    return el('section', { className: 'panel lis' }, cab(L.nombreNota(D, l), el('span', { textContent: q.length ? `${q.length} ${q.length === 1 ? 'cosa' : 'cosas'}` : '' }), boton('arrow-right', 'Abrir la nota', () => verNota(l.id))), mete, el('ul', {}, ...q.slice(0, 6).map(c => el('li', { className: 'k' }, casilla(false, `Hecho: ${c.t}`, () => marca(c)), el('button', { className: 'kt', title: 'Cambiar o ponerle día', onclick: () => ficha(c) }, el('b', { textContent: c.t })), texto('A hoy', () => cambia(y => { Object.assign(de(y, c), { d: hoy, h: '', a: null, hecho: [] }) }, 'Pasado a hoy'), 'peq')))), q.length > 6 ? texto(`Y ${q.length - 6} más`, () => verNota(l.id), 'lnk') : null)
   }
-  function fichaLista(l) {
-    const n = el('input', { type: 'text', value: l?.n || '', maxLength: 60, placeholder: 'Cosas del viaje' })
-    modal({ title: l ? 'Cambiar la lista' : 'Una lista nueva', width: 420, body: el('div', { className: 'dia-ficha' }, campo('Nombre', n)), buttons: [...(l ? [{ label: 'Borrar la lista', cls: 'izq', fn: bien(async c => { const q = D.cosas.filter(x => !x.d && x.l === l.id).length; c(); await cambia(x => { x.listas = x.listas.filter(y => y.id !== l.id); x.cosas = x.cosas.filter(y => y.d || y.l !== l.id) }, q ? `Lista borrada, con ${q} ${q === 1 ? 'cosa' : 'cosas'}` : 'Lista borrada') }) }] : []), { label: 'Cancelar' }, { label: l ? 'Guardar' : 'Crear', cls: 'pri', fn: bien(async c => { if (!n.value.trim()) return n.focus(); c(); await cambia(x => { const o = x.listas.find(y => y.id === l?.id); if (o) o.n = n.value.trim(); else x.listas.push({ id: L.nuevoId(), n: n.value.trim() }) }) }) }] })
-  }
-  const verListas = () => el('div', { className: 'vis' }, el('div', { className: 'top' }, el('h1', { textContent: 'Listas' }), el('p', { className: 'sub', textContent: 'Cosas sin fecha. Con «A hoy» pasan a tu día.' }), texto('Lista nueva', () => fichaLista())), D.listas.length ? el('div', { className: 'rej' }, ...D.listas.map(l => unaLista(l))) : nada('No tienes ninguna lista.'))
 
   /* ---------- hábitos ---------- */
   function verHabitos() {
@@ -210,7 +210,7 @@ export async function abrir(f) {
   /* ---------- pantalla ---------- */
   const visible = k => !D.ajustes.ocultas.includes(k)
   function verHoy() {
-    const [a, b] = L.frase(D, hoy, L.horaDe()), c2 = [visible('calendario') && chico(), visible('cuenta') && cuentaAtras()].filter(Boolean), c3 = [visible('habitos') && habitosHoy(), visible('listas') && D.listas[0] && unaLista(D.listas[0], true)].filter(Boolean), fe = D.ajustes.festivos && L.festivo(hoy)
+    const [a, b] = L.frase(D, hoy, L.horaDe()), c2 = [visible('calendario') && chico(), visible('cuenta') && cuentaAtras()].filter(Boolean), c3 = [visible('habitos') && habitosHoy(), visible('listas') && D.listas[0] && notaHoy()].filter(Boolean), fe = D.ajustes.festivos && L.festivo(hoy)
     const va = visible('avance') && L.avance(D, hoy, hoy)
     return el('div', { className: 'vis' }, el('div', { className: 'top' }, va && va.n ? aro(va.por) : null, el('div', { className: 'frase' }, el('h1', {}, a + ' ', el('em', { textContent: b })), el('p', { className: 'sub', textContent: may(L.largo(hoy)) + (fe ? `. Festivo: ${fe}` : '') })), cajaApunta()), el('div', { className: `tres n${1 + !!c2.length + !!c3.length}` }, el('section', { className: 'panel' }, cab('Hoy', cuenta(hoy)), visible('avance') ? tira() : null, ...lista(hoy), acerca()), ...[c2, c3].filter(x => x.length).map(x => el('div', { className: 'col' }, ...x))))
   }
@@ -220,16 +220,17 @@ export async function abrir(f) {
     const ps = Object.entries(L.PARTES).map(([k, n]) => [k, ...ch(n, visible(k))]), [fe, feL] = ch('Marcar los festivos de toda España', D.ajustes.festivos, 'Los de tu comunidad y tu pueblo no salen: apúntalos tú.'), [fo, foL] = ch('Avisar también con Folio cerrado', fondo.si, fondo.puede ? 'Crea en Windows una tarea programada que abre solo el aviso a su hora. Al quitarlo, se borra. El portátil tiene que estar encendido.' : 'Solo funciona en Windows.'); fo.disabled = !fondo.puede
     modal({ title: 'Ajustes de Mi día', width: 500, body: el('div', { className: 'dia-ficha' }, el('h3', { textContent: 'Qué se ve' }), ...ps.map(x => x[2]), el('h3', { textContent: 'Avisos' }), campo('En las citas con hora', av), foL, el('h3', { textContent: 'Calendario' }), feL, el('h3', { textContent: 'En el móvil' }), movil.linea(), movil.aspecto()), buttons: [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'pri', fn: bien(async c => { c(); if (fo.checked !== fondo.si) fondo = await f.busy(fo.checked ? 'Activando los avisos…' : 'Quitando los avisos…', () => sistema('fondo', fo.checked)); await cambia(x => { Object.assign(x.ajustes, { aviso: av.value === 'null' ? null : +av.value, festivos: fe.checked, ocultas: ps.filter(p => !p[1].checked).map(p => p[0]) }) }) }) }] })
   }
-  const V = { hoy: ['sun', 'Hoy', verHoy], mes: ['calendar-days', 'Mes', verMes], semana: ['calendar-range', 'Semana', verSemana], listas: ['list-checks', 'Listas', verListas], habitos: ['repeat', 'Hábitos', verHabitos], ano: ['grid-3x3', 'Mi año', verAno] }, QUITA = ['habitos', 'listas', 'ano']
+  const V = { hoy: ['sun', 'Hoy', verHoy], mes: ['calendar-days', 'Mes', verMes], semana: ['calendar-range', 'Semana', verSemana], listas: ['notebook-pen', 'Notas', verNotas], habitos: ['repeat', 'Hábitos', verHabitos], ano: ['grid-3x3', 'Mi año', verAno] }, QUITA = ['habitos', 'listas', 'ano']
   let antes = ''
   function pinta() {
     if (QUITA.includes(vista) && !visible(vista)) vista = 'hoy'
     f.barra([...Object.entries(V).filter(([k]) => !QUITA.includes(k) || visible(k)).map(([k, [icono, t]]) => ({ icono, texto: t, activo: vista === k, pulsar: () => { if (k !== vista) ve(k, k === 'mes' || k === 'semana' ? sel : null) } })), { icono: 'settings-2', texto: 'Ajustes', derecha: true, pulsar: ajustes }])
+    caja.classList.toggle('bloc', vista === 'listas'); if (vista === 'listas') { if (!caja.contains(N.raiz)) { caja.replaceChildren(N.raiz); caja.scrollTop = 0; antes = '' } return N.refresca() } // la hoja no se repinta entera: se perdería el cursor
     const igual = antes === vista + mes + sem, y = igual ? caja.scrollTop : 0, py = igual ? [...caja.querySelectorAll('.lad,.sem,.mes')].map(e => e.scrollTop) : [], escrito = caja.querySelector('.apu input')?.value; caja.replaceChildren(V[vista][2]()); caja.scrollTop = y; caja.querySelectorAll('.lad,.sem,.mes').forEach((e, i) => { e.scrollTop = py[i] || 0 }); if (!igual) { antes = vista + mes + sem; const m = caja.querySelector('.mes'), d = m?.querySelector('.d.sel'); if (d) m.scrollTop = d.offsetTop + d.offsetHeight - m.offsetTop - m.clientHeight } const ap = caja.querySelector('.apu input'); if (escrito && ap && ap.value !== escrito) { ap.value = escrito; ap.oninput() }
     recorta(); if (foco) { caja.querySelector(`[data-foco="${foco}"] input`)?.focus(); foco = null }
   }
   const mira = new ResizeObserver(() => { if (vista === 'mes') recorta() }); mira.observe(caja)
-  const reloj = setInterval(() => { const d = L.diaDe(); if (d !== hoy) { if (sel === hoy) sel = d; hoy = d } if (caja.hidden || caja.contains(document.activeElement) && document.activeElement.matches('input')) return; if (!document.querySelector('.dlg')) pinta() }, 60000)
+  const reloj = setInterval(() => { const d = L.diaDe(); if (d !== hoy) { if (sel === hoy) sel = d; hoy = d } if (caja.hidden || caja.contains(document.activeElement) && document.activeElement.matches('input,textarea')) return; if (!document.querySelector('.dlg')) pinta() }, 60000)
   f.al('cambio', d => { D = d; if (caja.contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value) foco = document.activeElement.closest('[data-foco]')?.dataset.foco || null; pinta() }); pinta()
-  return { accion: k => { if (V[k]) ve(k, k === 'mes' || k === 'semana' ? hoy : null); else if (k === 'apuntar') { foco = 'apunta'; ve('hoy') } }, volver: () => { if (L.diaDe() !== hoy) { if (sel === hoy) sel = L.diaDe(); hoy = L.diaDe() } pinta() }, cerrar: async () => { micro.deja(); clearInterval(reloj); mira.disconnect(); await turno.catch(() => {}) } }
+  return { accion: k => { if (V[k]) ve(k, k === 'mes' || k === 'semana' ? hoy : null); else if (k === 'apuntar') { foco = 'apunta'; ve('hoy') } }, volver: () => { if (L.diaDe() !== hoy) { if (sel === hoy) sel = L.diaDe(); hoy = L.diaDe() } pinta() }, cerrar: async () => { micro.deja(); await N.suelta().catch(() => {}); clearInterval(reloj); mira.disconnect(); await turno.catch(() => {}) } }
 }
