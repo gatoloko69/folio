@@ -1,0 +1,13 @@
+{
+  "nombre": "Asistente",
+  "descripcion": "Pídele que busque, apunte o abra algo",
+  "icono": "sparkles",
+  "orden": 96,
+  "oculto": true,
+  "panel": true,
+  "avisa": false,
+  "palabras": "ayuda pedir preguntar hablar ia inteligencia artificial chat",
+  "acciones": [
+    { "clave": "conectar", "titulo": "Conectar una IA", "descripcion": "La que tú quieras, con tu cuenta. También gratis.", "icono": "waypoints", "palabras": "asistente inteligencia artificial claude openrouter ollama clave resumir traducir" }
+  ]
+}

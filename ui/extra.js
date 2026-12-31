@@ -64,6 +64,7 @@ export function rank(list, q) {
   const some = list.map(i => { const h = use.filter(w => w.length > 2 && score(i, false, [w]) < Infinity); return [h.length, h.length ? score(i, false, h) : 0, i] }).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1] - b[1])
   return Object.assign(some.slice(0, 6).map(x => x[2]), { near: true })
 }
+export const encuentra = q => rank(actions(), q)
 let cmd, opening = false
 export async function palette(first) {
   if (cmd || opening || !$('#modal').hidden) return; closeMenu(); opening = true

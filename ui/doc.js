@@ -78,7 +78,7 @@ addEventListener('keydown', e => {
   // con texto elegido pone un enlace, como Word; sin nada elegido abre el buscador de acciones
   if (k === 'k' && e.ctrlKey && !e.altKey && !e.shiftKey) { let empty = true; try { empty = sd.ui.selection.getSnapshot().empty } catch {} if (empty) { e.preventDefault(); e.stopPropagation(); hooks.key?.('k') } return }
   if ((e.ctrlKey || e.metaKey) && !e.altKey && ['+', '=', '-', '0'].includes(k)) { e.preventDefault(); e.stopPropagation(); return hooks.zoom?.(k) }
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && ['s', 'p', 'o', 'w', 'n', ','].includes(k)) { e.preventDefault(); e.stopPropagation(); hooks.key?.(k, e.shiftKey) }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (['s', 'p', 'o', 'w', 'n', ','].includes(k) || k === 'j' && !e.shiftKey)) { e.preventDefault(); e.stopPropagation(); hooks.key?.(k, e.shiftKey) }
 }, true)
 addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); e.stopPropagation(); hooks.wheel?.(e.deltaY) } }, { capture: true, passive: false })
 for (const t of ['dragenter', 'dragover', 'drop']) addEventListener(t, e => { const f = [...(e.dataTransfer?.files || [])]; if (t !== 'drop' ? e.dataTransfer?.types.includes('Files') : f.length && !f.every(x => x.type.startsWith('image/'))) { e.preventDefault(); if (t === 'drop') { e.stopPropagation(); hooks.drop?.(f) } } }, true)

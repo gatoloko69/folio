@@ -6,7 +6,7 @@ const step=async(n,f)=>{try{const r=await f();console.log('OK  ',n,JSON.stringif
 const A=(fn,a)=>w.evaluate(([s,a])=>{const H=__S.cur.frame.contentWindow.FolioHoja;return (0,eval)('('+s+')')(H,a)},[fn.toString(),a])
 const dlg=o=>app.evaluate(({dialog},o)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:o.open||[]});dialog.showSaveDialog=async()=>({canceled:false,filePath:o.save})},o)
 const open=async f=>{await dlg({open:[f]});await w.locator('[title^="Abrir (Ctrl"],.btn:has-text("Abrir archivo")').first().click();await W(4000)}
-const pal=async q=>{await w.locator('#extra button').first().click();await W(250);await w.locator('#cmd input').fill(q);await w.keyboard.press('Enter');await W(700)}
+const pal=async q=>{await w.locator('#extra [aria-label="Buscar una acción"]').click();await W(250);await w.locator('#cmd input').fill(q);await w.keyboard.press('Enter');await W(700)}
 await S('inicio')
 const tool=async n=>{await w.locator('#xbar .xtools').click();await w.locator('.xpop button',{hasText:n}).first().click()} // las de Folio, dentro de «Herramientas»
 await step('no ensucia al abrir',async()=>{await open('/tmp/x/cache.xlsx');const a=await w.evaluate(()=>__S.cur.dirty);await S('cache');await open('/tmp/x/ventas.xlsx');return [a,await w.evaluate(()=>__S.cur.dirty)]})

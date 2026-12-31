@@ -9,6 +9,13 @@ Lo que ven tus colegas en el aviso de versión nueva. Una sección por versión,
 - Las notas son las mismas en el ordenador y en el móvil. Tu lista de la compra y las demás siguen ahí, ahora como notas.
 - Mi día también se puede poner en un iPhone, con iOS 16.4 o más nuevo.
 
+## 2.49.0
+
+- Asistente: un botón arriba, en cualquier pantalla. Escribe «busca la factura de la luz», «unir PDF» o «apunta dentista el martes a las 10» y te lleva o lo hace. También con Ctrl+J.
+- Funciona sin inteligencia artificial y sin internet: lo que escribes no sale de tu ordenador.
+- Si quieres, puedes conectar una IA con tu propia cuenta, y entonces también resume, traduce y contesta sobre el documento que tengas abierto. Con OpenRouter hay una parte gratis y se conecta con un botón, sin copiar claves.
+- Antes de mandar un documento, Folio siempre te pregunta. Y puedes poner un tope de preguntas al día.
+
 ## 2.48.0
 
 - Ahora puedes hablarle a Mi día también en el ordenador: pulsa el micrófono y di «dentista el martes a las diez».
