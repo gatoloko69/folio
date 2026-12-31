@@ -72,7 +72,7 @@ export default s => {
       s.guardar('fondo', fondo); return { puede, si: fondo.si }
     }),
     /* el móvil */
-    movil: movil.estado, conecta: movil.conecta, codigo: movil.codigo, desconecta: movil.desconecta, alDia: movil.alDia, colores: movil.colores,
+    movil: movil.estado, conecta: movil.conecta, codigo: movil.codigo, desconecta: movil.desconecta, alDia: movil.alDia, aspecto: movil.aspecto,
     /* la ventana de avisos */
     avisos: () => cola, alto: n => coloca(Math.max(80, Math.min(900, +n || 0))),
     visto: ({ clave }) => quitaDe(clave),
