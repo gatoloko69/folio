@@ -5,7 +5,7 @@ const CAMPOS = ['k', 't', 'ok', 'o'], copia = c => ({ id: c.id, k: c.k || '', t:
 /** f: { el, ic, D(), hoy(), cambia(fn, dicho), error, hoja(titulo, cuerpo, botones), dice, ficha(cosa), aviso?(), abierta?(si) } */
 export function notas(f) {
   const { el, ic } = f, bien = fn => (...a) => Promise.resolve().then(() => fn(...a)).catch(f.error), boton = (i, t, fn, cls = '') => el('button', { type: 'button', className: 'nb ' + cls, title: t, 'aria-label': t, html: ic(i), onclick: bien(fn) })
-  let id = null, filas = [], foto = new Map(), titulo = '', fotoT = '', reloj = null, activa = null, nuevaNota = false, yendo = Promise.resolve()
+  let id = null, filas = [], foto = new Map(), titulo = '', fotoT = '', reloj = null, activa = null, nuevaNota = false, yendo = Promise.resolve(); const mandadas = new Set() // las líneas que ha escrito esta hoja: si vuelven y ya no están, es que se han borrado mientras se guardaban
   const nota = () => f.D().listas.find(l => l.id === id)
 
   /* ---------- el tablero ---------- */
@@ -43,7 +43,7 @@ export function notas(f) {
   function trae() {
     const n = nota(), nuevo = new Map(L.lineas(f.D(), id).map(c => [c.id, copia(c)])); if (titulo === fotoT) titulo = n.n; fotoT = n.n
     filas = filas.filter(x => { const b = foto.get(x.id), d = nuevo.get(x.id); if (!d) return !b || distinta(x, b); for (const k of CAMPOS) if (b && x[k] === b[k]) x[k] = d[k]; return true })
-    const hay = new Set(filas.map(x => x.id)); for (const d of nuevo.values()) if (!hay.has(d.id) && !foto.has(d.id)) filas.push({ ...d }); foto = nuevo; filas = filas.map((x, i) => ({ x, i })).sort((a, b) => (a.x.o ?? 1e12) - (b.x.o ?? 1e12) || a.i - b.i).map(y => y.x); if (!filas.length) pon(0, 't')
+    const hay = new Set(filas.map(x => x.id)); for (const d of nuevo.values()) if (!hay.has(d.id) && !foto.has(d.id) && !mandadas.has(d.id)) filas.push({ ...d }); foto = nuevo; filas = filas.map((x, i) => ({ x, i })).sort((a, b) => (a.x.o ?? 1e12) - (b.x.o ?? 1e12) || a.i - b.i).map(y => y.x); if (!filas.length) pon(0, 't')
   }
   function fila(x) {
     const t = el('textarea', { rows: 1, value: x.t, maxLength: x.k === 't' ? 20000 : 500, 'aria-label': x.k === 't' ? 'Texto' : x.k ? 'Título' : 'Cosa de la lista' }), c = x.k ? null : el('button', { type: 'button', className: 'cas', role: 'checkbox', onclick: bien(() => { x.ok = !x.ok; pintaFilas(); return guarda() }) }), dia = x.k ? null : boton('calendar-days', 'Ponerle día', async () => { await guarda(); const o = f.D().cosas.find(y => y.id === x.id); if (o) f.ficha(o) }, 'ndi'), e = el('div', { className: `nfl ${x.k === 't' ? 'tex' : x.k ? 'tit' : 'che'}` }, c, t, dia); if (dia) dia.onpointerdown = y => y.preventDefault()
@@ -76,14 +76,14 @@ export function notas(f) {
   const pronto = () => { clearTimeout(reloj); reloj = setTimeout(() => bien(guarda)(), 700) }
   const tCosa = (D, l) => L.nombreNota(D, l).slice(0, 200)
   function guarda() { clearTimeout(reloj); return yendo = yendo.catch(() => {}).then(async () => {
-    if (!id || !nota()) return; ordena(); const cual = id, cam = filas.filter(x => { const b = foto.get(x.id); return b ? distinta(x, b) : x.t.trim() }).map(x => ({ ...x })), fue = [...foto.keys()].filter(k => !filas.some(x => x.id === k)), n = titulo.trim(), T = n !== fotoT; if (!cam.length && !fue.length && !T) return
+    if (!id || !nota()) return; ordena(); const cual = id, cam = filas.filter(x => { const b = foto.get(x.id); return b ? distinta(x, b) : x.t.trim() }).map(x => ({ ...x })), fue = [...foto.keys()].filter(k => !filas.some(x => x.id === k)), n = titulo.trim(), T = n !== fotoT; if (!cam.length && !fue.length && !T) return; for (const x of cam) mandadas.add(x.id)
     await f.cambia(D => { const l = D.listas.find(y => y.id === cual); if (!l) return; if (T) l.n = n; l.m = Date.now(); const quita = new Set(fue)
       for (const x of cam) { if (!x.t.trim()) { quita.add(x.id); continue } const v = { t: x.t, ok: x.ok, k: x.k || undefined, o: x.o }, o = D.cosas.find(y => y.id === x.id); if (o) { if (!o.d) Object.assign(o, v) } else D.cosas.push({ id: x.id, g: 'personal', d: null, l: cual, ...v }) }
       D.cosas = D.cosas.filter(c => c.d || !quita.has(c.id)); const r = L.recordatorio(D, cual); if (r) r.t = tCosa(D, l) })
   }) }
   const toca = async fn => { await guarda(); const cual = id; return f.cambia(D => { const l = D.listas.find(x => x.id === cual); if (l) fn(l, D) }) }
   async function abre(n, escribe) {
-    if (n === id) return; await suelta(); if (!f.D().listas.some(l => l.id === n)) return tablero(); id = n; filas = []; foto = new Map(); titulo = fotoT = nota().n; for (const x of nodos.values()) x.e.remove(); nodos.clear(); activa = null; hCas.classList.remove('si'); hTit.classList.remove('si'); f.abierta?.(true); refresca(); cuerpo.scrollTop = 0; if (escribe) tit.focus()
+    if (n === id) return; await suelta(); if (!f.D().listas.some(l => l.id === n)) return tablero(); id = n; filas = []; foto = new Map(); mandadas.clear(); titulo = fotoT = nota().n; for (const x of nodos.values()) x.e.remove(); nodos.clear(); activa = null; hCas.classList.remove('si'); hTit.classList.remove('si'); f.abierta?.(true); refresca(); cuerpo.scrollTop = 0; if (escribe) tit.focus()
   }
   async function crea() { await suelta(); const n = L.nuevoId(); await f.cambia(D => D.listas.push({ id: n, n: '', m: Date.now() })); await abre(n, true); nuevaNota = true }
   /** Guarda lo que quede y deja la nota. Una nueva que sigue vacía se quita sola */

@@ -195,8 +195,8 @@ function aspecto() {
 /* ---------- pantalla ---------- */
 const V = { hoy: ['sun', 'Hoy', verHoy], mes: ['calendar-days', 'Mes', verMes], notas: ['notebook-pen', 'Notas', () => []], habitos: ['repeat', 'Hábitos', verHabitos], ano: ['grid-3x3', 'Mi año', verAno] }; let antes = ''
 function pinta(abajo) {
-  const n = L.diaDe(); if (n !== hoy) { if (sel === hoy) sel = n; hoy = n } $('pie').hidden = false; const y = antes === vista ? caja.scrollTop : 0, foco = document.activeElement?.closest?.('#caja') && document.activeElement.getAttribute('aria-label')
-  if (vista === 'notas') { if (!caja.contains(N.raiz)) { caja.replaceChildren(N.raiz); caja.scrollTop = 0 } antes = vista; N.refresca() } // no se repinta entera: se perdería el cursor
+  const n = L.diaDe(); if (n !== hoy) { if (sel === hoy) sel = n; hoy = n } $('pie').hidden = false; const y = antes === vista ? caja.scrollTop : 0, foco = vista !== 'notas' && document.activeElement?.closest?.('#caja') && document.activeElement.getAttribute('aria-label')
+  if (vista === 'notas') { if (!caja.contains(N.raiz)) { caja.replaceChildren(N.raiz); caja.scrollTop = 0 } antes = vista; N.refresca() } // no se repinta entera, y el cursor lo lleva ella: aquí todas las líneas se llaman igual
   else caja.replaceChildren(...(vista === 'charla' ? charla.slice(-12).flat().map(f => f()) : V[vista][2]()).filter(Boolean)); if (vista !== 'notas') { caja.scrollTop = abajo === true ? 1e6 : y; antes = vista } if (foco) [...caja.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === foco)?.focus({ preventScroll: true })
   $('tb').replaceChildren(...Object.entries(V).filter(([k]) => k !== 'ano').map(([k, [i, t]]) => el('button', { type: 'button', 'aria-current': k === vista || k === 'habitos' && vista === 'ano' ? 'page' : null, html: ic(i), onclick: () => { vista = k; if (k === 'mes') { sel = hoy; mes = hoy.slice(0, 8) + '01' } pinta() } }, t))); $('txt').placeholder = vista === 'notas' ? 'Escribe una nota rápida' : 'Apunta o pregunta algo'
 }

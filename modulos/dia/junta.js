@@ -89,13 +89,14 @@ export async function habla(pide, k, camino = '', { method = 'GET', cuerpo } = {
   if (r.status === 204) return null; const x = await r.json().catch(() => null); if (r.status === 404 && x?.fuera) throw fallo('El móvil y Folio ya no están conectados.', 'fuera'); if (r.status === 409 && x) return { choque: true, ...x }
   if (!r.ok || !x) throw fallo(x?.error || 'El buzón no contesta bien. Se probará más tarde.', 'buzon'); return x
 }
+/* En el móvil, la página y el aviso pueden dar una vuelta a la vez. Si la otra ha avanzado mientras se esperaba, lo que llega es viejo: juntarlo borraría lo que ella ya ha subido */
 /** Una vuelta entera: baja lo nuevo, lo junta con lo de aquí y sube el resultado. «sitio» guarda { S, base, v }: lee() lo da, y con(fn) deja que fn lo cambie sin que nadie se cuele en medio */
 export async function vuelta(pide, k, sitio, crear = false) {
   for (let i = 0; i < 5; i++) {
-    let r = null, nuevo = false; try { r = await habla(pide, k, `?v=${(await sitio.lee()).v}`) } catch (e) { if (e.tipo !== 'fuera' || !crear) throw e; nuevo = true }
+    const tenia = (await sitio.lee()).v; let r = null, nuevo = false; try { r = await habla(pide, k, `?v=${tenia}`) } catch (e) { if (e.tipo !== 'fuera' || !crear) throw e; nuevo = true }
     const suyo = r?.datos ? await abre(k.cierra, r.datos) : null
-    const q = await sitio.con(a => { const S = suyo ? junta(a.base, a.S, suyo) : estado(a.S), base = nuevo ? null : suyo || a.base, v = nuevo ? 0 : r ? r.v : a.v; if (suyo) Object.assign(a, { S, base, v }); return { S, v, sube: !base || !igual(S, base) } }); if (!q.sube) return q.S
+    const q = await sitio.con(a => { if (a.v !== tenia) return null; const S = suyo ? junta(a.base, a.S, suyo) : estado(a.S), base = nuevo ? null : suyo || a.base, v = nuevo ? 0 : r ? r.v : a.v; if (suyo) Object.assign(a, { S, base, v }); return { S, v, sube: !base || !igual(S, base), era: a.v } }); if (!q) continue; if (!q.sube) return q.S
     const x = await habla(pide, k, '', { method: 'PUT', cuerpo: { v: q.v, datos: await cierra(k.cierra, q.S), avisos: horas(q.S), crear } }); if (x.choque) continue
-    await sitio.con(a => { a.base = q.S; a.v = x.v }); return q.S
+    await sitio.con(a => { if (a.v === q.era) { a.base = q.S; a.v = x.v } }); return q.S
   } throw fallo('Hay muchos cambios a la vez. Se probará más tarde.', 'buzon')
 }
